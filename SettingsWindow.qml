@@ -305,6 +305,18 @@ Item {
   function pollPlugins() { pollInto(pluginsPoll, ["plugin", "poll"]) }
   Poller { id: pluginsPoll; onParsed: function(value) { root.pluginsReportLive = value } }
 
+  // Per-widget bar settings, loaded on demand when drilling into a widget so
+  // large schemas and entry values do not ride in every state read.
+  property var barWidgetLive: null
+  property var barWidgetTarget: null
+  readonly property var barWidget: barWidgetLive !== null ? barWidgetLive : ({})
+  function loadBarWidget(section, index) {
+    barWidgetTarget = { section: String(section), index: Number(index) }
+    pollInto(barWidgetPoll, ["bar", "widget", String(section), String(index)])
+  }
+  function clearBarWidget() { barWidgetTarget = null; barWidgetLive = null }
+  Poller { id: barWidgetPoll; onParsed: function(value) { root.barWidgetLive = value } }
+
   // What the update cache says: which plugins have a job in flight, how the
   // last one went, and the verdicts the sweep left behind. Read here rather
   // than in the page, because a page calls `app` and does not shell out — the
@@ -1213,6 +1225,65 @@ Item {
                                      bottom - bodyScroll.height)
   }
 
+  // Scroll helpers for drill-in pages (which shrink contentHeight while open,
+  // causing Flickable to clamp contentY to 0) and for PageUp/PageDown / wheel.
+  property real pendingScrollY: -1
+
+  function saveBodyScroll() { return bodyScroll.contentY }
+
+  function scrollBodyTo(y) {
+    var maxY = Math.max(0, bodyScroll.contentHeight - bodyScroll.height)
+    bodyScroll.contentY = Math.max(0, Math.min(maxY, y))
+  }
+
+  function scrollBodyBy(delta) {
+    pendingScrollY = -1
+    pendingScrollTimer.stop()
+    scrollBodyTo(bodyScroll.contentY + delta)
+  }
+
+  function restoreBodyScroll(y) {
+    pendingScrollY = Math.max(0, y)
+    pendingScrollTimer.restart()
+    Qt.callLater(applyPendingScroll)
+  }
+
+  function applyPendingScroll() {
+    if (pendingScrollY < 0) return
+    var maxY = Math.max(0, bodyScroll.contentHeight - bodyScroll.height)
+    bodyScroll.contentY = Math.min(maxY, pendingScrollY)
+    if (maxY >= pendingScrollY) {
+      pendingScrollY = -1
+      pendingScrollTimer.stop()
+    }
+  }
+
+  function handleWheel(flick, event, step) {
+    if (flick === bodyScroll) {
+      pendingScrollY = -1
+      pendingScrollTimer.stop()
+    }
+    if (typeof Util.wheelScroll === "function") {
+      Util.wheelScroll(flick, event, step)
+      return
+    }
+    var delta = event.pixelDelta.y * 3.0 || event.angleDelta.y / 120 * step
+    var maxY = Math.max(0, flick.contentHeight - flick.height)
+    flick.contentY = Math.max(0, Math.min(maxY, flick.contentY - delta))
+    event.accepted = true
+  }
+
+  // Final clamp if a page genuinely grew shorter than the saved offset.
+  Timer {
+    id: pendingScrollTimer
+    interval: 150
+    onTriggered: {
+      if (root.pendingScrollY < 0) return
+      root.scrollBodyTo(root.pendingScrollY)
+      root.pendingScrollY = -1
+    }
+  }
+
   // The list column holds one rail's pages — six at most, and Apps' seven
   // under two headings — so it fits without scrolling, and the arithmetic that
   // used to scroll a twenty-six row rail to the cursor went with it.
@@ -1407,13 +1478,19 @@ Item {
         }
         return
       case "bluetooth": pollBluetooth(); return
+      case "bar": if (args.length > 1 && (String(args[1]) === "set-at" || String(args[1]) === "unset-at")
+                      && root.barWidgetTarget !== null) {
+          loadBarWidget(root.barWidgetTarget.section, root.barWidgetTarget.index)
+        }
+        return
     }
   }
 
   function slicesFor(args) {
     if (!args || args.length === 0) return []
     switch (String(args[0])) {
-      case "bar": return ["bar"]
+      case "bar": return args.length > 1 && String(args[1]) === "defaults"
+        ? ["bar", "plugins", "hyprChanged"] : ["bar"]
       case "plugin": return ["plugins", "pluginUpdates", "selfUpdate"]
       case "keys": return ["bindings"]
       case "workspaces": return ["workspaces"]
@@ -1471,6 +1548,7 @@ Item {
   // which is why the changed list comes along with all of them.
   function slicesForKey(key) {
     var name = String(key || "")
+    if (name === "bar-id") return ["bar", "plugins", "hyprChanged"]
     if (name.indexOf("bar-") === 0) return ["bar", "hyprChanged"]
     if (name.indexOf("idle-") === 0) return ["idle", "hyprChanged"]
     if (name.indexOf("monitor") === 0) return ["monitors", "hyprChanged"]
@@ -1479,6 +1557,7 @@ Item {
     if (name.indexOf("nvim:") === 0) return ["nvim", "hyprChanged"]
     if (name === "font") return ["font", "hyprChanged"]
     if (name === "text-scale") return ["textScale", "hyprChanged"]
+    if (name === "workspace-layout") return ["layoutDefault", "hyprChanged"]
     if (name === "nightlight") return ["nightlight"]
     // A theme moves more than it is asked to — colours, fonts, the bar — so
     // it is left to the whole read rather than guessed at in parts.
@@ -1586,6 +1665,9 @@ Item {
   onPageIdChanged: {
     navIndex = -1
     navRows = []
+    pendingScrollY = -1
+    pendingScrollTimer.stop()
+    bodyScroll.contentY = 0
     bodyLoader.setSource(sectionSource(pageId), { app: root })
   }
 
@@ -2056,6 +2138,8 @@ Item {
         }
         if (event.key === Qt.Key_Home) { root.navJump(-1); event.accepted = true; return }
         if (event.key === Qt.Key_End) { root.navJump(1); event.accepted = true; return }
+        if (event.key === Qt.Key_PageDown) { root.scrollBodyBy(bodyScroll.height * 0.85); event.accepted = true; return }
+        if (event.key === Qt.Key_PageUp) { root.scrollBodyBy(-bodyScroll.height * 0.85); event.accepted = true; return }
         // Tab moves between the two lists rather than through every control,
         // which is what the sidebar and a page of settings actually are.
         if (event.key === Qt.Key_Tab || event.key === Qt.Key_Backtab) {
@@ -2266,12 +2350,19 @@ Item {
             }
 
             Flickable {
+              id: sidebarScroll
               Layout.fillWidth: true
               Layout.fillHeight: true
               clip: true
               contentWidth: width
               contentHeight: sidebarColumn.implicitHeight
               boundsBehavior: Flickable.StopAtBounds
+
+              WheelHandler {
+                acceptedDevices: PointerDevice.Mouse | PointerDevice.TouchPad
+                target: null
+                onWheel: function(event) { root.handleWheel(sidebarScroll, event, Style.space(96)) }
+              }
 
               Column {
                 id: sidebarColumn
@@ -2596,26 +2687,97 @@ Item {
           // in by the same gutter, so nothing moves on screen. A row's cursor
           // band reaches into the margin to give its text room, and clipped at
           // the page edge it was cut back to flush with the words.
-          Flickable {
-            id: bodyScroll
+          Item {
+            id: bodyScrollFrame
             readonly property real gutter: Math.min(Style.space(10), Style.spacing.panelPadding)
             Layout.fillWidth: true
             Layout.fillHeight: true
             Layout.margins: Style.spacing.panelPadding - gutter
-            clip: true
-            contentWidth: width
-            contentHeight: bodyLoader.implicitHeight + gutter * 2
-            boundsBehavior: Flickable.StopAtBounds
-            flickableDirection: Flickable.VerticalFlick
 
-            Loader {
-              id: bodyLoader
-              x: bodyScroll.gutter
-              y: bodyScroll.gutter
-              width: bodyScroll.width - bodyScroll.gutter * 2
-              // setSource passes `app` in as an initial property, so a page's
-              // bindings never evaluate against a null window.
-              Component.onCompleted: setSource(root.sectionSource(root.pageId), { app: root })
+            Flickable {
+              id: bodyScroll
+              readonly property real gutter: bodyScrollFrame.gutter
+              anchors.fill: parent
+              clip: true
+              contentWidth: width
+              contentHeight: bodyLoader.implicitHeight + gutter * 2
+              boundsBehavior: Flickable.StopAtBounds
+              flickableDirection: Flickable.VerticalFlick
+              onContentHeightChanged: if (root.pendingScrollY >= 0) root.applyPendingScroll()
+
+              // Touchpad deltas arrive at shell layers already scaled down by
+              // Hyprland's scroll_factor; Util.wheelScroll applies Omarchy's
+              // layer boost and a multi-row mouse wheel step.
+              WheelHandler {
+                acceptedDevices: PointerDevice.Mouse | PointerDevice.TouchPad
+                target: null
+                onWheel: function(event) { root.handleWheel(bodyScroll, event, Style.space(120)) }
+              }
+
+              Loader {
+                id: bodyLoader
+                x: bodyScroll.gutter
+                y: bodyScroll.gutter
+                width: bodyScroll.width - bodyScroll.gutter * 2
+                // setSource passes `app` in as an initial property, so a page's
+                // bindings never evaluate against a null window.
+                Component.onCompleted: setSource(root.sectionSource(root.pageId), { app: root })
+              }
+            }
+
+            Item {
+              id: scrollTrack
+              visible: bodyScroll.contentHeight > bodyScroll.height
+              anchors.top: parent.top
+              anchors.bottom: parent.bottom
+              anchors.right: parent.right
+              anchors.topMargin: bodyScrollFrame.gutter
+              anchors.bottomMargin: bodyScrollFrame.gutter
+              width: Style.space(8)
+
+              readonly property real maxScroll: Math.max(1, bodyScroll.contentHeight - bodyScroll.height)
+              readonly property real thumbHeight: Math.max(Style.space(28),
+                scrollTrack.height * Math.min(1, bodyScroll.height / Math.max(1, bodyScroll.contentHeight)))
+              readonly property real thumbRange: Math.max(1, scrollTrack.height - thumbHeight)
+              readonly property real thumbY: Math.max(0, Math.min(thumbRange,
+                (bodyScroll.contentY / maxScroll) * thumbRange))
+
+              Rectangle {
+                id: scrollThumb
+                anchors.right: parent.right
+                anchors.rightMargin: Style.space(1)
+                y: scrollTrack.thumbY
+                width: scrollMouse.containsMouse || scrollMouse.pressed ? Style.space(6) : Style.space(4)
+                height: scrollTrack.thumbHeight
+                radius: width / 2
+                color: scrollMouse.pressed ? Ui.Palette.accent
+                  : scrollMouse.containsMouse ? Ui.Palette.shade(0.45) : Ui.Palette.shade(0.22)
+                Behavior on width { NumberAnimation { duration: 100 } }
+              }
+
+              MouseArea {
+                id: scrollMouse
+                anchors.fill: parent
+                hoverEnabled: true
+                cursorShape: Qt.PointingHandCursor
+                property real dragOffset: 0
+                onPressed: function(mouse) {
+                  root.pendingScrollY = -1
+                  pendingScrollTimer.stop()
+                  if (mouse.y >= scrollTrack.thumbY && mouse.y <= scrollTrack.thumbY + scrollTrack.thumbHeight) {
+                    dragOffset = mouse.y - scrollTrack.thumbY
+                  } else {
+                    dragOffset = scrollTrack.thumbHeight / 2
+                    var target = (mouse.y - dragOffset) / scrollTrack.thumbRange * scrollTrack.maxScroll
+                    root.scrollBodyTo(target)
+                  }
+                }
+                onPositionChanged: function(mouse) {
+                  if (!pressed) return
+                  var target = (mouse.y - dragOffset) / scrollTrack.thumbRange * scrollTrack.maxScroll
+                  root.scrollBodyTo(target)
+                }
+              }
             }
           }
 
@@ -2712,19 +2874,6 @@ Item {
   }
 
   // ---------------- sections ----------------------------------------------
-
-
-  // The bar's centre section is anchored on a widget id; offer the ids the
-  // user actually has in their bar rather than a hardcoded list.
-  function barWidgetIds() {
-    var ids = []
-    if (!plugins) return ids
-    for (var i = 0; i < plugins.length; i++) {
-      var kinds = plugins[i].kinds || []
-      if (kinds.indexOf("bar-widget") !== -1) ids.push(plugins[i].id)
-    }
-    return ids
-  }
 
   // ---------------- shared row components ----------------------------------
 

@@ -51,17 +51,30 @@ write_update_cache() {
 # the result is not JSON at all. It matters more than it did: the page's poll
 # and both halves of the marketplace lookup now read this.
 plugins_state() {
-  emit_json "$(capture omarchy plugin list --json | jq -c '[.[] | {
-    id: .id,
-    name: (.name // .id),
-    kinds: (.kinds // []),
-    enabled: (.enabled == true),
-    # The bar cannot be switched off, and a toggle that refuses is worse than
-    # no toggle: Omarchy already knows which ones those are.
-    canDisable: (.canDisable != false),
-    firstParty: (.firstParty // .isFirstParty // false),
-    description: (.description // "")
-  }]' 2>/dev/null)" '[]'
+  local catalog
+  catalog=$(capture omarchy-plugin-catalog)
+  [[ -n $catalog ]] || catalog='[]'
+  emit_json "$(capture omarchy plugin list --json | jq -c --argjson catalog "$catalog" '
+    (try ($catalog | map({ key: .id, value: . }) | from_entries) catch {}) as $cat
+    | [.[] | ($cat[.id] // {}) as $meta | {
+      id: .id,
+      name: (.name // .id),
+      kinds: (.kinds // []),
+      enabled: (.enabled == true),
+      # The bar cannot be switched off, and a toggle that refuses is worse than
+      # no toggle: Omarchy already knows which ones those are.
+      canDisable: (.canDisable != false),
+      firstParty: (.firstParty // .isFirstParty // false),
+      clonedFrom: (.clonedFrom // ""),
+      allowMultiple: ($meta.barWidget.allowMultiple == true),
+      hasSettings: (
+        (($meta.barWidget.settingsForm // "") == "weatherSettings")
+        or ((($meta.barWidget.schema // []) | type) == "array"
+            and (($meta.barWidget.schema // [])
+                 | any((.type // "") | IN("bool","boolean","int","integer","number","float","enum","multiselect","string","path"))))
+      ),
+      description: (.description // "")
+    }]' 2>/dev/null)" '[]'
 }
 
 # Whether each installed plugin has commits waiting upstream. One line per

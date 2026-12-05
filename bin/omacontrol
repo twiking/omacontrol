@@ -101,8 +101,9 @@ usage:
   omacontrol plugin directory | directory-fetch | directory-refresh
                                          (what plugins.omarchy.org says: verified, author, hearts)
   omacontrol search                      (every setting the pages declare, for the search box)
-  omacontrol bar move <widget-id> left|center|right | bar shift <widget-id> up|down
-                 | bar enable|disable <widget-id>   (in or out of the bar, settings and place kept)
+  omacontrol bar move <widget-id> left|centerBegin|center|centerEnd|right|tray | bar shift <widget-id> up|down
+                 | bar add <widget-id> <section> | bar enable|disable <widget-id> | bar defaults
+                 | bar widget <section> <index> | bar set-at|unset-at <section> <index> <id> <key> ...
   omacontrol menu run <entry-id>            (runs an Omarchy menu entry's action)
   omacontrol herdr state | set <key> <value>
   omacontrol tmux state | tmux set <option> <value>
