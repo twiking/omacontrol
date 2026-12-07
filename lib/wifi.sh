@@ -153,7 +153,7 @@ public_ip_fetch() {
     return
   fi
 
-  report=$(curl -fsS --max-time 4 https://1.1.1.1/cdn-cgi/trace 2>/dev/null)
+  report=$(python3 -c "import urllib.request; print(urllib.request.urlopen('https://1.1.1.1/cdn-cgi/trace', timeout=4).read().decode())" 2>/dev/null)
   ip=$(awk -F= '$1 == "ip" { print $2; exit }' <<<"$report")
   colo=$(awk -F= '$1 == "colo" { print $2; exit }' <<<"$report")
   # A failed lookup keeps the last good answer rather than blanking the row.
