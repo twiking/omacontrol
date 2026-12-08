@@ -13,25 +13,6 @@ Ui.SectionBody {
   // Read when the page opens: an unlock screen changes when somebody changes
   // it, so there is nothing here for a timer to watch.
   Component.onCompleted: app.readUnlocks()
-  Ui.SettingGroup {
-    title: "Timeouts"
-
-    Ui.MinutesRow {
-      label: "Screensaver after"
-      seconds: page.app.idleState.screensaver !== undefined ? Number(page.app.idleState.screensaver) : 150
-      onCommitted: function(mins) { page.app.set("idle-screensaver", mins * 60) }
-      changed: page.app.isChanged("idle-screensaver")
-      onResetRequested: page.app.resetSetting("idle-screensaver")
-    }
-
-    Ui.MinutesRow {
-      label: "Lock after"
-      seconds: page.app.idleState.lock !== undefined ? Number(page.app.idleState.lock) : 300
-      onCommitted: function(mins) { page.app.set("idle-lock", mins * 60) }
-      changed: page.app.isChanged("idle-lock")
-      onResetRequested: page.app.resetSetting("idle-lock")
-    }
-  }
 
   // The unlock screen is a look, so it is chosen by looking — the same
   // pictures the Theme page uses, and the same ones Omarchy's own switcher
