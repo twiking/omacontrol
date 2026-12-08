@@ -5,6 +5,7 @@ import Quickshell.Io
 import qs.Commons
 import qs.Ui
 import "../ui" as Ui
+import "../ui/fuzzy.js" as Fuzzy
 
 // Injected by the window when the page is loaded: the state every
 // row reads, and the calls every control makes.
@@ -321,11 +322,13 @@ Ui.SectionBody {
     // match on the other side of a filter would be a count with no row.
     if (app.searching) return items
     var out = []
-    if (filter === "updates") return waiting
-    for (let i = 0; i < items.length; i++) {
-      let p = items[i]
+    var query = pluginFilter.query
+    var source = filter === "updates" ? waiting : items
+    for (let i = 0; i < source.length; i++) {
+      let p = source[i]
       if (filter === "yours" && p.firstParty === true) continue
       if (filter === "builtin" && p.firstParty !== true) continue
+      if (query !== "" && !Fuzzy.matches(query, [p.name, p.id, p.author, p.version])) continue
       out.push(p)
     }
     return out
@@ -611,6 +614,11 @@ Ui.SectionBody {
       onDismissed: page.app.clearPluginAdd()
     }
 
+    Ui.FilterField {
+      id: pluginFilter
+      placeholderText: "Filter by name, id, author or version"
+    }
+
     Row {
       visible: !page.app.searching
       spacing: Style.space(8)
@@ -656,7 +664,8 @@ Ui.SectionBody {
         cols.push({ title: Ui.Strings.t("plugins.state"), weight: 0.9, align: "right" })
         return cols
       }
-      emptyNote: page.items.length === 0 ? Ui.Strings.t("plugins.looking") : Ui.Strings.t("packages.nothingHere")
+      emptyNote: page.items.length === 0 ? "Looking for plugins…"
+        : pluginFilter.query !== "" ? "No plugin matches that." : "Nothing here."
       rows: {
         var out = []
         for (let i = 0; i < page.shown.length; i++) {
