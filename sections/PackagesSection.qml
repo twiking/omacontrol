@@ -2,8 +2,8 @@ pragma ComponentBehavior: Bound
 import QtQuick
 import QtQuick.Layouts
 import qs.Commons
-import qs.Ui
 import "../ui" as Ui
+import "../ui/fuzzy.js" as Fuzzy
 
 // Injected by the window when the page is loaded: the state every
 // row reads, and the calls every control makes.
@@ -101,10 +101,10 @@ Ui.SectionBody {
 
   readonly property var shown: {
     var out = []
-    var query = nameQuery.toLowerCase()
+    var query = nameQuery
     for (var i = 0; i < all.length; i++) {
       var p = all[i]
-      if (query !== "" && String(p.name).toLowerCase().indexOf(query) < 0) continue
+      if (query !== "" && !Fuzzy.matches(query, [p.name, p.version])) continue
       if (filter === "updates") {
         if (updateFor[p.name] === undefined) continue
       } else if (filter !== "all" && originOf(p) !== filter) continue
@@ -438,13 +438,10 @@ Ui.SectionBody {
       width: parent.width
       implicitHeight: nameField.implicitHeight
 
-      TextField {
+      Ui.FilterField {
         id: nameField
-        width: Math.min(parent.width, Style.space(360))
-        placeholderText: "Filter by name"
-        foreground: Ui.Palette.foreground
-        accent: Ui.Palette.accent
-        onTextChanged: root.nameQuery = text.trim()
+        placeholderText: "Filter by name or version"
+        onQueryChanged: root.nameQuery = query
       }
     }
 
@@ -494,7 +491,7 @@ Ui.SectionBody {
       sortKey: root.order
       sortAscending: root.ascending
       onSortRequested: function(key) { root.sortBy(key) }
-      emptyNote: root.nameQuery !== "" ? "No package here by that name."
+      emptyNote: root.nameQuery !== "" ? "No package matches that."
                                        : "Nothing here."
       rows: {
         var out = []

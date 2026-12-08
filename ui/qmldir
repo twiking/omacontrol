@@ -16,6 +16,7 @@ DeviceRow DeviceRow.qml
 DisplayCanvas DisplayCanvas.qml
 Divider Divider.qml
 FactGrid FactGrid.qml
+FilterField FilterField.qml
 FactorRow FactorRow.qml
 FormField FormField.qml
 GlyphIcon GlyphIcon.qml
