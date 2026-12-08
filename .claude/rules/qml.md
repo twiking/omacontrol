@@ -20,8 +20,16 @@ paths:
   singleton: every colour comes back undefined, the window draws black on
   black, and the journal says only `Cannot read property 'text' of undefined`.
   Pages and `ui/` read colours from `Palette`; `Palette.qml` and `Panel.qml`
-  read the theme as `Commons.Color`, through `import qs.Commons as Commons`.
-  On Qt 6.11 the bare name still works, so nothing here will show it.
+  read the theme through `import qs.Commons as Commons`, which no QtQuick can
+  shadow.
+- **Read the theme as `Commons.ShellColor || Commons.Color`, never one name.**
+  Omarchy renamed the singleton `ShellColor` (omacom/omarchy#14560), and two
+  shells both calling themselves 4.0.6 export one name each. A name the shell
+  does not have reads as `undefined` rather than failing to load, so naming
+  either one alone drew the window black on black under the other.
+  `Palette.theme` and the gear's `theme` hold whichever is there. qmllint
+  flags the one this shell lacks, so the baseline carries that pair, and a
+  machine with the other name sees it reported the other way round.
 - **The `Palette` singleton needs an explicit directory import.** Files in
   `ui/` use `import "." as Local` and `Local.Palette.foreground`; the implicit
   directory import does not resolve it here.
@@ -82,11 +90,25 @@ paths:
   /usr/lib/qt6/bin/qmllint -I /tmp/qsimports SettingsWindow.qml sections/*.qml
   ```
 
-  Two warnings are expected and are not yours to fix: `Property "state"
-  already exists in base type` (the window has carried it from the start) and
-  `Type PanelWindow is not creatable`, which Omarchy's own bar and menu raise
-  on the same type. Unqualified-access and missing-property notes on `Style`
-  and `Color` are singletons qmllint cannot follow.
+  What is left on a clean tree is missing-property and nothing else: members
+  of Omarchy's `Style` and colour singletons, which declare their groups as
+  untyped objects; `node.app` on the walk a row makes up to its page; and a
+  `Loader`'s `item`. Typing that last one in `Service.qml` would name
+  `SettingsWindow` there and compile the whole window at shell start, which
+  is the cost loading it on first use exists to avoid.
+
+  Every page is qualified: a page's root is `id: page`, and a name read from
+  inside a row or a delegate says whose it is. Qt 6.12's qmllint reports each
+  unqualified one, and the qualifying is what keeps a row type that later
+  gains a property of the same name from quietly answering instead.
+
+- **`qmllint --fix` qualifies with the nearest parent that has an id, not the
+  one the runtime resolves.** A delegate with no id is skipped over, so inside
+  the sidebar's sub-page list `modelData` — the page id, a string — became
+  `block.modelData`, the whole outer block: no sub-page title could be drawn,
+  and a click would have set the page to an object. The lint was clean
+  afterwards; only the journal said "Unable to assign QVariantMap to QString".
+  Give every delegate an id before running it, and open every page after.
 
   Even so, the authoritative check is the shell loading the file.
 

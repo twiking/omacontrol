@@ -7,6 +7,7 @@ import "../ui" as Ui
 // Injected by the window when the page is loaded: the state every
 // row reads, and the calls every control makes.
 Ui.SectionBody {
+  id: page
   property var app: null
 
   // Read when the page opens: an unlock screen changes when somebody changes
@@ -21,20 +22,20 @@ Ui.SectionBody {
   Ui.SettingGroup {
     title: "Unlock animation"
     note: "Shown while the machine starts up and while it unlocks."
-    visible: !searchEmpty && app.unlockList.length > 0
+    visible: !searchEmpty && page.app.unlockList.length > 0
 
     Ui.PictureGrid {
       items: {
         var out = []
-        var list = app.unlockList
+        var list = page.app.unlockList
         for (var i = 0; i < list.length; i++)
           out.push({ source: list[i].preview, title: list[i].title, value: list[i].name,
-                     current: app.unlockPending !== "" ? list[i].name === app.unlockPending
+                     current: page.app.unlockPending !== "" ? list[i].name === page.app.unlockPending
                                                        : list[i].current === true })
         return out
       }
       columns: 2
-      onChose: function(name) { app.setUnlock(name) }
+      onChose: function(name) { page.app.setUnlock(name) }
     }
   }
 }
