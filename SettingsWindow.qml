@@ -21,7 +21,46 @@ Item {
   id: root
 
   // ---------------- window lifecycle ---------------------------------------
-  readonly property bool shown: window.visible
+  property bool opened: false
+  readonly property bool shown: opened
+
+  // Which surface hosts the card: the layer-shell popup over the desktop, or a
+  // normal toplevel window managed by Hyprland. Read synchronously from the
+  // store on open so the first frame lands in the chosen host rather than
+  // flashing as an overlay until the async state read returns.
+  property string openAs: "popup"
+  readonly property bool openAsWindow: openAs === "window"
+  readonly property Item cardHost: openAsWindow ? floatingWindow.contentItem : window.contentItem
+
+  FileView {
+    id: storeView
+    path: Quickshell.env("OMACONTROL_STORE") || (Quickshell.env("HOME") + "/.config/omarchy/omacontrol.json")
+    preload: false
+    blockAllReads: true
+    printErrors: false
+  }
+
+  function readStoredOpenAs() {
+    storeView.reload()
+    var raw = storeView.text()
+    if (!raw) return "popup"
+    try {
+      const parsed = JSON.parse(raw)
+      return parsed && parsed.openAs === "window" ? "window" : "popup"
+    } catch (e) {
+      return "popup"
+    }
+  }
+
+  // Closing a native toplevel sets visible to false directly and breaks a
+  // declarative binding, so restore it whenever the window opens or switches
+  // host, and return keyboard focus to the scope after reparenting.
+  function syncWindowVisibility() {
+    floatingWindow.visible = Qt.binding(function() { return root.opened && root.openAsWindow })
+    Qt.callLater(root.navTakeFocus)
+  }
+
+  onOpenAsWindowChanged: if (opened) syncWindowVisibility()
 
   // While the search box is being typed into it owns the keyboard, the same
   // way an open dropdown or a field being edited does.
@@ -44,11 +83,13 @@ Item {
 
   function show() {
     openedOn = focusedScreen()
-    window.visible = true
+    openAs = readStoredOpenAs()
+    opened = true
+    syncWindowVisibility()
     refresh()
     if (!selfCheckProcess.running) selfCheckProcess.running = true
   }
-  function hide() { window.visible = false }
+  function hide() { opened = false }
   function close() { hide() }
 
   // ---------------- palette ------------------------------------------------
@@ -1480,6 +1521,7 @@ Item {
     if (name === "font") return ["font", "hyprChanged"]
     if (name === "text-scale") return ["textScale", "hyprChanged"]
     if (name === "nightlight") return ["nightlight"]
+    if (name === "open-as") return ["openAs", "hyprChanged"]
     // A theme moves more than it is asked to — colours, fonts, the bar — so
     // it is left to the whole read rather than guessed at in parts.
     if (name === "theme") return []
@@ -1511,6 +1553,8 @@ Item {
           for (var k in root.state) next[k] = root.state[k]
           for (var j in part) next[j] = part[j]
           root.state = next
+          if (part.openAs !== undefined)
+            root.openAs = part.openAs === "window" ? "window" : "popup"
           root.loaded = true
           // Wi-Fi and Bluetooth are not in the document any more, so nothing
           // here can be newer than what their pages are already polling.
@@ -1538,6 +1582,8 @@ Item {
           var next = JSON.parse(text)
           if (next && typeof next === "object") {
             root.state = next
+            if (next.openAs !== undefined)
+              root.openAs = next.openAs === "window" ? "window" : "popup"
             root.loaded = true
           }
         } catch (e) {
@@ -1858,15 +1904,13 @@ Item {
     }
   }
 
-  // A layer-shell surface rather than an ordinary window: a toplevel is the
-  // tiler's to place, so it landed beside whatever was open and only floated
-  // for someone who had written a Hyprland rule for it by hand. On the overlay
-  // layer the settings open above the current windows on any machine, with
-  // nothing to install and nothing to configure — the same way the Omarchy
-  // menu and the bar panels do it.
+  // Two hosts, one card: a layer-shell popup over the current desktop by
+  // default, or a regular toplevel window when the user opts into one. The
+  // card is declared once below and reparented into whichever host is active,
+  // so switching modes keeps the current page and every internal reference.
   PanelWindow {
     id: window
-    visible: false
+    visible: root.opened && !root.openAsWindow
     // A layer surface goes to whichever screen it is given, and given none it
     // goes to the first one — so on two monitors the settings could open on
     // the one you are not looking at. Chosen when it opens rather than bound:
@@ -1891,9 +1935,24 @@ Item {
       anchors.fill: parent
       onClicked: root.hide()
     }
+  }
 
-    Rectangle {
+  FloatingWindow {
+    id: floatingWindow
+    visible: root.opened && root.openAsWindow
+    title: "OmaControl"
+    color: root.background
+    implicitWidth: Math.round(Style.space(1200))
+    implicitHeight: Math.round(Style.space(820))
+    minimumSize: Qt.size(Math.round(Style.space(760)), Math.round(Style.space(520)))
+    // Guard on openAsWindow so hiding this host when switching back to popup
+    // never dismisses the whole settings window.
+    onClosed: if (root.opened && root.openAsWindow) root.hide()
+  }
+
+  Rectangle {
       id: card
+      parent: root.cardHost
       anchors.centerIn: parent
       // One size, wherever it opens. It used to be nine tenths of the screen,
       // which reads right on a laptop panel and falls apart on anything
@@ -1908,12 +1967,19 @@ Item {
       // on. Nine tenths either way: a settings row is a name and a value, and
       // at 2300 points wide those two are half a metre apart — but a page of
       // them is a list, and a list wants the room.
+      //
+      // In window mode the compositor owns the geometry, border and rounding,
+      // so the card fills the toplevel edge to edge.
       readonly property real preferredWidth: Style.space(1200)
-      width: Math.round(Math.min(preferredWidth, window.width * 0.9))
-      height: Math.round(window.height * 0.9)
+      width: root.openAsWindow
+        ? floatingWindow.width
+        : Math.round(Math.min(preferredWidth, window.width * 0.9))
+      height: root.openAsWindow
+        ? floatingWindow.height
+        : Math.round(window.height * 0.9)
       color: root.background
-      radius: Style.cornerRadius
-      border.width: 1
+      radius: root.openAsWindow ? 0 : Style.cornerRadius
+      border.width: root.openAsWindow ? 0 : 1
       border.color: root.hairline
 
       // The card is not the scrim: a click that lands on it stays on it.
@@ -2709,7 +2775,6 @@ Item {
       }
     }
     }
-  }
 
   // ---------------- sections ----------------------------------------------
 

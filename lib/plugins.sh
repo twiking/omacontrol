@@ -260,10 +260,11 @@ reopen_window() {
   done
 }
 
-# The layer, not the exit code: the IPC call returns nothing either way, and a
-# summon eaten by a dying panel looks exactly like one that worked.
+# The surface, not the exit code: the IPC call returns nothing either way, and
+# a summon eaten by a dying panel looks exactly like one that worked.
 window_open() {
-  capture hyprctl layers -j | jq -e '..|select(.namespace? == "omacontrol")' >/dev/null 2>&1
+  capture hyprctl layers -j | jq -e '..|select(.namespace? == "omacontrol")' >/dev/null 2>&1 \
+    || capture hyprctl clients -j | jq -e 'any(.[]; .class == "org.quickshell" and .title == "OmaControl")' >/dev/null 2>&1
 }
 
 plugin_update_start() {
