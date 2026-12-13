@@ -41,20 +41,26 @@ sleep 8
 step "open the window"
 omarchy-shell omacontrol show >/dev/null 2>&1
 sleep 2
-# The layer existing is not the same as a page having drawn. A QML error
-# leaves the window blank with no other sign, and a blank window is a layer
-# with the same namespace and nothing in it — so the size is what is asked.
+# The surface existing is not the same as a page having drawn. A QML error
+# leaves the window blank with no other sign, and a blank surface has nothing
+# in it — so the size is what is asked, whether open as a layer or a window.
 geom=$(hyprctl layers -j 2>/dev/null \
        | jq -r '[..|objects|select(.namespace?=="omacontrol")][0] | if .==null then "" else "\(.w) \(.h)" end')
+kind="layer"
+if [ -z "$geom" ]; then
+  geom=$(hyprctl clients -j 2>/dev/null \
+         | jq -r '[.[]|select(.class=="org.quickshell" and .title=="OmaControl")][0] | if .==null then "" else "\(.size[0]) \(.size[1])" end')
+  kind="window"
+fi
 if [ -z "$geom" ]; then
   echo "NOT UP — the window did not open at all"
   fail=1
 else
   set -- $geom
   if [ "${1:-0}" -gt 200 ] && [ "${2:-0}" -gt 200 ]; then
-    echo "the omacontrol layer is up and drawn, ${1}x${2}"
+    echo "the omacontrol $kind is up and drawn, ${1}x${2}"
   else
-    echo "UP BUT EMPTY — the layer is ${1}x${2}; a page that fails to load looks exactly like this"
+    echo "UP BUT EMPTY — the $kind is ${1}x${2}; a page that fails to load looks exactly like this"
     fail=1
   fi
 fi

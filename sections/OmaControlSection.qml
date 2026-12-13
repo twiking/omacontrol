@@ -4,8 +4,9 @@ import "../ui" as Ui
 // Injected by the window when the page is loaded: the state every
 // row reads, and the calls every control makes.
 //
-// OmaControl's own settings, apart from the desktop's. They still live where
-// Omarchy keeps a bar widget's settings — the gear's entry in shell.json — so
+// OmaControl's own settings, apart from the desktop's. How the window opens
+// lives in OmaControl's store so it still applies with the gear out of the
+// bar; the bar button switches live in the gear's entry in shell.json so
 // `omarchy bar set` reaches them too.
 Ui.SectionBody {
   id: page
@@ -27,6 +28,23 @@ Ui.SectionBody {
   }
 
   readonly property var gear: app.barState.gear !== undefined ? app.barState.gear : ({})
+
+  Ui.SettingGroup {
+    title: "Window"
+
+    Ui.ChoiceRow {
+      label: "Open as"
+      description: "Popup floats over the desktop and closes when you click outside. Window stays open beside your other windows."
+      options: [
+        { value: "popup", label: "Popup" },
+        { value: "window", label: "Window" }
+      ]
+      value: page.app.openAs
+      onPicked: function(next) { page.app.set("open-as", next) }
+      changed: page.app.isChanged("open-as")
+      onResetRequested: page.app.resetSetting("open-as")
+    }
+  }
 
   Ui.SettingGroup {
     title: "Bar button"
