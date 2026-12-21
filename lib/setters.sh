@@ -41,6 +41,7 @@ setting_current() {
         <<<"$(read_shell_json)" ;;
     idle-screensaver) jq -r '.idle.screensaver // empty' <<<"$(read_shell_json)" ;;
     idle-lock) jq -r '.idle.lock // empty' <<<"$(read_shell_json)" ;;
+    open-as) jq -r 'if .openAs == "window" then "window" else "popup" end' <<<"$(read_store)" ;;
     *) return 1 ;;
   esac
 }
@@ -223,6 +224,11 @@ set_key_apply() {
       [[ $value =~ ^[0-9]+$ ]] || die "'$value' is not a number of seconds"
       edit_shell_json '.idle = ((.idle // {}) | .[$field] = ($seconds | tonumber))' \
         --arg field "$field" --arg seconds "$value" ;;
+    open-as)
+      case $value in
+        popup|window) note_store '.openAs = $v' --arg v "$value" ;;
+        *) die "bad open mode '$value'" ;;
+      esac ;;
     # "<output>=<value>": both are per display, and the window sends the one
     # the user picked rather than assuming a single screen.
     monitor-scale|monitor-mode)
