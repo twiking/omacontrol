@@ -5,6 +5,7 @@ import Quickshell.Io
 import qs.Commons
 import qs.Ui
 import "../ui" as Ui
+import "../ui/fuzzy.js" as Fuzzy
 
 // Injected by the window when the page is loaded: the state every
 // row reads, and the calls every control makes.
@@ -318,11 +319,13 @@ Ui.SectionBody {
 
   readonly property var shown: {
     var out = []
-    if (filter === "updates") return waiting
-    for (var i = 0; i < items.length; i++) {
-      var p = items[i]
+    var query = pluginFilter.query
+    var source = filter === "updates" ? waiting : items
+    for (var i = 0; i < source.length; i++) {
+      var p = source[i]
       if (filter === "yours" && p.firstParty === true) continue
       if (filter === "builtin" && p.firstParty !== true) continue
+      if (query !== "" && !Fuzzy.matches(query, [p.name, p.id, p.author, p.version])) continue
       out.push(p)
     }
     return out
@@ -608,6 +611,11 @@ Ui.SectionBody {
       onDismissed: page.app.clearPluginAdd()
     }
 
+    Ui.FilterField {
+      id: pluginFilter
+      placeholderText: "Filter by name, id, author or version"
+    }
+
     Row {
       spacing: Style.space(8)
 
@@ -652,7 +660,8 @@ Ui.SectionBody {
         cols.push({ title: "State", weight: 0.9, align: "right" })
         return cols
       }
-      emptyNote: page.items.length === 0 ? "Looking for plugins…" : "Nothing here."
+      emptyNote: page.items.length === 0 ? "Looking for plugins…"
+        : pluginFilter.query !== "" ? "No plugin matches that." : "Nothing here."
       rows: {
         var out = []
         for (var i = 0; i < page.shown.length; i++) {

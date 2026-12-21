@@ -1144,6 +1144,15 @@ Item {
     navRows = rows
   }
 
+  // The box over the open page's list, when it has one. At most one is on
+  // screen, but a page being replaced can register before the old one has
+  // unregistered, so it is released only by the one that holds it.
+  property var filterField: null
+  readonly property bool filterAvailable: filterField !== null && filterField.visible
+
+  function registerFilter(field) { filterField = field }
+  function unregisterFilter(field) { if (filterField === field) filterField = null }
+
   function unregisterNavRow(row) {
     var rows = []
     for (var i = 0; i < navRows.length; i++)
@@ -1290,6 +1299,7 @@ Item {
     keys.push({ keys: ["\u2191", "\u2193"], label: "Move" })
     if (orderedPages.length > 1) keys.push({ keys: ["alt", "\u2191", "\u2193"], label: "Change page" })
     keys.push({ keys: ["/"], label: "Search" })
+    if (filterAvailable) keys.push({ keys: ["f"], label: "Filter" })
     keys.push({ keys: ["esc"], label: "Close" })
     return keys
   }
@@ -2031,6 +2041,15 @@ Item {
             root.searchInput.selectAll()
           }
           event.accepted = true
+          return
+        }
+
+        // The list on this page, as opposed to the settings of every page.
+        if (event.text === "f" && !ctrl && !alt && root.filterAvailable) {
+          // Accepted first: the field takes the focus, and an event still open
+          // when that happens is delivered to it, so the key would be typed.
+          event.accepted = true
+          root.filterField.focusField()
           return
         }
 

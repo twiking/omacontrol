@@ -3,6 +3,7 @@ import QtQuick
 import qs.Commons
 import qs.Ui
 import "../ui" as Ui
+import "../ui/fuzzy.js" as Fuzzy
 
 // Injected by the window when the page is loaded: the state every
 // row reads, and the calls every control makes.
@@ -75,9 +76,56 @@ Ui.SectionBody {
   readonly property var displays: (app.monitors !== undefined ? app.monitors : [])
     .filter(function(m) { return m.connected !== false })
 
-  // Every application, always. A filter over a list this shape was three
-  // chips to say what one glance down the table already says.
-  readonly property var shown: items
+  // What the reader is asking for, besides a name: the applications this
+  // desktop has been told something about. Those are the columns of the
+  // table, and a column is a thing a glance can find ten of among two hundred
+  // rows only by reading all of them.
+  property string filter: "all"
+
+  function isOf(a, id) {
+    if (id === "login") return a.autostart === true
+    if (id === "workspace") return a.workspace !== undefined && a.workspace !== ""
+    if (id === "role") return a.roles !== undefined && a.roles.length > 0
+    if (id === "web") return a.kind === "web"
+    if (id === "tui") return a.kind === "tui"
+    return true
+  }
+
+  // A chip that can only return everything, or nothing, is not a filter, so
+  // each is offered while something answers to it.
+  readonly property var filterChips: {
+    var all = [{ id: "login", title: "Starts at login" },
+               { id: "workspace", title: "Opens on a workspace" },
+               { id: "role", title: "Default for" },
+               { id: "web", title: "Web apps" },
+               { id: "tui", title: "TUIs" }]
+    var out = [{ id: "all", title: "All" }]
+    for (var c = 0; c < all.length; c++)
+      for (var i = 0; i < items.length; i++)
+        if (isOf(items[i], all[c].id)) { out.push(all[c]); break }
+    return out
+  }
+
+  // A chip that stops having an answer — the last web app deleted — takes
+  // the reader back to the list rather than leaving them on an empty table
+  // with nothing to press.
+  onFilterChipsChanged: {
+    for (var i = 0; i < filterChips.length; i++)
+      if (filterChips[i].id === filter) return
+    filter = "all"
+  }
+
+  readonly property var shown: {
+    var query = appFilter.query
+    var out = []
+    for (var i = 0; i < items.length; i++) {
+      var a = items[i]
+      if (!isOf(a, filter)) continue
+      if (query !== "" && !Fuzzy.matches(query, [a.name, a.id, a.class, a.version])) continue
+      out.push(a)
+    }
+    return out
+  }
 
 
   // The header is where you are, so on an application it is the application,
@@ -457,6 +505,29 @@ Ui.SectionBody {
     // No heading and no note: the page name says what these are, and the
     // dot explains itself the moment the reader opens a row that has one.
 
+    Ui.FilterField {
+      id: appFilter
+      placeholderText: "Filter by name, id or version"
+      // The cursor is an index into what is shown, and what is shown just changed.
+      onQueryChanged: root.selectedApp = -1
+    }
+
+    Row {
+      spacing: Style.space(8)
+      visible: root.filterChips.length > 1
+
+      Repeater {
+        model: root.filterChips
+
+        Ui.Chip {
+          required property var modelData
+          text: modelData.title
+          on: root.filter === modelData.id
+          onClicked: { root.filter = modelData.id; root.selectedApp = -1 }
+        }
+      }
+    }
+
     Ui.DataTable {
       columns: [
         { title: "Application", weight: 2.6 },
@@ -479,7 +550,8 @@ Ui.SectionBody {
         root.openClass = String(root.shown[index].class)
       }
       currentRow: root.selectedApp
-      emptyNote: "Looking for applications…"
+      emptyNote: appFilter.query !== "" || root.filter !== "all" ? "No application matches that."
+                                         : "Looking for applications…"
       rows: {
         var out = []
         for (var i = 0; i < root.shown.length; i++) {
