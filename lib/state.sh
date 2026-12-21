@@ -50,9 +50,10 @@ state_changed() {
 # or the other depending on which read answered last.
 BAR_STATE_JQ='{
   position: (($cfg.bar.position // "top") | tostring),
-  # Omarchy 4.5 replaced the transparent flag with a three-way look; a config
-  # from before it still says transparent, and the bar reads that as none.
-  background: (($cfg.bar.background // (if $cfg.bar.transparent == true then "none" else "opaque" end)) | tostring),
+  # Omarchy 4.5 replaced the transparent flag with a three-way look. The bar
+  # reads only an explicit transparent: false as opaque, so a config with
+  # neither key draws clear, and saying opaque here would show the wrong one.
+  background: (($cfg.bar.background // (if $cfg.bar.transparent == false then "opaque" else "none" end)) | tostring),
   # The gear absent from the bar has no entry, and reads as every default.
   gear: ([ ($cfg.bar.layout // {})[][]? | select(.id == "io.github.twiking.omacontrol") ]
     | (first // {}) | {

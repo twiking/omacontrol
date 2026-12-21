@@ -32,7 +32,9 @@ setting_current() {
     text-scale) omarchy display text size 2>/dev/null | grep -oE '[0-9]+(\.[0-9]+)?' | head -n1 ;;
     nightlight) nightlight_enabled ;;
     bar-position) jq -r '.bar.position // "top"' <<<"$(read_shell_json)" ;;
-    bar-background) jq -r '.bar.background // (if .bar.transparent == true then "none" else "opaque" end)' <<<"$(read_shell_json)" ;;
+    # Read as the bar reads it (see BAR_STATE_JQ), or a reset puts back an
+    # opaque bar that was clear before.
+    bar-background) jq -r '.bar.background // (if .bar.transparent == false then "opaque" else "none" end)' <<<"$(read_shell_json)" ;;
     bar-active-switch-count|bar-network-warning|bar-battery-warnings)
       jq -r --arg field "$(gear_field "$1")" '[ (.bar.layout // {})[][]?
         | select(.id == "io.github.twiking.omacontrol") | .[$field] ] | first | . != false' \

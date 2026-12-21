@@ -80,7 +80,7 @@ Ui.SectionBody {
     Ui.PickerRow {
       label: "Background"
       description: "Glassy blurs what is behind the bar; clear lets the wallpaper show through."
-      value: page.app.barState.background !== undefined ? String(page.app.barState.background) : "opaque"
+      value: page.app.barState.background !== undefined ? String(page.app.barState.background) : "none"
       // Named as Omarchy's own menu names them; none is what it stores for clear.
       options: [
         { value: "opaque", label: "Opaque" },
