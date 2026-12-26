@@ -92,7 +92,6 @@ Ui.SectionBody {
       readonly property bool ours: modelData.ours === true
       readonly property bool theirs: modelData.theirs === true
 
-      width: parent.width
       title: Ui.Strings.t("common.workspaceN").arg(id)
 
       Ui.TextRow {

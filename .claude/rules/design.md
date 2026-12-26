@@ -205,8 +205,7 @@ called Bluetooth containing a row called Bluetooth. If a heading and the thing
 under it would carry the same word, the heading goes.
 
 **A control that governs the whole page belongs in the header.** Pages can
-declare `property Component headerControl` and `property string headerNote`;
-the window renders the control beside the page name and the note under it. The
+set `headerControl` and `headerNote`, which `Ui.SectionBody` declares; the window renders the control beside the page name and the note under it. The
 header once named the file a page writes to, which was a promise the pages
 could not keep — Displays lands in two files on a laptop, Appearance in
 whatever Omarchy's commands touch — and it said nothing about the setting the

@@ -150,7 +150,6 @@ Ui.SectionBody {
         return fallback
       }
 
-      width: parent.width
       // Named as a device so the heading cannot be mistaken for another
       // group of settings.
       title: Ui.Strings.t("common.device").arg(modelData.connected === false ? Ui.Strings.t("common.notConnectedName").arg(name) : name)

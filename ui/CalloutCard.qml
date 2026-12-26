@@ -1,6 +1,7 @@
 import QtQuick
 import qs.Commons
 import "." as Local
+import "walk.js" as Walk
 
 // One fact the reader should meet before the list under it — a kernel
 // arriving, a new Omarchy. A box rather than a row because it is not one of
@@ -35,17 +36,8 @@ Rectangle {
   property var nav: null
   property string groupTitle: ""
   Component.onCompleted: {
-    var node = card.parent
-    while (node) {
-      if (card.groupTitle === "" && node.searchEmpty !== undefined)
-        card.groupTitle = String(node.title || "")
-      if (node.searching !== undefined) { card.nav = node; break }
-      if (node.app !== undefined && node.app !== null && node.app.searching !== undefined) {
-        card.nav = node.app
-        break
-      }
-      node = node.parent
-    }
+    card.groupTitle = Walk.groupTitle(card)
+    card.nav = Walk.controller(card)
   }
 
   readonly property bool searchHidden: card.nav !== null && card.nav.searching === true

@@ -1,6 +1,7 @@
 import QtQuick
 import qs.Commons
 import "." as Local
+import "walk.js" as Walk
 
 // A hairline between two rows of a card, running to the card's edges rather
 // than stopping at its padding: rows of facts that read as one ruled list
@@ -13,29 +14,12 @@ Rectangle {
   id: divider
 
   property var nav: null
-  Component.onCompleted: {
-    var node = divider.parent
-    while (node) {
-      if (node.searching !== undefined) { divider.nav = node; break }
-      if (node.app !== undefined && node.app !== null && node.app.searching !== undefined) {
-        divider.nav = node.app
-        break
-      }
-      node = node.parent
-    }
-  }
+  Component.onCompleted: divider.nav = Walk.controller(divider)
 
   readonly property bool searchHidden: divider.nav !== null && divider.nav.searching === true
   visible: !searchHidden
 
-  readonly property real inset: {
-    var node = divider.parent
-    while (node) {
-      if (node.pad !== undefined) return node.pad
-      node = node.parent
-    }
-    return 0
-  }
+  readonly property real inset: Walk.pad(divider)
 
   x: -inset
   width: (parent ? parent.width : 0) + inset * 2

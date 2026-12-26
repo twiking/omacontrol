@@ -1,6 +1,7 @@
 import QtQuick
 import qs.Commons
 import "." as Local
+import "walk.js" as Walk
 
 // One row the page's keyboard cursor can land on, and everything that follows
 // from that: whether it is where the cursor is, what the keys do here, what
@@ -57,21 +58,7 @@ Item {
     && !nav.rowMatches(navRow.label, navRow.description, navRow.groupTitle)
   visible: !searchHidden
 
-  // Rows are nested several layers inside a page, so the controller is found
-  // by walking up rather than passed down through every group.
-  // The walk stops at the page rather than the window — a window is not the
-  // visual parent of what it shows — so what is looked for is the page's own
-  // handle on the window, which every section is given when it is loaded.
-  function navController() {
-    var node = navRow.parent
-    while (node) {
-      if (node.registerNavRow !== undefined) return node
-      if (node.app !== undefined && node.app !== null
-          && node.app.registerNavRow !== undefined) return node.app
-      node = node.parent
-    }
-    return null
-  }
+  function navController() { return Walk.controller(navRow) }
 
   // For a row that takes the keyboard and then gives it back.
   function navRelease() {
@@ -80,11 +67,7 @@ Item {
   }
 
   Component.onCompleted: {
-    var node = navRow.parent
-    while (node) {
-      if (node.searchEmpty !== undefined) { navRow.groupTitle = String(node.title || ""); break }
-      node = node.parent
-    }
+    navRow.groupTitle = Walk.groupTitle(navRow)
     navRow.nav = navController()
     if (navRow.nav) navRow.nav.registerNavRow(navRow)
   }
@@ -103,14 +86,7 @@ Item {
   // zero — which drew the band flush with the row, so the name sat against its
   // left end and a switch or a button against its right. It reaches out into
   // the page margin instead, as far as a list row's cursor does.
-  property real bandInset: {
-    var node = navRow.parent
-    while (node) {
-      if (node.pad !== undefined) return node.pad > 0 ? node.pad : Style.space(10)
-      node = node.parent
-    }
-    return Style.space(10)
-  }
+  property real bandInset: Walk.pad(navRow) || Style.space(10)
 
   // A row that is not row-shaped draws its own cursor. A band with negative
   // insets is right for a setting spanning a card and wrong for a tile in a

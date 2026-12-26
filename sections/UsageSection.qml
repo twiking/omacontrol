@@ -43,14 +43,14 @@ Ui.SectionBody {
     return page.app.formatDate(new Date(at), "ddd HH:mm")
   }
 
-  readonly property string headerNote: {
+  headerNote: {
     if (app.usage.name === undefined || app.usage.name === "") return ""
     var parts = [app.usage.name]
     if (app.usage.tier !== "") parts.push(app.usage.tier)
     return parts.join(" · ")
   }
 
-  property Component headerControl: Component {
+  headerControl: Component {
     Ui.Chip {
       text: Ui.Strings.t("usage.refresh")
       onClicked: page.app.run(["usage", "refresh"])
@@ -132,6 +132,7 @@ Ui.SectionBody {
       height: implicitHeight
 
       Row {
+        id: dayRow
         anchors.fill: parent
         spacing: Style.space(8)
 
@@ -141,8 +142,8 @@ Ui.SectionBody {
           Item {
             id: day
             required property var modelData
-            width: (parent.width - (page.days.length - 1) * Style.space(8)) / Math.max(1, page.days.length)
-            height: parent.height
+            width: (dayRow.width - (page.days.length - 1) * Style.space(8)) / Math.max(1, page.days.length)
+            height: dayRow.height
 
             Text {
               id: figure

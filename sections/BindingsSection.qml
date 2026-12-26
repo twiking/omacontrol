@@ -130,7 +130,6 @@ Ui.SectionBody {
       model: page.app.visibleBindings
       delegate: Ui.BindingRow {
         required property var modelData
-        width: parent.width
         keys: modelData.keys
         description: modelData.description
         command: modelData.command

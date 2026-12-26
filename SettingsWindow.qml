@@ -70,21 +70,21 @@ Item {
   readonly property string helperPath: decodeURIComponent(String(Qt.resolvedUrl("bin/omacontrol")).replace(/^file:\/\//, ""))
 
   // ---------------- state --------------------------------------------------
-  property var state: ({})
+  property var stateDoc: ({})
   property bool loaded: false
   property bool busy: false
   property string lastError: ""
 
-  readonly property var hypr: state.hypr !== undefined ? state.hypr : ({})
-  readonly property var barState: state.bar !== undefined ? state.bar : ({})
-  readonly property var idleState: state.idle !== undefined ? state.idle : ({})
-  readonly property var monitors: state.monitors !== undefined ? state.monitors : []
-  readonly property var composeEntries: state.compose !== undefined ? state.compose : []
-  readonly property var plugins: state.plugins !== undefined ? state.plugins : []
-  readonly property var agentsState: state.agents !== undefined ? state.agents : ({})
-  readonly property var datetime: state.datetime !== undefined ? state.datetime : ({})
-  readonly property var groups: state.groups !== undefined ? state.groups : ({})
-  readonly property var branding: state.branding !== undefined ? state.branding : ({})
+  readonly property var hypr: stateDoc.hypr !== undefined ? stateDoc.hypr : ({})
+  readonly property var barState: stateDoc.bar !== undefined ? stateDoc.bar : ({})
+  readonly property var idleState: stateDoc.idle !== undefined ? stateDoc.idle : ({})
+  readonly property var monitors: stateDoc.monitors !== undefined ? stateDoc.monitors : []
+  readonly property var composeEntries: stateDoc.compose !== undefined ? stateDoc.compose : []
+  readonly property var plugins: stateDoc.plugins !== undefined ? stateDoc.plugins : []
+  readonly property var agentsState: stateDoc.agents !== undefined ? stateDoc.agents : ({})
+  readonly property var datetime: stateDoc.datetime !== undefined ? stateDoc.datetime : ({})
+  readonly property var groups: stateDoc.groups !== undefined ? stateDoc.groups : ({})
+  readonly property var branding: stateDoc.branding !== undefined ? stateDoc.branding : ({})
 
   // Mute and volume are the server's, not this window's: the media keys, the
   // bar widget and any other panel move them too. While the Audio page is up,
@@ -92,7 +92,7 @@ Item {
   // track what is actually happening rather than what was true at last read.
   property var audioLive: null
   readonly property var audio: audioLive !== null ? audioLive
-    : (state.audio !== undefined ? state.audio : ({}))
+    : (stateDoc.audio !== undefined ? stateDoc.audio : ({}))
 
   Process {
     id: audioWatchProcess
@@ -117,7 +117,7 @@ Item {
 
   // Input devices. Each page lists its own, one group per device, so the
   // Keyboard and Mouse pages never have to say which device a control means.
-  readonly property var devices: state.devices !== undefined ? state.devices : ({})
+  readonly property var devices: stateDoc.devices !== undefined ? stateDoc.devices : ({})
 
   function setDevice(name, key, value, kind) {
     run(["devices", "set", name, key, String(value), kind])
@@ -134,7 +134,7 @@ Item {
   // is up, those events are followed directly rather than waited for.
   property var powerLive: null
   readonly property var power: powerLive !== null ? powerLive
-    : (state.power !== undefined ? state.power : ({}))
+    : (stateDoc.power !== undefined ? stateDoc.power : ({}))
 
   Process {
     id: powerWatchProcess
@@ -884,11 +884,11 @@ Item {
     }
   }
 
-  readonly property var bindings: state.bindings !== undefined ? state.bindings : ({})
+  readonly property var bindings: stateDoc.bindings !== undefined ? stateDoc.bindings : ({})
 
   // Which workspace an application opens on: the applications that can be
   // picked, and the rules in force for the ones already bound.
-  readonly property var workspaces: state.workspaces !== undefined ? state.workspaces : ({})
+  readonly property var workspaces: stateDoc.workspaces !== undefined ? stateDoc.workspaces : ({})
   readonly property var workspaceApps: workspaces.apps !== undefined ? workspaces.apps : []
   readonly property var workspaceRules: workspaces.rules !== undefined ? workspaces.rules : []
   readonly property var workspaceSetups: workspaces.setups !== undefined ? workspaces.setups : []
@@ -912,7 +912,7 @@ Item {
     return out
   }
 
-  readonly property var herdr: state.herdr !== undefined ? state.herdr : ({})
+  readonly property var herdr: stateDoc.herdr !== undefined ? stateDoc.herdr : ({})
   readonly property var herdrValues: herdr.values !== undefined ? herdr.values : ({})
 
   function herdrValue(key, fallback) {
@@ -922,7 +922,7 @@ Item {
 
   function setHerdr(key, value) { run(["herdr", "set", key, String(value)]) }
 
-  readonly property var tmux: state.tmux !== undefined ? state.tmux : ({})
+  readonly property var tmux: stateDoc.tmux !== undefined ? stateDoc.tmux : ({})
   readonly property var tmuxValues: tmux.values !== undefined ? tmux.values : ({})
 
   function tmuxValue(key, fallback) {
@@ -932,7 +932,7 @@ Item {
 
   function setTmux(key, value) { run(["tmux", "set", key, String(value)]) }
 
-  readonly property var nvim: state.nvim !== undefined ? state.nvim : ({})
+  readonly property var nvim: stateDoc.nvim !== undefined ? stateDoc.nvim : ({})
   readonly property var nvimValues: nvim.values !== undefined ? nvim.values : ({})
 
   function nvimValue(key, fallback) {
@@ -977,8 +977,8 @@ Item {
   // the helper resolves which file actually carries the glyphs and this loads
   // that file directly. Falling back to the family name keeps a system without
   // fontconfig from losing the icons entirely.
-  readonly property string omarchyFontPath: state.iconFonts && state.iconFonts.omarchy
-    ? String(state.iconFonts.omarchy) : ""
+  readonly property string omarchyFontPath: stateDoc.iconFonts && stateDoc.iconFonts.omarchy
+    ? String(stateDoc.iconFonts.omarchy) : ""
   readonly property string omarchyFontFamily: omarchyFontLoader.status === FontLoader.Ready
     && omarchyFontLoader.font.family !== "" ? omarchyFontLoader.font.family : "omarchy"
 
@@ -992,7 +992,7 @@ Item {
   // which is not ours to reset.
   // Not "hyprChanged": the hypr property above already generates a signal of
   // that name, and the two would collide.
-  readonly property var changedSettings: state.hyprChanged !== undefined ? state.hyprChanged : []
+  readonly property var changedSettings: stateDoc.hyprChanged !== undefined ? stateDoc.hyprChanged : []
   function isChanged(key) { return changedSettings.indexOf(key) !== -1 }
 
   // Said the same way in both places it appears — beside the window's name and
@@ -1009,7 +1009,7 @@ Item {
 
   // Whether this window is itself behind its remote. The cached answer draws
   // the header at once; the check behind it corrects the cache a moment later.
-  readonly property var selfUpdate: state.selfUpdate !== undefined ? state.selfUpdate : ({})
+  readonly property var selfUpdate: stateDoc.selfUpdate !== undefined ? stateDoc.selfUpdate : ({})
   readonly property int selfBehind: selfUpdate.behind !== undefined ? Number(selfUpdate.behind) : 0
   readonly property string selfId: selfUpdate.id !== undefined ? String(selfUpdate.id) : ""
   // Read from the manifest, which is where a version is decided; the title
@@ -1033,7 +1033,7 @@ Item {
   // that network, your bindings — which no source can know and only the
   // running system can say.
   property string searchQuery: ""
-  readonly property var searchIndex: state.searchIndex !== undefined ? state.searchIndex : ({})
+  readonly property var searchIndex: stateDoc.searchIndex !== undefined ? stateDoc.searchIndex : ({})
   readonly property string searchTerm: searchQuery.trim().toLowerCase()
   readonly property bool searching: searchTerm !== ""
 
@@ -1082,9 +1082,9 @@ Item {
   // thing it configured.
   function pageAvailable(id) {
     switch (id) {
-    case "apps.tmux": return state.tmux === undefined || state.tmux.installed !== false
-    case "apps.nvim": return state.nvim === undefined || state.nvim.installed !== false
-    case "apps.herdr": return state.herdr === undefined || state.herdr.installed !== false
+    case "apps.tmux": return stateDoc.tmux === undefined || stateDoc.tmux.installed !== false
+    case "apps.nvim": return stateDoc.nvim === undefined || stateDoc.nvim.installed !== false
+    case "apps.herdr": return stateDoc.herdr === undefined || stateDoc.herdr.installed !== false
     default: return true
     }
   }
@@ -1109,7 +1109,7 @@ Item {
     // page that is no longer there; step off it.
     if (!pageAvailable(pageId)) pageId = "overview"
     // The claimed font, released once the state agrees it is in force.
-    if (fontPending !== "" && String(state.font) === fontPending) fontPending = ""
+    if (fontPending !== "" && String(stateDoc.font) === fontPending) fontPending = ""
   }
 
   function pageShows(pageId) {
@@ -1524,9 +1524,9 @@ Item {
           let part = JSON.parse(text)
           if (!part || typeof part !== "object") return
           let next = {}
-          for (let k in root.state) next[k] = root.state[k]
+          for (let k in root.stateDoc) next[k] = root.stateDoc[k]
           for (let j in part) next[j] = part[j]
-          root.state = next
+          root.stateDoc = next
           root.loaded = true
           // Wi-Fi and Bluetooth are not in the document any more, so nothing
           // here can be newer than what their pages are already polling.
@@ -1553,7 +1553,7 @@ Item {
         try {
           let next = JSON.parse(text)
           if (next && typeof next === "object") {
-            root.state = next
+            root.stateDoc = next
             root.loaded = true
           }
         } catch (e) {
@@ -1612,19 +1612,12 @@ Item {
   // to override for exactly that case, with the way back beside it: back
   // belongs next to the name of the thing you are backing out of, not at the
   // top of the body under it.
-  readonly property string pageHeaderTitle: bodyLoader.item
-    && bodyLoader.item.headerTitle !== undefined
-    && String(bodyLoader.item.headerTitle) !== ""
-    ? String(bodyLoader.item.headerTitle) : pageFor(pageId).title
-  readonly property bool pageHeaderBack: bodyLoader.item
-    && bodyLoader.item.headerBack !== undefined && bodyLoader.item.headerBack === true
-  function pageHeaderBackTriggered() {
-    if (bodyLoader.item && bodyLoader.item.headerBackTriggered !== undefined)
-      bodyLoader.item.headerBackTriggered()
-  }
-
-  readonly property string pageHeaderNote: bodyLoader.item && bodyLoader.item.headerNote !== undefined
-    ? String(bodyLoader.item.headerNote) : ""
+  readonly property Ui.SectionBody openSection: bodyLoader.item as Ui.SectionBody
+  readonly property string pageHeaderTitle: openSection && openSection.headerTitle !== ""
+    ? openSection.headerTitle : pageFor(pageId).title
+  readonly property bool pageHeaderBack: openSection !== null && openSection.headerBack
+  function pageHeaderBackTriggered() { if (openSection) openSection.headerBackTriggered() }
+  readonly property string pageHeaderNote: openSection ? openSection.headerNote : ""
 
   // Two levels, and the second one only when it has something to say.
   //
@@ -2324,7 +2317,7 @@ Item {
                         id: entry
                         required property var modelData
                         readonly property bool current: modelData.id === root.openItem.id
-                        width: parent.width
+                        width: block.width
                         spacing: Style.space(1)
 
                         Rectangle {
@@ -2594,8 +2587,7 @@ Item {
               // name rather than repeated as the first row of the body.
               Loader {
                 anchors.verticalCenter: parent.verticalCenter
-                sourceComponent: bodyLoader.item && bodyLoader.item.headerControl
-                  ? bodyLoader.item.headerControl : null
+                sourceComponent: root.openSection ? root.openSection.headerControl : null
               }
 
             }
@@ -2690,7 +2682,7 @@ Item {
 
                 delegate: Ui.KeyCap {
                   required property var modelData
-                  anchors.verticalCenter: parent.verticalCenter
+                  anchors.verticalCenter: legendKey.verticalCenter
                   key: modelData
                 }
               }

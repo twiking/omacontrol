@@ -157,6 +157,7 @@ Ui.SectionBody {
         // 7 % busy read as a row of empty arches with a line under each; what
         // is wanted is a small bar chart that is mostly floor.
         Row {
+          id: coreRow
           width: parent.width
           height: Style.space(15)
           spacing: Style.space(3)
@@ -166,8 +167,8 @@ Ui.SectionBody {
 
             Rectangle {
               required property var modelData
-              width: (parent.width - (page.cores.length - 1) * Style.space(3)) / Math.max(1, page.cores.length)
-              height: parent.height
+              width: (coreRow.width - (page.cores.length - 1) * Style.space(3)) / Math.max(1, page.cores.length)
+              height: coreRow.height
               radius: Style.space(2)
               color: Ui.Palette.shade(0.12)
 

@@ -85,14 +85,14 @@ Ui.SectionBody {
   // The name comes from the rule when the list has not come back yet — a poll
   // arrives after the page is built, and a header that reads "aether" for a
   // second before becoming "Aether" is the window looking like it is guessing.
-  readonly property string headerTitle: creating === "webapp" ? Ui.Strings.t("apps.newWebApp")
+  headerTitle: creating === "webapp" ? Ui.Strings.t("apps.newWebApp")
     : creating === "tui" ? Ui.Strings.t("apps.newTui")
     : openClass === "" ? ""
     : (openApp !== null ? String(openApp.name)
        : (openRule !== null && String(openRule.name || "") !== "" ? String(openRule.name)
           : openClass))
-  readonly property bool headerBack: openClass !== "" || creating !== ""
-  function headerBackTriggered() { openClass = ""; creating = "" }
+  headerBack: openClass !== "" || creating !== ""
+  onHeaderBackTriggered: { openClass = ""; creating = "" }
 
   // Only on an application, where it says something the list cannot: a count
   // of what is on screen is a count the reader can see.
@@ -137,7 +137,7 @@ Ui.SectionBody {
     creating = kind
   }
 
-  property Component headerControl: Component {
+  headerControl: Component {
     Row {
       spacing: Style.space(8)
 
@@ -155,7 +155,7 @@ Ui.SectionBody {
     }
   }
 
-  readonly property string headerNote: creating !== "" ? ""
+  headerNote: creating !== "" ? ""
     : openClass !== "" && openApp !== null
     && openApp.running === true ? Ui.Strings.t("apps.runningNow") : ""
 

@@ -348,7 +348,7 @@ Ui.SectionBody {
               required property int index
 
               width: bar.span * Math.max(0, Number(modelData.bytes))
-              height: parent.height
+              height: bar.height
               color: Ui.Palette.sliceColour(index)
             }
           }

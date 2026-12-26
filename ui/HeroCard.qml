@@ -1,6 +1,7 @@
 import QtQuick
 import qs.Commons
 import "." as Local
+import "walk.js" as Walk
 
 // The one thing a page is about, named once at the top of it: its picture in
 // the theme's accent, its name at display size, and the few facts that tell it
@@ -17,17 +18,7 @@ Rectangle {
   default property alias trailing: trailingHolder.data
 
   property var nav: null
-  Component.onCompleted: {
-    var node = hero.parent
-    while (node) {
-      if (node.searching !== undefined) { hero.nav = node; break }
-      if (node.app !== undefined && node.app !== null && node.app.searching !== undefined) {
-        hero.nav = node.app
-        break
-      }
-      node = node.parent
-    }
-  }
+  Component.onCompleted: hero.nav = Walk.controller(hero)
   visible: !(hero.nav !== null && hero.nav.searching === true)
 
   readonly property real pad: Style.space(20)

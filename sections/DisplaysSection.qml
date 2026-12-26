@@ -139,7 +139,6 @@ Ui.SectionBody {
         return output !== "" && all[output] !== undefined ? Number(all[output]) : -1
       }
 
-      width: parent.width
       title: connected ? label : Ui.Strings.t("common.notConnectedName").arg(label)
 
       // The title says which screen this is. The connector is the part you

@@ -8,16 +8,16 @@ Ui.SectionBody {
   id: page
   property var app: null
 
-  readonly property var fonts: app.state.fonts !== undefined ? app.state.fonts : []
+  readonly property var fonts: app.stateDoc.fonts !== undefined ? app.stateDoc.fonts : []
   readonly property string chosen: app.fontPending !== "" ? app.fontPending
-    : (app.state.font !== undefined ? String(app.state.font) : "")
+    : (app.stateDoc.font !== undefined ? String(app.stateDoc.font) : "")
 
   Ui.SettingGroup {
     Ui.NumberRow {
       label: Ui.Strings.t("font.textSize")
       description: Ui.Strings.t("font.textSizeDescription")
       suffix: "px"
-      value: page.app.state.textScale !== undefined ? Number(page.app.state.textScale) : 12
+      value: page.app.stateDoc.textScale !== undefined ? Number(page.app.stateDoc.textScale) : 12
       from: 9
       to: 20
       onCommitted: function(next) { page.app.set("text-scale", next) }
@@ -39,7 +39,6 @@ Ui.SectionBody {
 
       delegate: Ui.SpecimenRow {
         required property var modelData
-        width: parent.width
         family: String(modelData)
         current: String(modelData) === page.chosen
         onChose: page.app.setFont(String(modelData))

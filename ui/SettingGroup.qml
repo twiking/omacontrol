@@ -1,6 +1,7 @@
 import QtQuick
 import qs.Commons
 import "." as Local
+import "walk.js" as Walk
 
 Column {
   id: group
@@ -30,17 +31,7 @@ Column {
   // A group whose rows have all been filtered away goes with them, heading
   // and all, or the page fills with headings over nothing.
   property var nav: null
-  Component.onCompleted: {
-    var node = group.parent
-    while (node) {
-      if (node.searching !== undefined) { group.nav = node; break }
-      if (node.app !== undefined && node.app !== null && node.app.searching !== undefined) {
-        group.nav = node.app
-        break
-      }
-      node = node.parent
-    }
-  }
+  Component.onCompleted: group.nav = Walk.controller(group)
 
   readonly property bool searchEmpty: {
     if (!group.nav || group.nav.searching !== true) return false

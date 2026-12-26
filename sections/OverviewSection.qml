@@ -57,7 +57,7 @@ Ui.SectionBody {
     return items
   }
 
-  readonly property string headerNote: attention.length === 0 ? ""
+  headerNote: attention.length === 0 ? ""
     : Ui.Strings.tn("overview.attentionCount", attention.length).arg(attention.length)
 
   // Switch state is held in the running system — hyprsunset's temperature, the

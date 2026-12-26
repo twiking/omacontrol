@@ -19,7 +19,7 @@ Ui.SectionBody {
   // The radio governs the whole page, so its switch sits beside the page name
   // rather than as the first of a card of one row — and the page then opens on
   // the connection, which is what anyone comes here for.
-  property Component headerControl: Component {
+  headerControl: Component {
     Row {
       spacing: Style.space(16)
 
@@ -88,7 +88,7 @@ Ui.SectionBody {
 
   // Which network you are on is in the card below; the header only says
   // whether there is a radio at all and whether it is on.
-  readonly property string headerNote: {
+  headerNote: {
     if (wifi.available === false) return Ui.Strings.t("network.nmNotRunning")
     if (!hasRadio) return Ui.Strings.t("network.noWireless")
     return wifi.enabled === true ? "" : Ui.Strings.t("common.off")
@@ -393,7 +393,6 @@ Ui.SectionBody {
       model: page.radioOn ? page.app.otherNetworks : []
       delegate: Ui.WifiRow {
         required property var modelData
-        width: parent.width
         ssid: modelData.ssid
         signalStrength: Number(modelData.signal)
         secured: modelData.secured === true
@@ -456,7 +455,6 @@ Ui.SectionBody {
 
       delegate: Ui.ReadingRow {
         required property var modelData
-        width: parent.width
         label: String(modelData.device)
         description: modelData.speedMbit ? Ui.Strings.t("network.linkAt").arg(modelData.speedMbit) : Ui.Strings.t("network.cableConnected")
         value: modelData.connection ? String(modelData.connection) : String(modelData.state)

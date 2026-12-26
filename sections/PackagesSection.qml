@@ -44,9 +44,9 @@ Ui.SectionBody {
     return String(got.name !== undefined ? got.name : "") === openPackage ? got : ({})
   }
 
-  readonly property string headerTitle: openPackage
-  readonly property bool headerBack: openPackage !== ""
-  function headerBackTriggered() { openPackage = "" }
+  headerTitle: openPackage
+  headerBack: openPackage !== ""
+  onHeaderBackTriggered: { openPackage = "" }
 
   // Nothing. What a package *is* goes in the group note below, which has a
   // width and wraps — the window draws a header note as a bare Text on the
@@ -55,9 +55,9 @@ Ui.SectionBody {
   // ("running now") and wrong for a stranger's sentence: ninety-two of the
   // packages here describe themselves in more than eighty characters, and
   // those would paint straight out through the side of the window.
-  readonly property string headerNote: ""
+  headerNote: ""
 
-  property Component headerControl: Component {
+  headerControl: Component {
     Ui.Chip {
       visible: root.openPackage === ""
       text: root.app.packagesSyncing ? Ui.Strings.t("packages.checking") : Ui.Strings.t("packages.checkForUpdates")

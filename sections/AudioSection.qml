@@ -54,7 +54,6 @@ Ui.SectionBody {
       model: page.outputs
       delegate: Ui.PickableRow {
         required property var modelData
-        width: parent.width
         label: modelData.description
         glyph: page.deviceGlyph(modelData, false)
         detail: modelData.volume + "%"
@@ -84,7 +83,6 @@ Ui.SectionBody {
       model: page.inputs
       delegate: Ui.PickableRow {
         required property var modelData
-        width: parent.width
         label: modelData.description
         glyph: page.deviceGlyph(modelData, true)
         selected: modelData.default === true
