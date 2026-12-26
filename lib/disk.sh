@@ -93,6 +93,8 @@ disk_mounts() {
 # A walk that does not finish inside the read timeout reports null rather than
 # what it had got to. A partial `du` is not a small number, it is a wrong one,
 # and a slice of a chart cannot say "roughly".
+# The slices are named by id and worded by the page: this is measured once per
+# window, and a word sent with it would outlive a change of language.
 disk_breakdown() {
   local used pkg home snapshots
   used=$(capture df -B1 --output=used / | tail -n1 | tr -dc '0-9')
@@ -121,10 +123,10 @@ disk_breakdown() {
     # makes the System slice larger rather than making it a lie.
     [$pkg, $home, $snapshots] as $named
     | ($named | map(select(. != null)) | add // 0) as $accounted
-    | [ { label: "System", bytes: (($used - $accounted) | if . > 0 then . else 0 end) },
-        { label: "Packages", bytes: $pkg },
-        { label: "Home", bytes: $home },
-        { label: "Snapshots", bytes: $snapshots } ]
+    | [ { id: "system", bytes: (($used - $accounted) | if . > 0 then . else 0 end) },
+        { id: "packages", bytes: $pkg },
+        { id: "home", bytes: $home },
+        { id: "snapshots", bytes: $snapshots } ]
       | map(select(.bytes != null))'''
 }
 

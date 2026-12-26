@@ -33,22 +33,22 @@ Ui.SectionBody {
   readonly property string spacerId: "omarchy.spacer"
 
   // One width for every row's controls, so the names after them line up down
-  // the whole page. Wide enough for the longest set — two arrows, Move and
-  // Disable — since a row that outgrew it would push its own name out of the
-  // column and undo the point of having one, and no wider than that: the
-  // slack is space between a widget and its own controls.
-  readonly property real controlsWidth: Style.space(200)
+  // the whole page. Wide enough in English for the longest set — two arrows,
+  // Move and Disable — and as much wider as the longest set turns out to be in
+  // a language with longer words for them, or the buttons run over the name.
+  property real widestControls: 0
+  readonly property real controlsWidth: Math.max(Style.space(200), widestControls)
 
   // The bar's sections in the order Omarchy draws them (4.5+). centerBegin and
   // centerEnd hang off either edge of the centred group; tray lives inside the
   // tray widget's drawer.
   readonly property var sections: [
-    { key: "left", title: "Left" },
-    { key: "centerBegin", title: "Center begin" },
-    { key: "center", title: "Center" },
-    { key: "centerEnd", title: "Center end" },
-    { key: "right", title: "Right" },
-    { key: "tray", title: "Tray" }
+    { key: "left", title: Ui.Strings.t("bar.left") },
+    { key: "centerBegin", title: Ui.Strings.t("bar.centerBegin") },
+    { key: "center", title: Ui.Strings.t("bar.center") },
+    { key: "centerEnd", title: Ui.Strings.t("bar.centerEnd") },
+    { key: "right", title: Ui.Strings.t("bar.right") },
+    { key: "tray", title: Ui.Strings.t("bar.tray") }
   ]
   readonly property var sectionKeys: sections.map(function(s) { return s.key })
   function sectionTitle(key) {
@@ -66,26 +66,31 @@ Ui.SectionBody {
   }
 
   Ui.SettingGroup {
-    title: "Placement"
+    title: Ui.Strings.t("bar.placement")
 
     Ui.PickerRow {
-      label: "Position"
+      label: Ui.Strings.t("bar.position")
       value: page.app.barState.position !== undefined ? String(page.app.barState.position) : "top"
-      options: ["top", "bottom", "left", "right"]
+      options: [
+        { value: "top", label: Ui.Strings.t("bar.positionTop") },
+        { value: "bottom", label: Ui.Strings.t("bar.positionBottom") },
+        { value: "left", label: Ui.Strings.t("bar.positionLeft") },
+        { value: "right", label: Ui.Strings.t("bar.positionRight") }
+      ]
       onPicked: function(next) { page.app.set("bar-position", next) }
       changed: page.app.isChanged("bar-position")
       onResetRequested: page.app.resetSetting("bar-position")
     }
 
     Ui.PickerRow {
-      label: "Background"
-      description: "Glassy blurs what is behind the bar; clear lets the wallpaper show through."
+      label: Ui.Strings.t("bar.background")
+      description: Ui.Strings.t("bar.backgroundDescription")
       value: page.app.barState.background !== undefined ? String(page.app.barState.background) : "none"
       // Named as Omarchy's own menu names them; none is what it stores for clear.
       options: [
-        { value: "opaque", label: "Opaque" },
-        { value: "glassy", label: "Glassy" },
-        { value: "none", label: "Clear" }
+        { value: "opaque", label: Ui.Strings.t("bar.opaque") },
+        { value: "glassy", label: Ui.Strings.t("bar.glassy") },
+        { value: "none", label: Ui.Strings.t("bar.clear") }
       ]
       onPicked: function(next) { page.app.set("bar-background", next) }
       changed: page.app.isChanged("bar-background")
@@ -133,7 +138,7 @@ Ui.SectionBody {
       readonly property string sectionKey: modelData.key
       width: parent.width
       title: modelData.title
-      note: page.widgets(modelData.key).length === 0 ? "Nothing here yet." : ""
+      note: page.widgets(modelData.key).length === 0 ? Ui.Strings.t("bar.nothingHere") : ""
 
       Repeater {
         model: page.widgets(sectionGroup.modelData.key)
@@ -163,7 +168,7 @@ Ui.SectionBody {
           }
 
           width: parent.width
-          label: isSpacer ? "Spacer" : page.widgetName(modelData)
+          label: isSpacer ? Ui.Strings.t("bar.spacer") : page.widgetName(modelData)
           // The width was the description while there was nowhere else to
           // say it. The slider reads it out now, so the row says what every
           // other row in the list says: which widget this is.
@@ -171,7 +176,7 @@ Ui.SectionBody {
 
           // The width is the only thing a spacer has, so the cursor edits it
           // directly rather than making the reader reach for the buttons.
-          navKeys: isSpacer ? [{ key: "←→", label: "Width" }] : []
+          navKeys: isSpacer ? [{ key: "←→", label: Ui.Strings.t("common.width") }] : []
           onNavStep: function(delta) {
             if (widgetRow.isSpacer) widgetRow.setSize(widgetRow.effective + delta * 4)
           }
@@ -190,6 +195,10 @@ Ui.SectionBody {
           leadingWidth: page.controlsWidth
           leading: Row {
             spacing: Style.space(6)
+            // Not while it is asking where to: the sections take the name's room
+            // for as long as the question stands.
+            onImplicitWidthChanged: if (!widgetRow.choosing)
+              page.widestControls = Math.max(page.widestControls, implicitWidth)
 
             // Its place within the section is a straight nudge.
             Button {
@@ -225,7 +234,7 @@ Ui.SectionBody {
             Button {
               anchors.verticalCenter: parent.verticalCenter
               visible: !widgetRow.choosing
-              text: "Move"
+              text: Ui.Strings.t("bar.move")
               bordered: true
               foreground: Ui.Palette.foreground
               accent: Ui.Palette.accent
@@ -283,7 +292,7 @@ Ui.SectionBody {
             Button {
               anchors.verticalCenter: parent.verticalCenter
               visible: widgetRow.isSpacer && !widgetRow.choosing
-              text: "Remove"
+              text: Ui.Strings.t("common.remove")
               bordered: true
               foreground: Ui.Palette.foreground
               accent: Ui.Palette.accent
@@ -295,7 +304,7 @@ Ui.SectionBody {
             Button {
               anchors.verticalCenter: parent.verticalCenter
               visible: !widgetRow.isSpacer && !widgetRow.choosing
-              text: "Disable"
+              text: Ui.Strings.t("bar.disable")
               bordered: true
               foreground: Ui.Palette.foreground
               accent: Ui.Palette.accent
@@ -354,13 +363,13 @@ Ui.SectionBody {
     Ui.SettingRow {
       id: addSpacer
       width: parent.width
-      label: "Add spacer"
-      description: "Blank space, as wide as you set it. Add as many as you like."
+      label: Ui.Strings.t("bar.addSpacer")
+      description: Ui.Strings.t("bar.addSpacerDescription")
       // The same column as the rows above, so this name lines up with theirs.
       leadingWidth: page.controlsWidth
 
       property bool choosing: false
-      navKeys: [{ key: "↵", label: "Add" }]
+      navKeys: [{ key: "↵", label: Ui.Strings.t("common.add") }]
       onNavActivate: addSpacer.choosing = true
 
       // Everything you can do sits in front of the name here too, so this row
@@ -371,7 +380,7 @@ Ui.SectionBody {
         Button {
           anchors.verticalCenter: parent.verticalCenter
           visible: !addSpacer.choosing
-          text: "Add"
+          text: Ui.Strings.t("common.add")
           bordered: true
           foreground: Ui.Palette.foreground
           accent: Ui.Palette.accent
@@ -419,10 +428,10 @@ Ui.SectionBody {
   // and does not.
   Ui.SettingGroup {
     rowSpacing: Style.space(2)
-    title: "Disabled"
+    title: Ui.Strings.t("bar.disabled")
     note: page.offWidgets.length === 0
-      ? "Every widget you have is in the bar."
-      : "These keep their settings and their old place until they are enabled again."
+      ? Ui.Strings.t("bar.allInBar")
+      : Ui.Strings.t("bar.disabledNote")
 
     Repeater {
       model: page.offWidgets
@@ -430,7 +439,7 @@ Ui.SectionBody {
       delegate: Ui.WidgetRow {
         required property var modelData
         width: parent.width
-        buttonText: "Enable"
+        buttonText: Ui.Strings.t("bar.enable")
         label: String(modelData.name)
         detail: String(modelData.id)
         onTriggered: page.app.run(["bar", "enable", String(modelData.id)])

@@ -322,6 +322,23 @@ omarchy bar set io.github.twiking.omacontrol showBatteryWarnings false --json
 Hovering over the gear still lists everything, whatever the badge shows. Set an
 option back to `true` to bring that part of the badge back.
 
+## Languages
+
+The window follows the language you picked for Omarchy and changes with it, no
+restart needed. It speaks English, Spanish, French and Simplified Chinese; any
+other language shows English, and so does a string a translation is missing.
+Omarchy has had languages since 4.5, and on an older one the window is in
+English.
+
+Adding a language is one file. Copy `i18n/en.json` to `i18n/<code>.json`, using
+a code from Omarchy's list (or its base: `es` covers every Spanish), translate
+the values, and keep each `%1`, which is where a name or a number goes. Leave
+out anything that reads the same in both. Then check it:
+
+```bash
+.claude/skills/omacontrol-testing/scripts/i18n-check.py
+```
+
 ## How it writes
 
 Your config files are never parsed and rewritten, since that is how a settings

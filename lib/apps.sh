@@ -98,6 +98,7 @@ app_entry_candidates() {
 }
 
 apps_state() {
+  i18n_load
   local apps ours theirs autostart roles hidden owners
   # The same enumeration the Workspaces page picks from, cached by the mtimes
   # of the applications directories, so opening this page twice is one walk.
@@ -119,7 +120,9 @@ apps_state() {
     --arg editor "$(par_get editor | head -n1)" \
     --arg terminal "$(par_get terminal | head -n1)" \
     --arg agent "$(par_get agent | head -n1)" \
-    '{ Browser: $browser, Editor: $editor, Terminal: $terminal, Agent: $agent }
+    --arg browserRole "$(t defaults.browser)" --arg editorRole "$(t defaults.editor)" \
+    --arg terminalRole "$(t defaults.terminal)" --arg agentRole "$(t apps.agent)" \
+    '{ ($browserRole): $browser, ($editorRole): $editor, ($terminalRole): $terminal, ($agentRole): $agent }
      | with_entries(select(.value != ""))')
   par_end
 

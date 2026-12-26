@@ -12,11 +12,11 @@ Ui.SectionBody {
   readonly property bool barOn: app.hyprValue("groupbar", true) === true
 
   Ui.SettingGroup {
-    title: "Group bar"
+    title: Ui.Strings.t("groups.groupBar")
 
     Ui.SwitchRow {
-      label: "Group bar"
-      description: "Shows the tab strip on grouped windows."
+      label: Ui.Strings.t("groups.groupBar")
+      description: Ui.Strings.t("groups.groupBarDescription")
       checked: page.barOn
       onRequested: function(next) { page.app.setHypr("groupbar", next ? "true" : "false") }
       changed: page.app.isChanged("groupbar")
@@ -24,7 +24,7 @@ Ui.SectionBody {
     }
 
     Ui.NumberRow {
-      label: "Height"
+      label: Ui.Strings.t("groups.height")
       suffix: "px"
       enabled: page.barOn
       value: page.app.hyprValue("groupbar-height", 14)
@@ -36,7 +36,7 @@ Ui.SectionBody {
     }
 
     Ui.NumberRow {
-      label: "Font size"
+      label: Ui.Strings.t("groups.fontSize")
       suffix: "px"
       enabled: page.barOn
       value: page.app.hyprValue("groupbar-font-size", 8)
@@ -48,8 +48,8 @@ Ui.SectionBody {
     }
 
     Ui.SwitchRow {
-      label: "Show titles"
-      description: "Draws window titles in the tabs."
+      label: Ui.Strings.t("groups.showTitles")
+      description: Ui.Strings.t("groups.showTitlesDescription")
       enabled: page.barOn
       checked: page.app.hyprValue("groupbar-render-titles", true) === true
       onRequested: function(next) { page.app.setHypr("groupbar-render-titles", next ? "true" : "false") }
@@ -58,8 +58,8 @@ Ui.SectionBody {
     }
 
     Ui.NumberRow {
-      label: "Indicator height"
-      description: "Thickness of the active-tab indicator."
+      label: Ui.Strings.t("groups.indicatorHeight")
+      description: Ui.Strings.t("groups.indicatorHeightDescription")
       suffix: "px"
       enabled: page.barOn
       value: page.app.hyprValue("groupbar-indicator-height", 3)
@@ -71,8 +71,8 @@ Ui.SectionBody {
     }
 
     Ui.NumberRow {
-      label: "Rounding"
-      description: "Corner radius of the tabs."
+      label: Ui.Strings.t("groups.rounding")
+      description: Ui.Strings.t("groups.roundingDescription")
       suffix: "px"
       enabled: page.barOn
       value: page.app.hyprValue("groupbar-rounding", 1)
@@ -84,8 +84,8 @@ Ui.SectionBody {
     }
 
     Ui.SwitchRow {
-      label: "Gradients"
-      description: "Fades the tab backgrounds."
+      label: Ui.Strings.t("groups.gradients")
+      description: Ui.Strings.t("groups.gradientsDescription")
       enabled: page.barOn
       checked: page.app.hyprValue("groupbar-gradients", false) === true
       onRequested: function(next) { page.app.setHypr("groupbar-gradients", next ? "true" : "false") }
@@ -94,8 +94,8 @@ Ui.SectionBody {
     }
 
     Ui.SwitchRow {
-      label: "Stacked"
-      description: "Lays the tabs out vertically."
+      label: Ui.Strings.t("groups.stacked")
+      description: Ui.Strings.t("groups.stackedDescription")
       enabled: page.barOn
       checked: page.app.hyprValue("groupbar-stacked", false) === true
       onRequested: function(next) { page.app.setHypr("groupbar-stacked", next ? "true" : "false") }
@@ -104,8 +104,8 @@ Ui.SectionBody {
     }
 
     Ui.SwitchRow {
-      label: "Hide when alone"
-      description: "Hides the strip when the group has one window."
+      label: Ui.Strings.t("groups.hideWhenAlone")
+      description: Ui.Strings.t("groups.hideWhenAloneDescription")
       enabled: page.barOn
       checked: page.app.hyprValue("groupbar-disable-when-only", false) === true
       onRequested: function(next) { page.app.setHypr("groupbar-disable-when-only", next ? "true" : "false") }

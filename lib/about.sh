@@ -21,6 +21,7 @@ about_state() {
   par_run version omarchy_version
   par_run channel omarchy_channel
   par_run updated omarchy_last_update
+  par_run updatedEnglish omarchy_last_update_english
   par_run compositor about_compositor
   par_run disk about_disk
   par_run chassis about_chassis
@@ -34,6 +35,7 @@ about_state() {
   version=$(par_get version '')
   channel=$(par_get channel '')
   updated=$(par_get updated '')
+  updatedAt=$(about_epoch "$(par_get updatedEnglish '')")
   compositor=$(par_get compositor '')
   disk=$(emit_json "$(par_get disk '{}')" '{}')
   chassis=$(par_get chassis '')
@@ -41,7 +43,6 @@ about_state() {
   age=$(par_get age null)
   branding=$(par_get branding '')
   par_end
-  updatedAt=$(about_epoch "$updated")
 
   jq -cn \
     --argjson fetch "${fetch:-[]}" \
@@ -116,7 +117,9 @@ about_waiting() {
 }
 
 # `omarchy-version-pkgs` words the date for people — "Saturday, September 26
-# 2026 at 09:26" — and the page also wants how long ago that was.
+# 2026 at 09:26" — and the page also wants how long ago that was. It is asked
+# again in English for that, because it words the date in the reader's language
+# and `date` reads only one.
 about_epoch() {
   local words=${1#*, }
   [[ -n $1 ]] || { printf null; return; }
@@ -127,6 +130,7 @@ omarchy_version() { capture omarchy-version; }
 omarchy_channel() { capture omarchy-channel-current; }
 # Omarchy already words this the way the About page shows it.
 omarchy_last_update() { capture omarchy-version-pkgs; }
+omarchy_last_update_english() { OMARCHY_LANGUAGE_FILE=/dev/null capture omarchy-version-pkgs; }
 
 about_compositor() {
   local version
