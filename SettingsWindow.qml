@@ -2355,9 +2355,9 @@ Item {
                             glyph: entry.modelData.icon
                             size: Style.font.body
                             // On the accent fill the glyph is struck from
-                            // onAccent, never from white: a light accent would
+                            // accentText, never from white: a light accent would
                             // swallow it.
-                            color: entry.current ? Ui.Palette.onAccent : root.muted
+                            color: entry.current ? Ui.Palette.accentText : root.muted
                           }
 
                           Text {
@@ -2369,7 +2369,7 @@ Item {
                             anchors.verticalCenter: parent.verticalCenter
                             text: entry.modelData.label
                             elide: Text.ElideRight
-                            color: entry.current ? Ui.Palette.onAccent : root.foreground
+                            color: entry.current ? Ui.Palette.accentText : root.foreground
                             font.family: root.fontFamily
                             font.pixelSize: Style.font.subtitle
                             font.bold: true
@@ -2386,7 +2386,7 @@ Item {
                             anchors.verticalCenter: parent.verticalCenter
                             visible: root.searching && entry.modelData.matches > 0
                             text: entry.modelData.matches
-                            color: entry.current ? Ui.Palette.onAccent : root.accent
+                            color: entry.current ? Ui.Palette.accentText : root.accent
                             font.family: root.fontFamily
                             font.pixelSize: Style.font.caption
                             font.bold: true

@@ -60,7 +60,7 @@ icons held Neovim before you could see that it existed. Blocks keep both.
 
 **An icon on every item, and a fill on the open one.** The selected item is an
 accent-filled rounded rectangle with its glyph and label struck from
-`Palette.onAccent`. A sub-page is unfilled and marked instead by a small accent
+`Palette.accentText`. A sub-page is unfilled and marked instead by a small accent
 tick bar at its left edge: a second fill one level in reads as a second
 selection.
 
@@ -186,7 +186,7 @@ A grid of tiles goes in a plain `SettingGroup` — the tiles are the cards, and
 a card around them is a border drawn twice and a padding paid for twice. That
 is the default; `framed: true` is the thing you opt into.
 
-**A wash over an accent fill is struck from `onAccent`, never from white.**
+**A wash over an accent fill is struck from `accentText`, never from white.**
 `Palette.onAccentWash(alpha)` exists because the badge and the switch track on
 a filled tile were `Qt.rgba(1, 1, 1, 0.22)`, which is invisible on a light
 accent. Nothing errors; the control just loses half of itself under half the
