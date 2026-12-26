@@ -6,6 +6,7 @@
 # lib/, one module per thing being configured:
 #
 #   core.sh          paths, file writing, first-touch backups
+#   i18n.sh          the words lib/ puts on screen, in the language of the window
 #   store.sh         OmaControl' own store of what it has set
 #   hypr.sh          Hyprland options, live and in a generated config
 #   devices.sh       per-device input settings (Hyprland's hl.device)
@@ -45,7 +46,7 @@ OMACONTROL_LIB="$(cd "$(dirname "${BASH_SOURCE[0]}")/../lib" && pwd)"
 # itself: it is started from the window's own copy, which is not on any PATH.
 OMACONTROL_BIN="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/$(basename "${BASH_SOURCE[0]}")"
 
-for module in core store hypr devices monitors workspaces shell_config compose plugins menu herdr tmux neovim bindings themes wifi bluetooth power audio disk processes packages security hosts apps usage news about branding overview migrate setters state; do
+for module in core i18n store hypr devices monitors workspaces shell_config compose plugins menu herdr tmux neovim bindings themes wifi bluetooth power audio disk processes packages security hosts apps usage news about branding overview migrate setters state; do
   # shellcheck source=/dev/null
   source "$OMACONTROL_LIB/$module.sh"
 done
