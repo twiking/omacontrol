@@ -1,6 +1,5 @@
 import QtQuick
 import qs.Commons
-import qs.Ui
 import "." as Local
 
 Column {
@@ -46,7 +45,7 @@ Column {
   readonly property bool searchEmpty: {
     if (!group.nav || group.nav.searching !== true) return false
     var kids = groupContent.children
-    for (var i = 0; i < kids.length; i++) {
+    for (let i = 0; i < kids.length; i++) {
       // Asked of the row itself, never of its `visible`. QML's `visible` is
       // *effective* visibility — false whenever any ancestor is hidden — so a
       // group deciding its own `visible` from its children's `visible` is

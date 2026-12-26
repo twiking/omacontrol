@@ -1,6 +1,4 @@
 import QtQuick
-import qs.Commons
-import qs.Ui
 import "../ui" as Ui
 
 // Injected by the window when the page is loaded: the state every
@@ -32,7 +30,7 @@ Ui.SectionBody {
   readonly property var themeTiles: {
     var out = []
     var list = app.themeList
-    for (var i = 0; i < list.length; i++)
+    for (let i = 0; i < list.length; i++)
       out.push({ source: list[i].preview, title: list[i].name, value: list[i].name,
                  current: app.themePending !== "" ? list[i].name === app.themePending
                                                   : list[i].current === true })

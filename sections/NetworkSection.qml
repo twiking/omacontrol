@@ -112,12 +112,12 @@ Ui.SectionBody {
     // the word was on screen whenever it could be read and told nobody
     // anything. The signal leads instead, since it is the part that changes.
     if (link.signalDbm !== undefined && link.signalDbm !== null) {
-      var phrase = link.signalDbm >= -60 ? Ui.Strings.t("network.strongSignal")
+      let phrase = link.signalDbm >= -60 ? Ui.Strings.t("network.strongSignal")
                  : link.signalDbm >= -72 ? Ui.Strings.t("network.fairSignal") : Ui.Strings.t("network.weakSignal")
       // The words say what to make of it, the number says how much room there
       // is above or below. It is NetworkManager's percentage, the same one the
       // bars beside it are drawn from, so the three cannot disagree.
-      var net = app.activeNetwork
+      let net = app.activeNetwork
       if (net !== null && net.signal !== undefined)
         phrase += " (" + Number(net.signal) + "%)"
       parts.push(phrase)
@@ -442,7 +442,7 @@ Ui.SectionBody {
   // there every day to say nothing.
   readonly property var wiredPlugged: {
     var out = []
-    for (var i = 0; i < app.wifiWired.length; i++)
+    for (let i = 0; i < app.wifiWired.length; i++)
       if (app.wifiWired[i].plugged === true) out.push(app.wifiWired[i])
     return out
   }
@@ -490,8 +490,8 @@ Ui.SectionBody {
       ]
       rows: {
         var out = []
-        for (var i = 0; i < page.hostEntries.length; i++) {
-          var h = page.hostEntries[i]
+        for (let i = 0; i < page.hostEntries.length; i++) {
+          let h = page.hostEntries[i]
           out.push({ cells: [
             { text: String(h.name), strong: true },
             { text: String(h.address) }

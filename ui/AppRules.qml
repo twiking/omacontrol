@@ -1,5 +1,4 @@
 import QtQuick
-import qs.Commons
 import "." as Local
 
 // Everything this desktop can be told about one application: where it opens,
@@ -10,14 +9,14 @@ import "." as Local
 //
 // Every row writes through `workspaces set <class>`, which creates the rule
 // on the first write: there is nothing to add first.
-SettingGroup {
+Local.SettingGroup {
   id: appRules
   property var app: null
   property var displays: []
 
   function workspaceOptions() {
     var out = [{ value: "", label: Local.Strings.t("ui.appRules.lastWorkspace") }]
-    for (var i = 1; i <= 10; i++) out.push({ value: String(i), label: Local.Strings.t("common.workspaceN").arg(i) })
+    for (let i = 1; i <= 10; i++) out.push({ value: String(i), label: Local.Strings.t("common.workspaceN").arg(i) })
     out.push({ value: "special", label: Local.Strings.t("ui.appRules.scratchpad") })
     return out
   }

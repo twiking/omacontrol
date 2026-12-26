@@ -18,7 +18,7 @@ Ui.SectionBody {
   // a sort order you have to infer.
   function devicesWhere(test) {
     var out = []
-    for (var i = 0; i < devices.length; i++)
+    for (let i = 0; i < devices.length; i++)
       if (test(devices[i])) out.push(devices[i])
     return out
   }

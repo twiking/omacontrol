@@ -1,6 +1,4 @@
 import QtQuick
-import qs.Commons
-import qs.Ui
 import "../ui" as Ui
 
 // Injected by the window when the page is loaded: the state every
@@ -32,7 +30,7 @@ Ui.SectionBody {
   readonly property var wallpaperTiles: {
     var out = []
     var list = app.wallpaperList
-    for (var i = 0; i < list.length; i++)
+    for (let i = 0; i < list.length; i++)
       out.push({ source: list[i].path, title: list[i].title,
                  value: list[i].path, current: list[i].current === true })
     return out

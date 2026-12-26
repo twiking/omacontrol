@@ -1,6 +1,5 @@
 import QtQuick
 import qs.Commons
-import qs.Ui
 import "." as Local
 
 // One row the page's keyboard cursor can land on, and everything that follows
@@ -143,7 +142,7 @@ Item {
   opacity: enabled ? 1 : 0.45
   implicitHeight: {
     var tallest = 0
-    for (var i = 0; i < children.length; i++) {
+    for (let i = 0; i < children.length; i++) {
       // The cursor band fills the row rather than contributing to it.
       if (children[i] === cursorBand) continue
       tallest = Math.max(tallest, children[i].implicitHeight)

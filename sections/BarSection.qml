@@ -1,6 +1,5 @@
 pragma ComponentBehavior: Bound
 import QtQuick
-import Quickshell.Io
 import qs.Commons
 import qs.Ui
 import "../ui" as Ui
@@ -52,7 +51,7 @@ Ui.SectionBody {
   ]
   readonly property var sectionKeys: sections.map(function(s) { return s.key })
   function sectionTitle(key) {
-    for (var i = 0; i < sections.length; i++)
+    for (let i = 0; i < sections.length; i++)
       if (sections[i].key === key) return sections[i].title
     return key
   }
@@ -60,7 +59,7 @@ Ui.SectionBody {
   // The bar stores ids; the plugin list is where the names are.
   function widgetName(id) {
     var list = app.plugins
-    for (var i = 0; i < list.length; i++)
+    for (let i = 0; i < list.length; i++)
       if (list[i].id === id) return list[i].name
     return id
   }
@@ -105,16 +104,16 @@ Ui.SectionBody {
   readonly property var barWidgets: {
     var all = app.plugins !== undefined ? app.plugins : []
     var out = []
-    for (var i = 0; i < all.length; i++)
+    for (let i = 0; i < all.length; i++)
       if ((all[i].kinds || []).indexOf("bar-widget") !== -1) out.push(all[i])
     return out
   }
 
   function inBar(id) {
     var keys = sectionKeys
-    for (var s = 0; s < keys.length; s++) {
-      var list = widgets(keys[s])
-      for (var i = 0; i < list.length; i++)
+    for (let s = 0; s < keys.length; s++) {
+      let list = widgets(keys[s])
+      for (let i = 0; i < list.length; i++)
         if (String(list[i]) === String(id)) return true
     }
     return false

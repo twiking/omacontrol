@@ -1,8 +1,5 @@
 pragma ComponentBehavior: Bound
 import QtQuick
-import Quickshell.Io
-import qs.Commons
-import qs.Ui
 import "../ui" as Ui
 
 // Injected by the window when the page is loaded: the state every
@@ -19,8 +16,8 @@ Ui.SectionBody {
 
   readonly property var unsetWorkspaces: {
     var out = []
-    for (var i = 1; i <= 10; i++) {
-      var id = String(i)
+    for (let i = 1; i <= 10; i++) {
+      let id = String(i)
       if (!setups.some(function(s) { return String(s.id) === id })) out.push(id)
     }
     return out

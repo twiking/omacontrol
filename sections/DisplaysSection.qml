@@ -1,8 +1,5 @@
 pragma ComponentBehavior: Bound
 import QtQuick
-import Quickshell.Io
-import qs.Commons
-import qs.Ui
 import "../ui" as Ui
 import "../ui/displays.js" as Geometry
 
@@ -19,13 +16,13 @@ Ui.SectionBody {
 
   readonly property var arrangeable: {
     var out = []
-    for (var i = 0; i < displays.length; i++) {
-      var d = displays[i]
+    for (let i = 0; i < displays.length; i++) {
+      let d = displays[i]
       // A display that is off, mirroring another or not here at all has no
       // place in the layout — Hyprland gives it none either.
       if (d.connected === false || d.off === true || String(d.mirror || "") !== "") continue
       if (Number(d.width) <= 0 || Number(d.height) <= 0) continue
-      var position = String(d.position || "").split("x")
+      let position = String(d.position || "").split("x")
       out.push({ name: String(d.name), label: String(d.label || d.name),
                  output: String(d.output || ""),
                  focused: d.focused === true,
@@ -61,10 +58,10 @@ Ui.SectionBody {
       // shift every one of them, and a write per display per drag would be
       // three state reads to say what one of them already said.
       onArranged: function(positions) {
-        for (var i = 0; i < positions.length; i++) {
-          var wanted = positions[i].x + "x" + positions[i].y
-          var was = ""
-          for (var j = 0; j < page.arrangeable.length; j++)
+        for (let i = 0; i < positions.length; i++) {
+          let wanted = positions[i].x + "x" + positions[i].y
+          let was = ""
+          for (let j = 0; j < page.arrangeable.length; j++)
             if (page.arrangeable[j].name === positions[i].name)
               was = page.arrangeable[j].x + "x" + page.arrangeable[j].y
           if (wanted !== was) page.app.set("monitor:" + positions[i].name + ":position", wanted)
@@ -104,8 +101,8 @@ Ui.SectionBody {
       readonly property var resolutions: {
         var seen = {}
         var out = []
-        for (var i = 0; i < modes.length; i++) {
-          var size = String(modes[i]).split("@")[0]
+        for (let i = 0; i < modes.length; i++) {
+          let size = String(modes[i]).split("@")[0]
           if (seen[size]) continue
           seen[size] = true
           out.push({ value: size, label: size.split("x").join(" × ") })
@@ -115,8 +112,8 @@ Ui.SectionBody {
 
       readonly property var refreshRates: {
         var out = []
-        for (var i = 0; i < modes.length; i++) {
-          var parts = String(modes[i]).split("@")
+        for (let i = 0; i < modes.length; i++) {
+          let parts = String(modes[i]).split("@")
           if (parts[0] !== resolution || parts.length < 2) continue
           out.push({ value: parts[1], label: Math.round(Number(parts[1])) + " Hz" })
         }
@@ -128,8 +125,8 @@ Ui.SectionBody {
       // own rule and the one place a connector is the right answer.
       readonly property var mirrorOptions: {
         var out = [{ value: "", label: Ui.Strings.t("displays.off") }]
-        for (var i = 0; i < page.displays.length; i++) {
-          var other = page.displays[i]
+        for (let i = 0; i < page.displays.length; i++) {
+          let other = page.displays[i]
           if (other.name === name || other.connected === false) continue
           if (String(other.output || "") === "") continue
           out.push({ value: String(other.output), label: String(other.label || other.name) })
@@ -188,8 +185,8 @@ Ui.SectionBody {
         onPicked: function(next) {
           if (next === "preferred") { page.app.set("monitor:" + displayGroup.name + ":mode", "preferred"); return }
           var fastest = ""
-          for (var i = 0; i < displayGroup.modes.length; i++) {
-            var parts = String(displayGroup.modes[i]).split("@")
+          for (let i = 0; i < displayGroup.modes.length; i++) {
+            let parts = String(displayGroup.modes[i]).split("@")
             if (parts[0] !== next || parts.length < 2) continue
             if (fastest === "" || Number(parts[1]) > Number(fastest)) fastest = parts[1]
           }

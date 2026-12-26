@@ -1,6 +1,5 @@
 import QtQuick
 import qs.Commons
-import qs.Ui
 import "../ui" as Ui
 
 // Injected by the window when the page is loaded: the state every
@@ -21,7 +20,7 @@ Ui.SectionBody {
     var icons = { "power-saver": "\udb80\udf2a", "balanced": "\udb80\ude9a", "performance": "\udb81\udcc5" }
     var list = power.profiles !== undefined ? power.profiles : []
     var out = []
-    for (var i = 0; i < list.length; i++)
+    for (let i = 0; i < list.length; i++)
       out.push({ value: String(list[i]), label: labels[list[i]] || String(list[i]),
                  icon: icons[list[i]] || "" })
     return out

@@ -27,8 +27,8 @@ Item {
 
   readonly property var rects: {
     var out = []
-    for (var i = 0; i < items.length; i++) {
-      var size = Geometry.logicalSize(items[i])
+    for (let i = 0; i < items.length; i++) {
+      let size = Geometry.logicalSize(items[i])
       if (size.w <= 0 || size.h <= 0) continue
       out.push({ name: String(items[i].name), label: String(items[i].label),
                  output: String(items[i].output || ""),
@@ -146,7 +146,7 @@ Item {
             w: tile.modelData.w, h: tile.modelData.h
           }
           var others = []
-          for (var i = 0; i < canvas.rects.length; i++)
+          for (let i = 0; i < canvas.rects.length; i++)
             if (canvas.rects[i].name !== wanted.name) others.push(canvas.rects[i])
 
           // A threshold in logical pixels rather than in canvas pixels, or how

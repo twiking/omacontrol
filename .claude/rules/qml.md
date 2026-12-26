@@ -64,6 +64,9 @@ paths:
   syntax.** `property var onYes` on the confirm dialog took its assignment and
   kept null: the dialog opened, Enter closed it, and the thing it was asking
   about never happened — which looks exactly like a confirm that worked.
+  A readonly one is no safer beside the property it names: `onAccent` next to
+  `accent` was taken for a handler, never got its value, and drew every
+  selected label in plain black, unreadable on a dark accent.
 - **A property named `<x>Changed` collides with `<x>`'s change signal.**
   `hyprChanged` beside `hypr` is a duplicated name; Qt 6's qmllint catches it,
   Qt 5's does not.
@@ -90,12 +93,18 @@ paths:
   /usr/lib/qt6/bin/qmllint -I /tmp/qsimports SettingsWindow.qml sections/*.qml
   ```
 
-  What is left on a clean tree is missing-property and nothing else: members
+  What is left on a clean tree is missing-property, and four findings named
+  below: members
   of Omarchy's `Style` and colour singletons, which declare their groups as
   untyped objects; `node.app` on the walk a row makes up to its page; and a
   `Loader`'s `item`. Typing that last one in `Service.qml` would name
   `SettingsWindow` there and compile the whole window at shell start, which
   is the cost loading it on first use exists to avoid.
+
+  The four: `ShellColor`, twice, for the reason above; `PanelWindow` "not
+  creatable", which Quickshell creates anyway; and the window's `state`
+  hiding `Item.state`. Renaming that one is the trap: a use that was missed
+  reads Qt's empty string and says nothing.
 
   Every page is qualified: a page's root is `id: page`, and a name read from
   inside a row or a delegate says whose it is. Qt 6.12's qmllint reports each

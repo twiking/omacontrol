@@ -1,6 +1,4 @@
 import QtQuick
-import qs.Commons
-import qs.Ui
 import "../ui" as Ui
 
 // Injected by the window when the page is loaded: the state every
@@ -112,9 +110,9 @@ Ui.SectionBody {
         ? Ui.Strings.t("security.rulesUnreadable") : Ui.Strings.t("security.noPorts")
       rows: {
         var out = []
-        for (var i = 0; i < page.rules.length; i++) {
-          var r = page.rules[i]
-          var from = r.from === "any" ? Ui.Strings.t("security.anywhere") : String(r.from)
+        for (let i = 0; i < page.rules.length; i++) {
+          let r = page.rules[i]
+          let from = r.from === "any" ? Ui.Strings.t("security.anywhere") : String(r.from)
           if (r.interface !== "") from = r.from === "any" ? Ui.Strings.t("security.overInterface").arg(r.interface) : Ui.Strings.t("security.fromOverInterface").arg(from).arg(r.interface)
           // Rate-limited: six attempts in thirty seconds from one address and
           // the rest are dropped, which is what keeps a password-guesser off.

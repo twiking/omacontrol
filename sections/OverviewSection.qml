@@ -1,7 +1,6 @@
 pragma ComponentBehavior: Bound
 import QtQuick
 import qs.Commons
-import qs.Ui
 import "../ui" as Ui
 
 // Injected by the window when the page is loaded: the state every
@@ -34,7 +33,7 @@ Ui.SectionBody {
   readonly property var newsItems: news.items !== undefined ? news.items : []
   readonly property int unreadNews: {
     var n = 0
-    for (var i = 0; i < newsItems.length; i++) if (newsItems[i].read === false) n++
+    for (let i = 0; i < newsItems.length; i++) if (newsItems[i].read === false) n++
     return n
   }
   readonly property var updatePlugins: updates.plugins !== undefined ? updates.plugins : []
@@ -44,7 +43,7 @@ Ui.SectionBody {
   readonly property var attention: {
     var items = []
     var reported = app.overview.attention !== undefined ? app.overview.attention : []
-    for (var i = 0; i < reported.length; i++) items.push(reported[i])
+    for (let i = 0; i < reported.length; i++) items.push(reported[i])
 
     if (app.selfBehind > 0)
       items.push({

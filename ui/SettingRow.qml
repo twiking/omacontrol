@@ -1,12 +1,11 @@
 import QtQuick
 import qs.Commons
-import qs.Ui
 import "." as Local
 
 // A setting: its name on the left, the control that sets it on the right —
 // the shape every row of every page shares. What makes it navigable is
 // NavRow underneath; this is only the layout.
-NavRow {
+Local.NavRow {
   id: settingRow
 
   default property alias control: controlHolder.data
@@ -128,7 +127,7 @@ NavRow {
     // the loop.
     implicitHeight: {
       var tallest = 0
-      for (var i = 0; i < children.length; i++)
+      for (let i = 0; i < children.length; i++)
         tallest = Math.max(tallest, children[i].implicitHeight)
       return tallest
     }

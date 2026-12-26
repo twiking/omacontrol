@@ -37,7 +37,7 @@ Item {
     var name = monitor ? String(monitor.name || "") : ""
     if (name === "") return null
     var screens = Quickshell.screens
-    for (var i = 0; i < screens.length; i++)
+    for (let i = 0; i < screens.length; i++)
       if (String(screens[i].name) === name) return screens[i]
     return null
   }
@@ -102,7 +102,7 @@ Item {
       splitMarker: "\n"
       onRead: function(line) {
         try {
-          var next = JSON.parse(line)
+          let next = JSON.parse(line)
           if (next && typeof next === "object") root.audioLive = next
         } catch (e) {
           // A half-written line is not worth acting on; the next event
@@ -144,7 +144,7 @@ Item {
       splitMarker: "\n"
       onRead: function(line) {
         try {
-          var next = JSON.parse(line)
+          let next = JSON.parse(line)
           if (next && typeof next === "object") root.powerLive = next
         } catch (e) {
           // A half-written line is not worth acting on; the next event
@@ -174,7 +174,7 @@ Item {
       waitForEnd: true
       onStreamFinished: {
         try {
-          var next = JSON.parse(text)
+          let next = JSON.parse(text)
           if (next && typeof next === "object") root.bluetoothLive = next
         } catch (e) {
           // A failed poll leaves the last good list on screen.
@@ -415,7 +415,7 @@ Item {
   // for and not the one before it.
   function pollInto(process, argv) {
     var command = ["bash", root.helperPath]
-    for (var i = 0; i < argv.length; i++) command.push(argv[i])
+    for (let i = 0; i < argv.length; i++) command.push(argv[i])
     if (process.running) { process.owedCommand = command; return }
     process.command = command
     process.running = true
@@ -432,7 +432,7 @@ Item {
       waitForEnd: true
       onStreamFinished: {
         try {
-          var next = JSON.parse(text)
+          let next = JSON.parse(text)
           if (next !== null && typeof next === "object") poller.parsed(next)
         } catch (e) {
           // Left as it was.
@@ -531,7 +531,7 @@ Item {
     if (bluetooth.powered !== true) return Ui.Strings.t("common.off")
     var devices = bluetooth.devices !== undefined ? bluetooth.devices : []
     var names = []
-    for (var i = 0; i < devices.length; i++)
+    for (let i = 0; i < devices.length; i++)
       if (devices[i].connected) names.push(devices[i].name !== "" ? devices[i].name : devices[i].address)
     return names.length === 0 ? Ui.Strings.t("window.nothingConnected") : Ui.Strings.t("window.connectedTo").arg(names.join(", "))
   }
@@ -555,7 +555,7 @@ Item {
       waitForEnd: true
       onStreamFinished: {
         try {
-          var next = JSON.parse(text)
+          let next = JSON.parse(text)
           if (next && typeof next === "object") root.wifiLive = next
         } catch (e) {
           // A failed poll leaves the last good list on screen.
@@ -590,7 +590,7 @@ Item {
       waitForEnd: true
       onStreamFinished: {
         try {
-          var next = JSON.parse(text)
+          let next = JSON.parse(text)
           if (Array.isArray(next)) root.wifiWired = next
         } catch (e) {
           // Leaves the last answer on screen.
@@ -678,11 +678,11 @@ Item {
       waitForEnd: true
       onStreamFinished: {
         try {
-          var next = JSON.parse(text)
+          let next = JSON.parse(text)
           if (!Array.isArray(next)) return
           root.unlockList = next
           if (root.unlockPending === "") return
-          for (var i = 0; i < next.length; i++)
+          for (let i = 0; i < next.length; i++)
             if (next[i].current === true && next[i].name === root.unlockPending) {
               root.unlockPending = ""
               root.unlockTries = 0
@@ -709,11 +709,11 @@ Item {
       waitForEnd: true
       onStreamFinished: {
         try {
-          var next = JSON.parse(text)
+          let next = JSON.parse(text)
           if (!Array.isArray(next)) return
           root.themeList = next
           if (root.themePending === "") return
-          for (var i = 0; i < next.length; i++)
+          for (let i = 0; i < next.length; i++)
             if (next[i].current === true && next[i].name === root.themePending) {
               root.themePending = ""
               root.themeTries = 0
@@ -736,7 +736,7 @@ Item {
       waitForEnd: true
       onStreamFinished: {
         try {
-          var next = JSON.parse(text)
+          let next = JSON.parse(text)
           if (Array.isArray(next)) root.wallpaperList = next
         } catch (e) {
           // Leaves the last good list on screen.
@@ -761,7 +761,7 @@ Item {
       waitForEnd: true
       onStreamFinished: {
         try {
-          var next = JSON.parse(text)
+          let next = JSON.parse(text)
           if (next && typeof next === "object") root.publicIp = next
         } catch (e) {
           // No answer leaves the row saying nothing, which is the truth.
@@ -782,10 +782,10 @@ Item {
       waitForEnd: true
       onStreamFinished: {
         try {
-          var next = JSON.parse(text)
+          let next = JSON.parse(text)
           if (!next || typeof next !== "object") return
-          var now = Date.now() / 1000
-          var prev = root.wifiLinkPrev
+          let now = Date.now() / 1000
+          let prev = root.wifiLinkPrev
           // A first sample, or a counter that went backwards because the
           // interface was reset, reports nothing rather than a spike.
           if (prev !== null && now > prev.at && next.rx !== null && next.tx !== null
@@ -818,13 +818,13 @@ Item {
   // as a block of its own, so leaving it in the list underneath would describe
   // the same connection twice, a few rows apart.
   readonly property var activeNetwork: {
-    for (var i = 0; i < wifiNetworks.length; i++)
+    for (let i = 0; i < wifiNetworks.length; i++)
       if (wifiNetworks[i].active === true) return wifiNetworks[i]
     return null
   }
   readonly property var otherNetworks: {
     var out = []
-    for (var i = 0; i < wifiNetworks.length; i++)
+    for (let i = 0; i < wifiNetworks.length; i++)
       if (wifiNetworks[i].active !== true) out.push(wifiNetworks[i])
     return out
   }
@@ -835,7 +835,7 @@ Item {
   function bandOptions() {
     var out = [{ value: "auto", label: Ui.Strings.t("window.automatic") }]
     var available = wifiBand.available !== undefined ? wifiBand.available : []
-    for (var i = 0; i < available.length; i++)
+    for (let i = 0; i < available.length; i++)
       out.push({ value: String(available[i]), label: String(available[i]) + " GHz" })
     return out
   }
@@ -902,10 +902,10 @@ Item {
     if (needle === "") return items
     var words = needle.split(/\s+/)
     var out = []
-    for (var i = 0; i < items.length; i++) {
-      var hay = (String(items[i].keys) + " " + String(items[i].description) + " " + String(items[i].command)).toLowerCase()
-      var all = true
-      for (var w = 0; w < words.length; w++)
+    for (let i = 0; i < items.length; i++) {
+      let hay = (String(items[i].keys) + " " + String(items[i].description) + " " + String(items[i].command)).toLowerCase()
+      let all = true
+      for (let w = 0; w < words.length; w++)
         if (hay.indexOf(words[w]) === -1) { all = false; break }
       if (all) out.push(items[i])
     }
@@ -957,7 +957,7 @@ Item {
   function agentOptions() {
     var items = agentsState.items !== undefined ? agentsState.items : []
     var out = []
-    for (var i = 0; i < items.length; i++)
+    for (let i = 0; i < items.length; i++)
       out.push({ value: String(items[i].id), label: String(items[i].label) })
     return out
   }
@@ -966,7 +966,7 @@ Item {
   function groupOptions(name) {
     var items = group(name).items || []
     var out = []
-    for (var i = 0; i < items.length; i++)
+    for (let i = 0; i < items.length; i++)
       out.push({ value: String(items[i].id), label: String(items[i].label) })
     return out
   }
@@ -1095,7 +1095,7 @@ Item {
     var entries = searchIndex[pageId]
     if (!entries) return 0
     var n = 0
-    for (var i = 0; i < entries.length; i++)
+    for (let i = 0; i < entries.length; i++)
       if (matchesOnPage(pageId, entries[i].label, entries[i].description, entries[i].group)) n++
     return n
   }
@@ -1126,9 +1126,9 @@ Item {
     // binding on this very term, and read from inside the change it is still
     // the list for the term before, which lands you on a page that no longer
     // matches.
-    for (var i = 0; i < navItems.length; i++) {
-      var pages = navItems[i].pages
-      for (var p = 0; p < pages.length; p++)
+    for (let i = 0; i < navItems.length; i++) {
+      let pages = navItems[i].pages
+      for (let p = 0; p < pages.length; p++)
         if (pageShows(pages[p])) { pageId = pages[p]; return }
     }
   }
@@ -1155,7 +1155,7 @@ Item {
 
   function unregisterNavRow(row) {
     var rows = []
-    for (var i = 0; i < navRows.length; i++)
+    for (let i = 0; i < navRows.length; i++)
       if (navRows[i] !== row && navRows[i] !== null) rows.push(navRows[i])
     navRows = rows
     if (navIndex >= rows.length) navIndex = rows.length - 1
@@ -1166,10 +1166,10 @@ Item {
   // keeps the cursor moving the way the page looks.
   function navOrdered() {
     var out = []
-    for (var i = 0; i < navRows.length; i++) {
-      var row = navRows[i]
+    for (let i = 0; i < navRows.length; i++) {
+      let row = navRows[i]
       if (!row || !row.visible || !row.enabled) continue
-      var point = row.mapToItem(bodyLoader, 0, 0)
+      let point = row.mapToItem(bodyLoader, 0, 0)
       if (!point) continue
       out.push({ row: row, y: point.y })
     }
@@ -1185,7 +1185,7 @@ Item {
 
   function navSync() {
     var ordered = navOrdered()
-    for (var i = 0; i < ordered.length; i++)
+    for (let i = 0; i < ordered.length; i++)
       ordered[i].row.current = (!navInSidebar && i === navIndex)
   }
 
@@ -1230,7 +1230,7 @@ Item {
 
   function navActivate() {
     if (navInSidebar) {
-      var entry = listPages()[sidebarIndex]
+      let entry = listPages()[sidebarIndex]
       if (entry) pageId = entry
       // Enter on the sidebar takes the keyboard into the page it just opened,
       // which is the only thing left for it to mean once walking already
@@ -1284,7 +1284,7 @@ Item {
 
     var row = navBlocker !== null ? navBlocker : navCurrent()
     var own = row && row.navKeys ? row.navKeys : []
-    for (var i = 0; i < own.length; i++) keys.push(navCaps(own[i]))
+    for (let i = 0; i < own.length; i++) keys.push(navCaps(own[i]))
 
     // Only offered when there is something to hand back.
     // A list row's ⌫ is not always a reset — a saved network's is Forget — so
@@ -1322,7 +1322,7 @@ Item {
     // ended: a click, a number key or the IPC can change the page in between,
     // and the walk then jumped from wherever it had stopped before.
     navInSidebar = true
-    for (var i = 0; i < pages.length; i++)
+    for (let i = 0; i < pages.length; i++)
       if (pages[i] === pageId) { sidebarIndex = i; break }
     sidebarIndex = Math.max(0, Math.min(pages.length - 1, sidebarIndex + delta))
     navSync()
@@ -1521,11 +1521,11 @@ Item {
       // back tells no binding anything.
       onStreamFinished: {
         try {
-          var part = JSON.parse(text)
+          let part = JSON.parse(text)
           if (!part || typeof part !== "object") return
-          var next = {}
-          for (var k in root.state) next[k] = root.state[k]
-          for (var j in part) next[j] = part[j]
+          let next = {}
+          for (let k in root.state) next[k] = root.state[k]
+          for (let j in part) next[j] = part[j]
           root.state = next
           root.loaded = true
           // Wi-Fi and Bluetooth are not in the document any more, so nothing
@@ -1551,7 +1551,7 @@ Item {
       waitForEnd: true
       onStreamFinished: {
         try {
-          var next = JSON.parse(text)
+          let next = JSON.parse(text)
           if (next && typeof next === "object") {
             root.state = next
             root.loaded = true
@@ -1700,20 +1700,20 @@ Item {
   // and finding which item holds the open page.
   readonly property var navItems: {
     var out = []
-    for (var b = 0; b < navBlocks.length; b++)
-      for (var i = 0; i < navBlocks[b].items.length; i++) out.push(navBlocks[b].items[i])
+    for (let b = 0; b < navBlocks.length; b++)
+      for (let i = 0; i < navBlocks[b].items.length; i++) out.push(navBlocks[b].items[i])
     return out
   }
 
   function itemPages(item) {
     var out = []
-    for (var i = 0; i < item.pages.length; i++)
+    for (let i = 0; i < item.pages.length; i++)
       if (pageShows(item.pages[i])) out.push(item.pages[i])
     return out
   }
 
   function itemOf(id) {
-    for (var i = 0; i < navItems.length; i++)
+    for (let i = 0; i < navItems.length; i++)
       if (navItems[i].pages.indexOf(id) !== -1) return navItems[i]
     return navItems[0]
   }
@@ -1775,9 +1775,9 @@ Item {
   // Every page in sidebar order, which is what the arrows walk.
   readonly property var orderedPages: {
     var out = []
-    for (var i = 0; i < navItems.length; i++) {
-      var pages = itemPages(navItems[i])
-      for (var p = 0; p < pages.length; p++) out.push(pages[p])
+    for (let i = 0; i < navItems.length; i++) {
+      let pages = itemPages(navItems[i])
+      for (let p = 0; p < pages.length; p++) out.push(pages[p])
     }
     return out
   }
@@ -1787,14 +1787,14 @@ Item {
   // items that went with them.
   readonly property var sidebarBlocks: {
     var out = []
-    for (var b = 0; b < navBlocks.length; b++) {
-      var items = []
-      for (var i = 0; i < navBlocks[b].items.length; i++) {
-        var item = navBlocks[b].items[i]
-        var pages = itemPages(item)
+    for (let b = 0; b < navBlocks.length; b++) {
+      let items = []
+      for (let i = 0; i < navBlocks[b].items.length; i++) {
+        let item = navBlocks[b].items[i]
+        let pages = itemPages(item)
         if (pages.length === 0) continue
-        var hits = 0
-        for (var p = 0; p < pages.length; p++) hits += pageMatchCount(pages[p])
+        let hits = 0
+        for (let p = 0; p < pages.length; p++) hits += pageMatchCount(pages[p])
         items.push({ id: item.id, label: item.label, icon: item.icon,
                      pages: pages, matches: hits })
       }
@@ -1806,9 +1806,9 @@ Item {
   // Picking an item opens its first page that has anything to show, so a
   // search narrowing an item to one page still lands on that page.
   function pickItem(id) {
-    for (var i = 0; i < navItems.length; i++) {
+    for (let i = 0; i < navItems.length; i++) {
       if (navItems[i].id !== id) continue
-      var pages = itemPages(navItems[i])
+      let pages = itemPages(navItems[i])
       if (pages.length > 0) { pageId = pages[0]; return }
       // Nothing in it matches the search; open it anyway rather than
       // swallowing the keypress.
@@ -2734,8 +2734,8 @@ Item {
   function barWidgetIds() {
     var ids = []
     if (!plugins) return ids
-    for (var i = 0; i < plugins.length; i++) {
-      var kinds = plugins[i].kinds || []
+    for (let i = 0; i < plugins.length; i++) {
+      let kinds = plugins[i].kinds || []
       if (kinds.indexOf("bar-widget") !== -1) ids.push(plugins[i].id)
     }
     return ids
