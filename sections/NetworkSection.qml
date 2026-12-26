@@ -19,7 +19,7 @@ Ui.SectionBody {
   // The radio governs the whole page, so its switch sits beside the page name
   // rather than as the first of a card of one row — and the page then opens on
   // the connection, which is what anyone comes here for.
-  property Component headerControl: Component {
+  headerControl: Component {
     Row {
       spacing: Style.space(16)
 
@@ -88,7 +88,7 @@ Ui.SectionBody {
 
   // Which network you are on is in the card below; the header only says
   // whether there is a radio at all and whether it is on.
-  readonly property string headerNote: {
+  headerNote: {
     if (wifi.available === false) return Ui.Strings.t("network.nmNotRunning")
     if (!hasRadio) return Ui.Strings.t("network.noWireless")
     return wifi.enabled === true ? "" : Ui.Strings.t("common.off")
@@ -112,12 +112,12 @@ Ui.SectionBody {
     // the word was on screen whenever it could be read and told nobody
     // anything. The signal leads instead, since it is the part that changes.
     if (link.signalDbm !== undefined && link.signalDbm !== null) {
-      var phrase = link.signalDbm >= -60 ? Ui.Strings.t("network.strongSignal")
+      let phrase = link.signalDbm >= -60 ? Ui.Strings.t("network.strongSignal")
                  : link.signalDbm >= -72 ? Ui.Strings.t("network.fairSignal") : Ui.Strings.t("network.weakSignal")
       // The words say what to make of it, the number says how much room there
       // is above or below. It is NetworkManager's percentage, the same one the
       // bars beside it are drawn from, so the three cannot disagree.
-      var net = app.activeNetwork
+      let net = app.activeNetwork
       if (net !== null && net.signal !== undefined)
         phrase += " (" + Number(net.signal) + "%)"
       parts.push(phrase)
@@ -393,7 +393,6 @@ Ui.SectionBody {
       model: page.radioOn ? page.app.otherNetworks : []
       delegate: Ui.WifiRow {
         required property var modelData
-        width: parent.width
         ssid: modelData.ssid
         signalStrength: Number(modelData.signal)
         secured: modelData.secured === true
@@ -442,7 +441,7 @@ Ui.SectionBody {
   // there every day to say nothing.
   readonly property var wiredPlugged: {
     var out = []
-    for (var i = 0; i < app.wifiWired.length; i++)
+    for (let i = 0; i < app.wifiWired.length; i++)
       if (app.wifiWired[i].plugged === true) out.push(app.wifiWired[i])
     return out
   }
@@ -456,7 +455,6 @@ Ui.SectionBody {
 
       delegate: Ui.ReadingRow {
         required property var modelData
-        width: parent.width
         label: String(modelData.device)
         description: modelData.speedMbit ? Ui.Strings.t("network.linkAt").arg(modelData.speedMbit) : Ui.Strings.t("network.cableConnected")
         value: modelData.connection ? String(modelData.connection) : String(modelData.state)
@@ -490,8 +488,8 @@ Ui.SectionBody {
       ]
       rows: {
         var out = []
-        for (var i = 0; i < page.hostEntries.length; i++) {
-          var h = page.hostEntries[i]
+        for (let i = 0; i < page.hostEntries.length; i++) {
+          let h = page.hostEntries[i]
           out.push({ cells: [
             { text: String(h.name), strong: true },
             { text: String(h.address) }

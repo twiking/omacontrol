@@ -114,7 +114,7 @@ BarWidget {
       var parts = []
       if (root.offline) parts.push(Ui.Strings.t("gear.noNetwork"))
       if (root.batteryLow) parts.push(Ui.Strings.t("gear.batteryAt").arg(root.batteryLevel))
-      for (var i = 0; i < root.lowDevices.length; i++)
+      for (let i = 0; i < root.lowDevices.length; i++)
         parts.push(Ui.Strings.t("gear.deviceAt").arg(root.lowDevices[i].name).arg(root.lowDevices[i].percent))
       if (root.switchedOn.length > 0) parts.push(Ui.Strings.t("gear.switchedOn").arg(root.switchedOn.join(", ")))
       return parts.length > 0 ? "OmaControl — " + parts.join(" · ") : "OmaControl"

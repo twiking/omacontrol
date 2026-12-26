@@ -1,7 +1,4 @@
 import QtQuick
-import Quickshell.Io
-import qs.Commons
-import qs.Ui
 import "../ui" as Ui
 
 // Injected by the window when the page is loaded: the state every
@@ -47,7 +44,7 @@ Ui.SectionBody {
       items: {
         var out = []
         var list = page.app.unlockList
-        for (var i = 0; i < list.length; i++)
+        for (let i = 0; i < list.length; i++)
           out.push({ source: list[i].preview, title: list[i].title, value: list[i].name,
                      current: page.app.unlockPending !== "" ? list[i].name === page.app.unlockPending
                                                        : list[i].current === true })

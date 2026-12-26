@@ -44,9 +44,9 @@ Ui.SectionBody {
     return String(got.name !== undefined ? got.name : "") === openPackage ? got : ({})
   }
 
-  readonly property string headerTitle: openPackage
-  readonly property bool headerBack: openPackage !== ""
-  function headerBackTriggered() { openPackage = "" }
+  headerTitle: openPackage
+  headerBack: openPackage !== ""
+  onHeaderBackTriggered: { openPackage = "" }
 
   // Nothing. What a package *is* goes in the group note below, which has a
   // width and wraps — the window draws a header note as a bare Text on the
@@ -55,9 +55,9 @@ Ui.SectionBody {
   // ("running now") and wrong for a stranger's sentence: ninety-two of the
   // packages here describe themselves in more than eighty characters, and
   // those would paint straight out through the side of the window.
-  readonly property string headerNote: ""
+  headerNote: ""
 
-  property Component headerControl: Component {
+  headerControl: Component {
     Ui.Chip {
       visible: root.openPackage === ""
       text: root.app.packagesSyncing ? Ui.Strings.t("packages.checking") : Ui.Strings.t("packages.checkForUpdates")
@@ -94,7 +94,7 @@ Ui.SectionBody {
   // the list and the pending list having to be walked together.
   readonly property var updateFor: {
     var map = ({})
-    for (var i = 0; i < pending.length; i++)
+    for (let i = 0; i < pending.length; i++)
       map[String(pending[i].name)] = String(pending[i].available)
     return map
   }
@@ -102,8 +102,8 @@ Ui.SectionBody {
   readonly property var shown: {
     var out = []
     var query = nameQuery.toLowerCase()
-    for (var i = 0; i < all.length; i++) {
-      var p = all[i]
+    for (let i = 0; i < all.length; i++) {
+      let p = all[i]
       if (query !== "" && String(p.name).toLowerCase().indexOf(query) < 0) continue
       if (filter === "updates") {
         if (updateFor[p.name] === undefined) continue
@@ -140,15 +140,15 @@ Ui.SectionBody {
   // repository that is neither goes after them under its own name.
   readonly property var origins: {
     var present = []
-    for (var i = 0; i < all.length; i++) {
-      var o = originOf(all[i])
+    for (let i = 0; i < all.length; i++) {
+      let o = originOf(all[i])
       if (o !== "" && present.indexOf(o) < 0) present.push(o)
     }
     var out = []
     var preferred = ["Arch", "Omarchy", "AUR"]
-    for (var j = 0; j < preferred.length; j++)
+    for (let j = 0; j < preferred.length; j++)
       if (present.indexOf(preferred[j]) >= 0) out.push(preferred[j])
-    for (var k = 0; k < present.length; k++)
+    for (let k = 0; k < present.length; k++)
       if (preferred.indexOf(present[k]) < 0) out.push(present[k])
     return out
   }
@@ -159,7 +159,7 @@ Ui.SectionBody {
   readonly property var filterChips: {
     var out = [{ id: "all", title: Ui.Strings.t("packages.all") }]
     if (pending.length > 0) out.push({ id: "updates", title: Ui.Strings.t("common.updates") })
-    for (var i = 0; i < origins.length; i++)
+    for (let i = 0; i < origins.length; i++)
       out.push({ id: origins[i], title: origins[i] })
     return out
   }
@@ -167,7 +167,7 @@ Ui.SectionBody {
   // An update taken is a chip that leaves while it is being filtered on, and
   // one that is no longer drawn cannot be pressed again to get out of it.
   onFilterChipsChanged: {
-    for (var i = 0; i < filterChips.length; i++)
+    for (let i = 0; i < filterChips.length; i++)
       if (filterChips[i].id === filter) return
     filter = "all"
   }
@@ -181,14 +181,14 @@ Ui.SectionBody {
   // out rather than presenting a partial sum as a total.
   readonly property real pendingBytes: {
     var total = 0
-    for (var i = 0; i < pending.length; i++)
+    for (let i = 0; i < pending.length; i++)
       if (pending[i].bytes !== null && pending[i].bytes !== undefined)
         total += Number(pending[i].bytes)
     return total
   }
 
   readonly property bool aurWaiting: {
-    for (var i = 0; i < pending.length; i++)
+    for (let i = 0; i < pending.length; i++)
       if (pending[i].foreign === true) return true
     return false
   }
@@ -202,7 +202,7 @@ Ui.SectionBody {
   readonly property var kernelPending: {
     var kernels = app.packages.kernels !== undefined ? app.packages.kernels : []
     var out = []
-    for (var i = 0; i < pending.length; i++)
+    for (let i = 0; i < pending.length; i++)
       if (kernels.indexOf(String(pending[i].name)) >= 0) out.push(pending[i])
     return out
   }
@@ -212,8 +212,8 @@ Ui.SectionBody {
   // is what says which of them this is.
   readonly property string kernelVersions: {
     var parts = []
-    for (var i = 0; i < kernelPending.length; i++) {
-      var k = kernelPending[i]
+    for (let i = 0; i < kernelPending.length; i++) {
+      let k = kernelPending[i]
       parts.push(k.name + " " + k.installed + " → " + k.available)
     }
     return parts.join(", ")
@@ -227,7 +227,7 @@ Ui.SectionBody {
     var name = app.packages.omarchyPackage !== undefined
       ? String(app.packages.omarchyPackage) : ""
     if (name === "") return null
-    for (var i = 0; i < pending.length; i++)
+    for (let i = 0; i < pending.length; i++)
       if (String(pending[i].name) === name) return pending[i]
     return null
   }
@@ -240,7 +240,7 @@ Ui.SectionBody {
   // Whether the package on screen is one of the ones waiting, which is worth
   // knowing before removing it and worth knowing instead of removing it.
   readonly property var openPending: {
-    for (var i = 0; i < pending.length; i++)
+    for (let i = 0; i < pending.length; i++)
       if (String(pending[i].name) === openPackage) return pending[i]
     return null
   }
@@ -497,10 +497,10 @@ Ui.SectionBody {
       rows: {
         var out = []
         var capped = Math.min(root.shown.length, root.listCap)
-        for (var i = 0; i < capped; i++) {
-          var p = root.shown[i]
-          var waiting = root.updateFor[p.name]
-          var cells = [
+        for (let i = 0; i < capped; i++) {
+          let p = root.shown[i]
+          let waiting = root.updateFor[p.name]
+          let cells = [
             // A grey pill after the name, and nothing at all on the ones
             // you asked for: the answer to "what could go" is the rows that
             // are only a name. Weight said the same thing without naming it,

@@ -37,7 +37,7 @@ Item {
     var name = monitor ? String(monitor.name || "") : ""
     if (name === "") return null
     var screens = Quickshell.screens
-    for (var i = 0; i < screens.length; i++)
+    for (let i = 0; i < screens.length; i++)
       if (String(screens[i].name) === name) return screens[i]
     return null
   }
@@ -70,21 +70,21 @@ Item {
   readonly property string helperPath: decodeURIComponent(String(Qt.resolvedUrl("bin/omacontrol")).replace(/^file:\/\//, ""))
 
   // ---------------- state --------------------------------------------------
-  property var state: ({})
+  property var stateDoc: ({})
   property bool loaded: false
   property bool busy: false
   property string lastError: ""
 
-  readonly property var hypr: state.hypr !== undefined ? state.hypr : ({})
-  readonly property var barState: state.bar !== undefined ? state.bar : ({})
-  readonly property var idleState: state.idle !== undefined ? state.idle : ({})
-  readonly property var monitors: state.monitors !== undefined ? state.monitors : []
-  readonly property var composeEntries: state.compose !== undefined ? state.compose : []
-  readonly property var plugins: state.plugins !== undefined ? state.plugins : []
-  readonly property var agentsState: state.agents !== undefined ? state.agents : ({})
-  readonly property var datetime: state.datetime !== undefined ? state.datetime : ({})
-  readonly property var groups: state.groups !== undefined ? state.groups : ({})
-  readonly property var branding: state.branding !== undefined ? state.branding : ({})
+  readonly property var hypr: stateDoc.hypr !== undefined ? stateDoc.hypr : ({})
+  readonly property var barState: stateDoc.bar !== undefined ? stateDoc.bar : ({})
+  readonly property var idleState: stateDoc.idle !== undefined ? stateDoc.idle : ({})
+  readonly property var monitors: stateDoc.monitors !== undefined ? stateDoc.monitors : []
+  readonly property var composeEntries: stateDoc.compose !== undefined ? stateDoc.compose : []
+  readonly property var plugins: stateDoc.plugins !== undefined ? stateDoc.plugins : []
+  readonly property var agentsState: stateDoc.agents !== undefined ? stateDoc.agents : ({})
+  readonly property var datetime: stateDoc.datetime !== undefined ? stateDoc.datetime : ({})
+  readonly property var groups: stateDoc.groups !== undefined ? stateDoc.groups : ({})
+  readonly property var branding: stateDoc.branding !== undefined ? stateDoc.branding : ({})
 
   // Mute and volume are the server's, not this window's: the media keys, the
   // bar widget and any other panel move them too. While the Audio page is up,
@@ -92,7 +92,7 @@ Item {
   // track what is actually happening rather than what was true at last read.
   property var audioLive: null
   readonly property var audio: audioLive !== null ? audioLive
-    : (state.audio !== undefined ? state.audio : ({}))
+    : (stateDoc.audio !== undefined ? stateDoc.audio : ({}))
 
   Process {
     id: audioWatchProcess
@@ -102,7 +102,7 @@ Item {
       splitMarker: "\n"
       onRead: function(line) {
         try {
-          var next = JSON.parse(line)
+          let next = JSON.parse(line)
           if (next && typeof next === "object") root.audioLive = next
         } catch (e) {
           // A half-written line is not worth acting on; the next event
@@ -117,7 +117,7 @@ Item {
 
   // Input devices. Each page lists its own, one group per device, so the
   // Keyboard and Mouse pages never have to say which device a control means.
-  readonly property var devices: state.devices !== undefined ? state.devices : ({})
+  readonly property var devices: stateDoc.devices !== undefined ? stateDoc.devices : ({})
 
   function setDevice(name, key, value, kind) {
     run(["devices", "set", name, key, String(value), kind])
@@ -134,7 +134,7 @@ Item {
   // is up, those events are followed directly rather than waited for.
   property var powerLive: null
   readonly property var power: powerLive !== null ? powerLive
-    : (state.power !== undefined ? state.power : ({}))
+    : (stateDoc.power !== undefined ? stateDoc.power : ({}))
 
   Process {
     id: powerWatchProcess
@@ -144,7 +144,7 @@ Item {
       splitMarker: "\n"
       onRead: function(line) {
         try {
-          var next = JSON.parse(line)
+          let next = JSON.parse(line)
           if (next && typeof next === "object") root.powerLive = next
         } catch (e) {
           // A half-written line is not worth acting on; the next event
@@ -174,7 +174,7 @@ Item {
       waitForEnd: true
       onStreamFinished: {
         try {
-          var next = JSON.parse(text)
+          let next = JSON.parse(text)
           if (next && typeof next === "object") root.bluetoothLive = next
         } catch (e) {
           // A failed poll leaves the last good list on screen.
@@ -415,7 +415,7 @@ Item {
   // for and not the one before it.
   function pollInto(process, argv) {
     var command = ["bash", root.helperPath]
-    for (var i = 0; i < argv.length; i++) command.push(argv[i])
+    for (let i = 0; i < argv.length; i++) command.push(argv[i])
     if (process.running) { process.owedCommand = command; return }
     process.command = command
     process.running = true
@@ -432,7 +432,7 @@ Item {
       waitForEnd: true
       onStreamFinished: {
         try {
-          var next = JSON.parse(text)
+          let next = JSON.parse(text)
           if (next !== null && typeof next === "object") poller.parsed(next)
         } catch (e) {
           // Left as it was.
@@ -531,7 +531,7 @@ Item {
     if (bluetooth.powered !== true) return Ui.Strings.t("common.off")
     var devices = bluetooth.devices !== undefined ? bluetooth.devices : []
     var names = []
-    for (var i = 0; i < devices.length; i++)
+    for (let i = 0; i < devices.length; i++)
       if (devices[i].connected) names.push(devices[i].name !== "" ? devices[i].name : devices[i].address)
     return names.length === 0 ? Ui.Strings.t("window.nothingConnected") : Ui.Strings.t("window.connectedTo").arg(names.join(", "))
   }
@@ -555,7 +555,7 @@ Item {
       waitForEnd: true
       onStreamFinished: {
         try {
-          var next = JSON.parse(text)
+          let next = JSON.parse(text)
           if (next && typeof next === "object") root.wifiLive = next
         } catch (e) {
           // A failed poll leaves the last good list on screen.
@@ -590,7 +590,7 @@ Item {
       waitForEnd: true
       onStreamFinished: {
         try {
-          var next = JSON.parse(text)
+          let next = JSON.parse(text)
           if (Array.isArray(next)) root.wifiWired = next
         } catch (e) {
           // Leaves the last answer on screen.
@@ -678,11 +678,11 @@ Item {
       waitForEnd: true
       onStreamFinished: {
         try {
-          var next = JSON.parse(text)
+          let next = JSON.parse(text)
           if (!Array.isArray(next)) return
           root.unlockList = next
           if (root.unlockPending === "") return
-          for (var i = 0; i < next.length; i++)
+          for (let i = 0; i < next.length; i++)
             if (next[i].current === true && next[i].name === root.unlockPending) {
               root.unlockPending = ""
               root.unlockTries = 0
@@ -709,11 +709,11 @@ Item {
       waitForEnd: true
       onStreamFinished: {
         try {
-          var next = JSON.parse(text)
+          let next = JSON.parse(text)
           if (!Array.isArray(next)) return
           root.themeList = next
           if (root.themePending === "") return
-          for (var i = 0; i < next.length; i++)
+          for (let i = 0; i < next.length; i++)
             if (next[i].current === true && next[i].name === root.themePending) {
               root.themePending = ""
               root.themeTries = 0
@@ -736,7 +736,7 @@ Item {
       waitForEnd: true
       onStreamFinished: {
         try {
-          var next = JSON.parse(text)
+          let next = JSON.parse(text)
           if (Array.isArray(next)) root.wallpaperList = next
         } catch (e) {
           // Leaves the last good list on screen.
@@ -761,7 +761,7 @@ Item {
       waitForEnd: true
       onStreamFinished: {
         try {
-          var next = JSON.parse(text)
+          let next = JSON.parse(text)
           if (next && typeof next === "object") root.publicIp = next
         } catch (e) {
           // No answer leaves the row saying nothing, which is the truth.
@@ -782,10 +782,10 @@ Item {
       waitForEnd: true
       onStreamFinished: {
         try {
-          var next = JSON.parse(text)
+          let next = JSON.parse(text)
           if (!next || typeof next !== "object") return
-          var now = Date.now() / 1000
-          var prev = root.wifiLinkPrev
+          let now = Date.now() / 1000
+          let prev = root.wifiLinkPrev
           // A first sample, or a counter that went backwards because the
           // interface was reset, reports nothing rather than a spike.
           if (prev !== null && now > prev.at && next.rx !== null && next.tx !== null
@@ -818,13 +818,13 @@ Item {
   // as a block of its own, so leaving it in the list underneath would describe
   // the same connection twice, a few rows apart.
   readonly property var activeNetwork: {
-    for (var i = 0; i < wifiNetworks.length; i++)
+    for (let i = 0; i < wifiNetworks.length; i++)
       if (wifiNetworks[i].active === true) return wifiNetworks[i]
     return null
   }
   readonly property var otherNetworks: {
     var out = []
-    for (var i = 0; i < wifiNetworks.length; i++)
+    for (let i = 0; i < wifiNetworks.length; i++)
       if (wifiNetworks[i].active !== true) out.push(wifiNetworks[i])
     return out
   }
@@ -835,7 +835,7 @@ Item {
   function bandOptions() {
     var out = [{ value: "auto", label: Ui.Strings.t("window.automatic") }]
     var available = wifiBand.available !== undefined ? wifiBand.available : []
-    for (var i = 0; i < available.length; i++)
+    for (let i = 0; i < available.length; i++)
       out.push({ value: String(available[i]), label: String(available[i]) + " GHz" })
     return out
   }
@@ -884,11 +884,11 @@ Item {
     }
   }
 
-  readonly property var bindings: state.bindings !== undefined ? state.bindings : ({})
+  readonly property var bindings: stateDoc.bindings !== undefined ? stateDoc.bindings : ({})
 
   // Which workspace an application opens on: the applications that can be
   // picked, and the rules in force for the ones already bound.
-  readonly property var workspaces: state.workspaces !== undefined ? state.workspaces : ({})
+  readonly property var workspaces: stateDoc.workspaces !== undefined ? stateDoc.workspaces : ({})
   readonly property var workspaceApps: workspaces.apps !== undefined ? workspaces.apps : []
   readonly property var workspaceRules: workspaces.rules !== undefined ? workspaces.rules : []
   readonly property var workspaceSetups: workspaces.setups !== undefined ? workspaces.setups : []
@@ -902,17 +902,17 @@ Item {
     if (needle === "") return items
     var words = needle.split(/\s+/)
     var out = []
-    for (var i = 0; i < items.length; i++) {
-      var hay = (String(items[i].keys) + " " + String(items[i].description) + " " + String(items[i].command)).toLowerCase()
-      var all = true
-      for (var w = 0; w < words.length; w++)
+    for (let i = 0; i < items.length; i++) {
+      let hay = (String(items[i].keys) + " " + String(items[i].description) + " " + String(items[i].command)).toLowerCase()
+      let all = true
+      for (let w = 0; w < words.length; w++)
         if (hay.indexOf(words[w]) === -1) { all = false; break }
       if (all) out.push(items[i])
     }
     return out
   }
 
-  readonly property var herdr: state.herdr !== undefined ? state.herdr : ({})
+  readonly property var herdr: stateDoc.herdr !== undefined ? stateDoc.herdr : ({})
   readonly property var herdrValues: herdr.values !== undefined ? herdr.values : ({})
 
   function herdrValue(key, fallback) {
@@ -922,7 +922,7 @@ Item {
 
   function setHerdr(key, value) { run(["herdr", "set", key, String(value)]) }
 
-  readonly property var tmux: state.tmux !== undefined ? state.tmux : ({})
+  readonly property var tmux: stateDoc.tmux !== undefined ? stateDoc.tmux : ({})
   readonly property var tmuxValues: tmux.values !== undefined ? tmux.values : ({})
 
   function tmuxValue(key, fallback) {
@@ -932,7 +932,7 @@ Item {
 
   function setTmux(key, value) { run(["tmux", "set", key, String(value)]) }
 
-  readonly property var nvim: state.nvim !== undefined ? state.nvim : ({})
+  readonly property var nvim: stateDoc.nvim !== undefined ? stateDoc.nvim : ({})
   readonly property var nvimValues: nvim.values !== undefined ? nvim.values : ({})
 
   function nvimValue(key, fallback) {
@@ -957,7 +957,7 @@ Item {
   function agentOptions() {
     var items = agentsState.items !== undefined ? agentsState.items : []
     var out = []
-    for (var i = 0; i < items.length; i++)
+    for (let i = 0; i < items.length; i++)
       out.push({ value: String(items[i].id), label: String(items[i].label) })
     return out
   }
@@ -966,7 +966,7 @@ Item {
   function groupOptions(name) {
     var items = group(name).items || []
     var out = []
-    for (var i = 0; i < items.length; i++)
+    for (let i = 0; i < items.length; i++)
       out.push({ value: String(items[i].id), label: String(items[i].label) })
     return out
   }
@@ -977,8 +977,8 @@ Item {
   // the helper resolves which file actually carries the glyphs and this loads
   // that file directly. Falling back to the family name keeps a system without
   // fontconfig from losing the icons entirely.
-  readonly property string omarchyFontPath: state.iconFonts && state.iconFonts.omarchy
-    ? String(state.iconFonts.omarchy) : ""
+  readonly property string omarchyFontPath: stateDoc.iconFonts && stateDoc.iconFonts.omarchy
+    ? String(stateDoc.iconFonts.omarchy) : ""
   readonly property string omarchyFontFamily: omarchyFontLoader.status === FontLoader.Ready
     && omarchyFontLoader.font.family !== "" ? omarchyFontLoader.font.family : "omarchy"
 
@@ -992,7 +992,7 @@ Item {
   // which is not ours to reset.
   // Not "hyprChanged": the hypr property above already generates a signal of
   // that name, and the two would collide.
-  readonly property var changedSettings: state.hyprChanged !== undefined ? state.hyprChanged : []
+  readonly property var changedSettings: stateDoc.hyprChanged !== undefined ? stateDoc.hyprChanged : []
   function isChanged(key) { return changedSettings.indexOf(key) !== -1 }
 
   // Said the same way in both places it appears — beside the window's name and
@@ -1009,7 +1009,7 @@ Item {
 
   // Whether this window is itself behind its remote. The cached answer draws
   // the header at once; the check behind it corrects the cache a moment later.
-  readonly property var selfUpdate: state.selfUpdate !== undefined ? state.selfUpdate : ({})
+  readonly property var selfUpdate: stateDoc.selfUpdate !== undefined ? stateDoc.selfUpdate : ({})
   readonly property int selfBehind: selfUpdate.behind !== undefined ? Number(selfUpdate.behind) : 0
   readonly property string selfId: selfUpdate.id !== undefined ? String(selfUpdate.id) : ""
   // Read from the manifest, which is where a version is decided; the title
@@ -1033,7 +1033,7 @@ Item {
   // that network, your bindings — which no source can know and only the
   // running system can say.
   property string searchQuery: ""
-  readonly property var searchIndex: state.searchIndex !== undefined ? state.searchIndex : ({})
+  readonly property var searchIndex: stateDoc.searchIndex !== undefined ? stateDoc.searchIndex : ({})
   readonly property string searchTerm: searchQuery.trim().toLowerCase()
   readonly property bool searching: searchTerm !== ""
 
@@ -1082,9 +1082,9 @@ Item {
   // thing it configured.
   function pageAvailable(id) {
     switch (id) {
-    case "apps.tmux": return state.tmux === undefined || state.tmux.installed !== false
-    case "apps.nvim": return state.nvim === undefined || state.nvim.installed !== false
-    case "apps.herdr": return state.herdr === undefined || state.herdr.installed !== false
+    case "apps.tmux": return stateDoc.tmux === undefined || stateDoc.tmux.installed !== false
+    case "apps.nvim": return stateDoc.nvim === undefined || stateDoc.nvim.installed !== false
+    case "apps.herdr": return stateDoc.herdr === undefined || stateDoc.herdr.installed !== false
     default: return true
     }
   }
@@ -1095,7 +1095,7 @@ Item {
     var entries = searchIndex[pageId]
     if (!entries) return 0
     var n = 0
-    for (var i = 0; i < entries.length; i++)
+    for (let i = 0; i < entries.length; i++)
       if (matchesOnPage(pageId, entries[i].label, entries[i].description, entries[i].group)) n++
     return n
   }
@@ -1109,7 +1109,7 @@ Item {
     // page that is no longer there; step off it.
     if (!pageAvailable(pageId)) pageId = "overview"
     // The claimed font, released once the state agrees it is in force.
-    if (fontPending !== "" && String(state.font) === fontPending) fontPending = ""
+    if (fontPending !== "" && String(stateDoc.font) === fontPending) fontPending = ""
   }
 
   function pageShows(pageId) {
@@ -1126,9 +1126,9 @@ Item {
     // binding on this very term, and read from inside the change it is still
     // the list for the term before, which lands you on a page that no longer
     // matches.
-    for (var i = 0; i < navItems.length; i++) {
-      var pages = navItems[i].pages
-      for (var p = 0; p < pages.length; p++)
+    for (let i = 0; i < navItems.length; i++) {
+      let pages = navItems[i].pages
+      for (let p = 0; p < pages.length; p++)
         if (pageShows(pages[p])) { pageId = pages[p]; return }
     }
   }
@@ -1155,7 +1155,7 @@ Item {
 
   function unregisterNavRow(row) {
     var rows = []
-    for (var i = 0; i < navRows.length; i++)
+    for (let i = 0; i < navRows.length; i++)
       if (navRows[i] !== row && navRows[i] !== null) rows.push(navRows[i])
     navRows = rows
     if (navIndex >= rows.length) navIndex = rows.length - 1
@@ -1166,10 +1166,10 @@ Item {
   // keeps the cursor moving the way the page looks.
   function navOrdered() {
     var out = []
-    for (var i = 0; i < navRows.length; i++) {
-      var row = navRows[i]
+    for (let i = 0; i < navRows.length; i++) {
+      let row = navRows[i]
       if (!row || !row.visible || !row.enabled) continue
-      var point = row.mapToItem(bodyLoader, 0, 0)
+      let point = row.mapToItem(bodyLoader, 0, 0)
       if (!point) continue
       out.push({ row: row, y: point.y })
     }
@@ -1185,7 +1185,7 @@ Item {
 
   function navSync() {
     var ordered = navOrdered()
-    for (var i = 0; i < ordered.length; i++)
+    for (let i = 0; i < ordered.length; i++)
       ordered[i].row.current = (!navInSidebar && i === navIndex)
   }
 
@@ -1230,7 +1230,7 @@ Item {
 
   function navActivate() {
     if (navInSidebar) {
-      var entry = listPages()[sidebarIndex]
+      let entry = listPages()[sidebarIndex]
       if (entry) pageId = entry
       // Enter on the sidebar takes the keyboard into the page it just opened,
       // which is the only thing left for it to mean once walking already
@@ -1284,7 +1284,7 @@ Item {
 
     var row = navBlocker !== null ? navBlocker : navCurrent()
     var own = row && row.navKeys ? row.navKeys : []
-    for (var i = 0; i < own.length; i++) keys.push(navCaps(own[i]))
+    for (let i = 0; i < own.length; i++) keys.push(navCaps(own[i]))
 
     // Only offered when there is something to hand back.
     // A list row's ⌫ is not always a reset — a saved network's is Forget — so
@@ -1322,7 +1322,7 @@ Item {
     // ended: a click, a number key or the IPC can change the page in between,
     // and the walk then jumped from wherever it had stopped before.
     navInSidebar = true
-    for (var i = 0; i < pages.length; i++)
+    for (let i = 0; i < pages.length; i++)
       if (pages[i] === pageId) { sidebarIndex = i; break }
     sidebarIndex = Math.max(0, Math.min(pages.length - 1, sidebarIndex + delta))
     navSync()
@@ -1521,12 +1521,12 @@ Item {
       // back tells no binding anything.
       onStreamFinished: {
         try {
-          var part = JSON.parse(text)
+          let part = JSON.parse(text)
           if (!part || typeof part !== "object") return
-          var next = {}
-          for (var k in root.state) next[k] = root.state[k]
-          for (var j in part) next[j] = part[j]
-          root.state = next
+          let next = {}
+          for (let k in root.stateDoc) next[k] = root.stateDoc[k]
+          for (let j in part) next[j] = part[j]
+          root.stateDoc = next
           root.loaded = true
           // Wi-Fi and Bluetooth are not in the document any more, so nothing
           // here can be newer than what their pages are already polling.
@@ -1551,9 +1551,9 @@ Item {
       waitForEnd: true
       onStreamFinished: {
         try {
-          var next = JSON.parse(text)
+          let next = JSON.parse(text)
           if (next && typeof next === "object") {
-            root.state = next
+            root.stateDoc = next
             root.loaded = true
           }
         } catch (e) {
@@ -1612,19 +1612,12 @@ Item {
   // to override for exactly that case, with the way back beside it: back
   // belongs next to the name of the thing you are backing out of, not at the
   // top of the body under it.
-  readonly property string pageHeaderTitle: bodyLoader.item
-    && bodyLoader.item.headerTitle !== undefined
-    && String(bodyLoader.item.headerTitle) !== ""
-    ? String(bodyLoader.item.headerTitle) : pageFor(pageId).title
-  readonly property bool pageHeaderBack: bodyLoader.item
-    && bodyLoader.item.headerBack !== undefined && bodyLoader.item.headerBack === true
-  function pageHeaderBackTriggered() {
-    if (bodyLoader.item && bodyLoader.item.headerBackTriggered !== undefined)
-      bodyLoader.item.headerBackTriggered()
-  }
-
-  readonly property string pageHeaderNote: bodyLoader.item && bodyLoader.item.headerNote !== undefined
-    ? String(bodyLoader.item.headerNote) : ""
+  readonly property Ui.SectionBody openSection: bodyLoader.item as Ui.SectionBody
+  readonly property string pageHeaderTitle: openSection && openSection.headerTitle !== ""
+    ? openSection.headerTitle : pageFor(pageId).title
+  readonly property bool pageHeaderBack: openSection !== null && openSection.headerBack
+  function pageHeaderBackTriggered() { if (openSection) openSection.headerBackTriggered() }
+  readonly property string pageHeaderNote: openSection ? openSection.headerNote : ""
 
   // Two levels, and the second one only when it has something to say.
   //
@@ -1700,20 +1693,20 @@ Item {
   // and finding which item holds the open page.
   readonly property var navItems: {
     var out = []
-    for (var b = 0; b < navBlocks.length; b++)
-      for (var i = 0; i < navBlocks[b].items.length; i++) out.push(navBlocks[b].items[i])
+    for (let b = 0; b < navBlocks.length; b++)
+      for (let i = 0; i < navBlocks[b].items.length; i++) out.push(navBlocks[b].items[i])
     return out
   }
 
   function itemPages(item) {
     var out = []
-    for (var i = 0; i < item.pages.length; i++)
+    for (let i = 0; i < item.pages.length; i++)
       if (pageShows(item.pages[i])) out.push(item.pages[i])
     return out
   }
 
   function itemOf(id) {
-    for (var i = 0; i < navItems.length; i++)
+    for (let i = 0; i < navItems.length; i++)
       if (navItems[i].pages.indexOf(id) !== -1) return navItems[i]
     return navItems[0]
   }
@@ -1775,9 +1768,9 @@ Item {
   // Every page in sidebar order, which is what the arrows walk.
   readonly property var orderedPages: {
     var out = []
-    for (var i = 0; i < navItems.length; i++) {
-      var pages = itemPages(navItems[i])
-      for (var p = 0; p < pages.length; p++) out.push(pages[p])
+    for (let i = 0; i < navItems.length; i++) {
+      let pages = itemPages(navItems[i])
+      for (let p = 0; p < pages.length; p++) out.push(pages[p])
     }
     return out
   }
@@ -1787,14 +1780,14 @@ Item {
   // items that went with them.
   readonly property var sidebarBlocks: {
     var out = []
-    for (var b = 0; b < navBlocks.length; b++) {
-      var items = []
-      for (var i = 0; i < navBlocks[b].items.length; i++) {
-        var item = navBlocks[b].items[i]
-        var pages = itemPages(item)
+    for (let b = 0; b < navBlocks.length; b++) {
+      let items = []
+      for (let i = 0; i < navBlocks[b].items.length; i++) {
+        let item = navBlocks[b].items[i]
+        let pages = itemPages(item)
         if (pages.length === 0) continue
-        var hits = 0
-        for (var p = 0; p < pages.length; p++) hits += pageMatchCount(pages[p])
+        let hits = 0
+        for (let p = 0; p < pages.length; p++) hits += pageMatchCount(pages[p])
         items.push({ id: item.id, label: item.label, icon: item.icon,
                      pages: pages, matches: hits })
       }
@@ -1806,9 +1799,9 @@ Item {
   // Picking an item opens its first page that has anything to show, so a
   // search narrowing an item to one page still lands on that page.
   function pickItem(id) {
-    for (var i = 0; i < navItems.length; i++) {
+    for (let i = 0; i < navItems.length; i++) {
       if (navItems[i].id !== id) continue
-      var pages = itemPages(navItems[i])
+      let pages = itemPages(navItems[i])
       if (pages.length > 0) { pageId = pages[0]; return }
       // Nothing in it matches the search; open it anyway rather than
       // swallowing the keypress.
@@ -2324,7 +2317,7 @@ Item {
                         id: entry
                         required property var modelData
                         readonly property bool current: modelData.id === root.openItem.id
-                        width: parent.width
+                        width: block.width
                         spacing: Style.space(1)
 
                         Rectangle {
@@ -2355,9 +2348,9 @@ Item {
                             glyph: entry.modelData.icon
                             size: Style.font.body
                             // On the accent fill the glyph is struck from
-                            // onAccent, never from white: a light accent would
+                            // accentText, never from white: a light accent would
                             // swallow it.
-                            color: entry.current ? Ui.Palette.onAccent : root.muted
+                            color: entry.current ? Ui.Palette.accentText : root.muted
                           }
 
                           Text {
@@ -2369,7 +2362,7 @@ Item {
                             anchors.verticalCenter: parent.verticalCenter
                             text: entry.modelData.label
                             elide: Text.ElideRight
-                            color: entry.current ? Ui.Palette.onAccent : root.foreground
+                            color: entry.current ? Ui.Palette.accentText : root.foreground
                             font.family: root.fontFamily
                             font.pixelSize: Style.font.subtitle
                             font.bold: true
@@ -2386,7 +2379,7 @@ Item {
                             anchors.verticalCenter: parent.verticalCenter
                             visible: root.searching && entry.modelData.matches > 0
                             text: entry.modelData.matches
-                            color: entry.current ? Ui.Palette.onAccent : root.accent
+                            color: entry.current ? Ui.Palette.accentText : root.accent
                             font.family: root.fontFamily
                             font.pixelSize: Style.font.caption
                             font.bold: true
@@ -2594,8 +2587,7 @@ Item {
               // name rather than repeated as the first row of the body.
               Loader {
                 anchors.verticalCenter: parent.verticalCenter
-                sourceComponent: bodyLoader.item && bodyLoader.item.headerControl
-                  ? bodyLoader.item.headerControl : null
+                sourceComponent: root.openSection ? root.openSection.headerControl : null
               }
 
             }
@@ -2690,7 +2682,7 @@ Item {
 
                 delegate: Ui.KeyCap {
                   required property var modelData
-                  anchors.verticalCenter: parent.verticalCenter
+                  anchors.verticalCenter: legendKey.verticalCenter
                   key: modelData
                 }
               }
@@ -2734,8 +2726,8 @@ Item {
   function barWidgetIds() {
     var ids = []
     if (!plugins) return ids
-    for (var i = 0; i < plugins.length; i++) {
-      var kinds = plugins[i].kinds || []
+    for (let i = 0; i < plugins.length; i++) {
+      let kinds = plugins[i].kinds || []
       if (kinds.indexOf("bar-widget") !== -1) ids.push(plugins[i].id)
     }
     return ids

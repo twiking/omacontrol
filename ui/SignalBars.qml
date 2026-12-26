@@ -51,7 +51,7 @@ Item {
         // the icon taller than the row it sits in, and space() rounds a
         // fractional step away.
         height: (Style.spaceReal(4) + index * Style.spaceReal(2.5)) * signal.unit
-        anchors.bottom: parent.bottom
+        anchors.bottom: bars.bottom
         radius: 1
         color: signal.accented ? Local.Palette.accent : Local.Palette.foreground
         opacity: index < signal.rungs ? 1 : 0.25

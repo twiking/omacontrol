@@ -1,7 +1,6 @@
 pragma ComponentBehavior: Bound
 import QtQuick
 import qs.Commons
-import qs.Ui
 import "../ui" as Ui
 
 // Injected by the window when the page is loaded: the state every
@@ -15,7 +14,7 @@ Ui.SectionBody {
   readonly property var inputs: audio.inputs !== undefined ? audio.inputs : []
 
   function selected(list) {
-    for (var i = 0; i < list.length; i++)
+    for (let i = 0; i < list.length; i++)
       if (list[i].default === true) return list[i]
     return null
   }
@@ -55,7 +54,6 @@ Ui.SectionBody {
       model: page.outputs
       delegate: Ui.PickableRow {
         required property var modelData
-        width: parent.width
         label: modelData.description
         glyph: page.deviceGlyph(modelData, false)
         detail: modelData.volume + "%"
@@ -85,7 +83,6 @@ Ui.SectionBody {
       model: page.inputs
       delegate: Ui.PickableRow {
         required property var modelData
-        width: parent.width
         label: modelData.description
         glyph: page.deviceGlyph(modelData, true)
         selected: modelData.default === true

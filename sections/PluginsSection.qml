@@ -33,16 +33,16 @@ Ui.SectionBody {
   property var checking: ({})
   // Seeded from the last sweep's cache, so leaving the page and coming back
   // shows what was already learned instead of an empty list.
-  property var behind: (app.state.pluginUpdates && app.state.pluginUpdates.results) || ({})
+  property var behind: (app.stateDoc.pluginUpdates && app.stateDoc.pluginUpdates.results) || ({})
   // What the incoming commits say, keyed by plugin id — the sweep read them
   // off the same FETCH_HEAD it counted, so a row can say what an update is
   // before it is taken.
-  property var changes: (app.state.pluginUpdates && app.state.pluginUpdates.changes) || ({})
+  property var changes: (app.stateDoc.pluginUpdates && app.stateDoc.pluginUpdates.changes) || ({})
   // And what upstream is calling itself at that commit, off the same read: the
   // version the Update button would actually install, which is not always the
   // one the marketplace has listed.
-  property var upstream: (app.state.pluginUpdates && app.state.pluginUpdates.versions) || ({})
-  property double checkedAt: (app.state.pluginUpdates && app.state.pluginUpdates.checkedAt) || 0
+  property var upstream: (app.stateDoc.pluginUpdates && app.stateDoc.pluginUpdates.versions) || ({})
+  property double checkedAt: (app.stateDoc.pluginUpdates && app.stateDoc.pluginUpdates.checkedAt) || 0
   property bool checked: checkedAt > 0
 
   // Adding and removing hand off to a terminal flow that outlives
@@ -92,18 +92,18 @@ Ui.SectionBody {
   // its plugins. So the page does not own the work; it watches the cache the
   // work reports into, and picks up an update already in flight when it is
   // built again.
-  property var updating: (app.state.pluginUpdates && app.state.pluginUpdates.running) || ({})
-  property var updateResult: (app.state.pluginUpdates && app.state.pluginUpdates.last) || ({})
+  property var updating: (app.stateDoc.pluginUpdates && app.stateDoc.pluginUpdates.running) || ({})
+  property var updateResult: (app.stateDoc.pluginUpdates && app.stateDoc.pluginUpdates.last) || ({})
   // Adding one is the same work in the same cache: a clone lands in the
   // directory the shell watches, so this window goes down and comes back
   // with the answer. There is one at a time and no id to key it by.
-  property var adding: (app.state.pluginUpdates && app.state.pluginUpdates.adding) || null
-  property var addResult: (app.state.pluginUpdates && app.state.pluginUpdates.lastAdd) || null
+  property var adding: (app.stateDoc.pluginUpdates && app.stateDoc.pluginUpdates.adding) || null
+  property var addResult: (app.stateDoc.pluginUpdates && app.stateDoc.pluginUpdates.lastAdd) || null
 
   readonly property bool addingNow: adding !== null && adding !== undefined
 
   readonly property bool anyUpdating: {
-    for (var k in updating) return true
+    for (let k in updating) return true
     return false
   }
   // One at a time: both take the shell's plugins down and back up, and two
@@ -116,7 +116,7 @@ Ui.SectionBody {
     // Optimistic, so the spinner starts on the click rather than on the poll:
     // the reply below replaces it either way.
     var next = {}
-    for (var k in page.updating) next[k] = page.updating[k]
+    for (let k in page.updating) next[k] = page.updating[k]
     next[id] = 1
     page.updating = next
     app.startPluginUpdate(id)
@@ -167,7 +167,7 @@ Ui.SectionBody {
     // of them would sit there saying so until the sweep it is not part of
     // finished.
     var pending = {}
-    for (var i = 0; i < items.length; i++)
+    for (let i = 0; i < items.length; i++)
       if (items[i].firstParty !== true) pending[items[i].id] = true
     page.checking = pending
     updateProc.running = true
@@ -193,11 +193,11 @@ Ui.SectionBody {
         if (parts.length < 2) return
         var id = parts[0].trim()
         var next = {}
-        for (var k in page.behind) next[k] = page.behind[k]
+        for (let k in page.behind) next[k] = page.behind[k]
         next[id] = parseInt(parts[1], 10)
         page.behind = next
         var pending = {}
-        for (var p in page.checking) if (p !== id) pending[p] = true
+        for (let p in page.checking) if (p !== id) pending[p] = true
         page.checking = pending
       }
     }
@@ -240,7 +240,7 @@ Ui.SectionBody {
   property bool addEnable: true
 
   readonly property var opened: {
-    for (var i = 0; i < items.length; i++)
+    for (let i = 0; i < items.length; i++)
       if (String(items[i].id) === openPlugin) return items[i]
     return null
   }
@@ -248,19 +248,19 @@ Ui.SectionBody {
   // With the tick, the way the row it was opened from carries it: a reader
   // who came here from a verified row should not have to wonder whether the
   // page is about the same plugin.
-  readonly property string headerTitle: creating ? Ui.Strings.t("plugins.addAPluginTitle")
+  headerTitle: creating ? Ui.Strings.t("plugins.addAPluginTitle")
     : opened === null ? ""
     : String(opened.name) + (opened.verified === true ? "  \uf058" : "")
-  readonly property bool headerBack: openPlugin !== "" || creating
-  function headerBackTriggered() { openPlugin = ""; creating = false }
+  headerBack: openPlugin !== "" || creating
+  onHeaderBackTriggered: { openPlugin = ""; creating = false }
 
   // Nothing. What a plugin is, and the warning about the window going away
   // mid-update, both go in a group note — the window draws a header note as a
   // bare Text on the title's baseline, with no width and nothing clipping it,
   // which is right for a two-word qualifier and wrong for a sentence.
-  readonly property string headerNote: ""
+  headerNote: ""
 
-  property Component headerControl: Component {
+  headerControl: Component {
     Row {
       spacing: Style.space(8)
 
@@ -319,8 +319,8 @@ Ui.SectionBody {
   readonly property var shown: {
     var out = []
     if (filter === "updates") return waiting
-    for (var i = 0; i < items.length; i++) {
-      var p = items[i]
+    for (let i = 0; i < items.length; i++) {
+      let p = items[i]
       if (filter === "yours" && p.firstParty === true) continue
       if (filter === "builtin" && p.firstParty !== true) continue
       out.push(p)
@@ -330,7 +330,7 @@ Ui.SectionBody {
 
   readonly property int yoursCount: {
     var n = 0
-    for (var i = 0; i < items.length; i++) if (items[i].firstParty !== true) n++
+    for (let i = 0; i < items.length; i++) if (items[i].firstParty !== true) n++
     return n
   }
 
@@ -339,9 +339,9 @@ Ui.SectionBody {
   // the reader has read what it said.
   readonly property var waiting: {
     var out = []
-    for (var i = 0; i < items.length; i++) {
-      var id = String(items[i].id)
-      var n = behind[id] === undefined ? 0 : behind[id]
+    for (let i = 0; i < items.length; i++) {
+      let id = String(items[i].id)
+      let n = behind[id] === undefined ? 0 : behind[id]
       if (n > 0 || updating[id] !== undefined || fresh(updateResult[id])) out.push(items[i])
     }
     return out
@@ -361,8 +361,8 @@ Ui.SectionBody {
   // rather than glance at.
   readonly property var failures: {
     var out = []
-    for (var i = 0; i < items.length; i++) {
-      var r = updateResult[String(items[i].id)]
+    for (let i = 0; i < items.length; i++) {
+      let r = updateResult[String(items[i].id)]
       if (fresh(r) && r.ok !== true)
         out.push({ name: String(items[i].name), message: String(r.message) })
     }
@@ -389,7 +389,7 @@ Ui.SectionBody {
   // plugin needing an update that no row on the page offered.
   readonly property int updatesFound: {
     var n = 0
-    for (var i = 0; i < items.length; i++)
+    for (let i = 0; i < items.length; i++)
       if ((behind[String(items[i].id)] || 0) > 0) n++
     return n
   }
@@ -652,12 +652,12 @@ Ui.SectionBody {
       emptyNote: page.items.length === 0 ? Ui.Strings.t("plugins.looking") : Ui.Strings.t("packages.nothingHere")
       rows: {
         var out = []
-        for (var i = 0; i < page.shown.length; i++) {
-          var p = page.shown[i]
-          var id = String(p.id)
-          var n = page.behind[id] === undefined ? 0 : page.behind[id]
-          var ahead = page.upstream[id]
-          var cells = [
+        for (let i = 0; i < page.shown.length; i++) {
+          let p = page.shown[i]
+          let id = String(p.id)
+          let n = page.behind[id] === undefined ? 0 : page.behind[id]
+          let ahead = page.upstream[id]
+          let cells = [
             // The check rides with the name rather than taking a column: it
             // is a fact about the plugin, not a value to be compared down a
             // column of mostly blanks.
@@ -848,8 +848,8 @@ Ui.SectionBody {
     var kinds = opened.kinds !== undefined ? opened.kinds : []
     if (kinds.length === 0) return "—"
     var words = []
-    for (var i = 0; i < kinds.length; i++) {
-      var k = String(kinds[i])
+    for (let i = 0; i < kinds.length; i++) {
+      let k = String(kinds[i])
       words.push(k === "bar-widget" ? Ui.Strings.t("plugins.kindBarWidget")
         : k === "bar" ? Ui.Strings.t("plugins.kindBar")
         : k === "panel" ? Ui.Strings.t("plugins.kindPanel")

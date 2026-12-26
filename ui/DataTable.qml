@@ -117,7 +117,7 @@ Column {
 
   readonly property real totalWeight: {
     var total = 0
-    for (var i = 0; i < columns.length; i++) total += (columns[i].weight || 1)
+    for (let i = 0; i < columns.length; i++) total += (columns[i].weight || 1)
     return Math.max(1, total)
   }
 
@@ -508,7 +508,7 @@ Column {
                   font.pixelSize: Style.font.bodySmall
                 }
 
-                Meter {
+                Local.Meter {
                   id: meter
                   anchors.left: cellText.right
                   anchors.leftMargin: Style.space(7)

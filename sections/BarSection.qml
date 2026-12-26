@@ -1,6 +1,5 @@
 pragma ComponentBehavior: Bound
 import QtQuick
-import Quickshell.Io
 import qs.Commons
 import qs.Ui
 import "../ui" as Ui
@@ -52,7 +51,7 @@ Ui.SectionBody {
   ]
   readonly property var sectionKeys: sections.map(function(s) { return s.key })
   function sectionTitle(key) {
-    for (var i = 0; i < sections.length; i++)
+    for (let i = 0; i < sections.length; i++)
       if (sections[i].key === key) return sections[i].title
     return key
   }
@@ -60,7 +59,7 @@ Ui.SectionBody {
   // The bar stores ids; the plugin list is where the names are.
   function widgetName(id) {
     var list = app.plugins
-    for (var i = 0; i < list.length; i++)
+    for (let i = 0; i < list.length; i++)
       if (list[i].id === id) return list[i].name
     return id
   }
@@ -105,16 +104,16 @@ Ui.SectionBody {
   readonly property var barWidgets: {
     var all = app.plugins !== undefined ? app.plugins : []
     var out = []
-    for (var i = 0; i < all.length; i++)
+    for (let i = 0; i < all.length; i++)
       if ((all[i].kinds || []).indexOf("bar-widget") !== -1) out.push(all[i])
     return out
   }
 
   function inBar(id) {
     var keys = sectionKeys
-    for (var s = 0; s < keys.length; s++) {
-      var list = widgets(keys[s])
-      for (var i = 0; i < list.length; i++)
+    for (let s = 0; s < keys.length; s++) {
+      let list = widgets(keys[s])
+      for (let i = 0; i < list.length; i++)
         if (String(list[i]) === String(id)) return true
     }
     return false
@@ -136,7 +135,6 @@ Ui.SectionBody {
       id: sectionGroup
       required property var modelData
       readonly property string sectionKey: modelData.key
-      width: parent.width
       title: modelData.title
       note: page.widgets(modelData.key).length === 0 ? Ui.Strings.t("bar.nothingHere") : ""
 
@@ -167,7 +165,6 @@ Ui.SectionBody {
             page.app.run(["bar", "spacer", "size", section, String(index), String(wanted)])
           }
 
-          width: parent.width
           label: isSpacer ? Ui.Strings.t("bar.spacer") : page.widgetName(modelData)
           // The width was the description while there was nowhere else to
           // say it. The slider reads it out now, so the row says what every
@@ -194,6 +191,7 @@ Ui.SectionBody {
           // name in the list starts in the same place.
           leadingWidth: page.controlsWidth
           leading: Row {
+            id: widgetButtons
             spacing: Style.space(6)
             // Not while it is asking where to: the sections take the name's room
             // for as long as the question stands.
@@ -249,7 +247,7 @@ Ui.SectionBody {
               model: widgetRow.choosing ? widgetRow.elsewhere : []
               delegate: Button {
                 required property var modelData
-                anchors.verticalCenter: parent.verticalCenter
+                anchors.verticalCenter: widgetButtons.verticalCenter
                 text: page.sectionTitle(modelData)
                 bordered: true
                 foreground: Ui.Palette.foreground
@@ -375,6 +373,7 @@ Ui.SectionBody {
       // Everything you can do sits in front of the name here too, so this row
       // reads like the ones above it: press Add, then say where.
       leading: Row {
+        id: addButtons
         spacing: Style.space(6)
 
         Button {
@@ -393,7 +392,7 @@ Ui.SectionBody {
           model: addSpacer.choosing ? page.sectionKeys : []
           delegate: Button {
             required property var modelData
-            anchors.verticalCenter: parent.verticalCenter
+            anchors.verticalCenter: addButtons.verticalCenter
             text: page.sectionTitle(modelData)
             bordered: true
             foreground: Ui.Palette.foreground
@@ -438,7 +437,6 @@ Ui.SectionBody {
 
       delegate: Ui.WidgetRow {
         required property var modelData
-        width: parent.width
         buttonText: Ui.Strings.t("bar.enable")
         label: String(modelData.name)
         detail: String(modelData.id)

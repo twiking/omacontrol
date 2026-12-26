@@ -1,7 +1,7 @@
+pragma ComponentBehavior: Bound
 import QtQuick
 import QtQuick.Layouts
 import qs.Commons
-import qs.Ui
 import "../ui" as Ui
 
 // Injected by the window when the page is loaded: the state every
@@ -41,8 +41,8 @@ Ui.SectionBody {
   readonly property var shown: {
     var out = []
     var hideBelow = -1
-    for (var i = 0; i < tree.length; i++) {
-      var p = tree[i]
+    for (let i = 0; i < tree.length; i++) {
+      let p = tree[i]
       if (hideBelow >= 0) {
         if (p.depth > hideBelow) continue
         hideBelow = -1
@@ -54,7 +54,7 @@ Ui.SectionBody {
   }
 
   readonly property int selectedRow: {
-    for (var i = 0; i < shown.length; i++)
+    for (let i = 0; i < shown.length; i++)
       if (shown[i].pid === selectedPid) return i
     return -1
   }
@@ -71,7 +71,7 @@ Ui.SectionBody {
   function programKey(p) { return p.name + "\n" + p.container }
   function programRow(list, key) {
     if (key === "") return -1
-    for (var i = 0; i < list.length; i++)
+    for (let i = 0; i < list.length; i++)
       if (programKey(list[i]) === key) return i
     return -1
   }
@@ -157,6 +157,7 @@ Ui.SectionBody {
         // 7 % busy read as a row of empty arches with a line under each; what
         // is wanted is a small bar chart that is mostly floor.
         Row {
+          id: coreRow
           width: parent.width
           height: Style.space(15)
           spacing: Style.space(3)
@@ -166,8 +167,8 @@ Ui.SectionBody {
 
             Rectangle {
               required property var modelData
-              width: (parent.width - (cores.length - 1) * Style.space(3)) / Math.max(1, cores.length)
-              height: parent.height
+              width: (coreRow.width - (page.cores.length - 1) * Style.space(3)) / Math.max(1, page.cores.length)
+              height: coreRow.height
               radius: Style.space(2)
               color: Ui.Palette.shade(0.12)
 
@@ -249,16 +250,16 @@ Ui.SectionBody {
           { title: Ui.Strings.t("processes.process"), weight: 1.5 },
           { title: Ui.Strings.t("processes.cpu"), weight: 1.2 }
         ]
-        currentRow: programRow(page.busiest, page.selectedProgram)
-        onActivated: function(index) { pickProgram(busiestTable, "cpu", index) }
+        currentRow: page.programRow(page.busiest, page.selectedProgram)
+        onActivated: function(index) { page.pickProgram(busiestTable, "cpu", index) }
         emptyNote: Ui.Strings.t("processes.nothingToReport")
         rows: {
           var out = []
-          for (var i = 0; i < page.busiest.length; i++) {
-            var p = page.busiest[i]
+          for (let i = 0; i < page.busiest.length; i++) {
+            let p = page.busiest[i]
             out.push({ cells: [
-              containerCell(p.name, p.container),
-              { text: percent(p.value), meter: cpuShare(p.value) }
+              page.containerCell(p.name, p.container),
+              { text: page.percent(p.value), meter: page.cpuShare(p.value) }
             ] })
           }
           return out
@@ -274,16 +275,16 @@ Ui.SectionBody {
           { title: Ui.Strings.t("processes.process"), weight: 1.5 },
           { title: Ui.Strings.t("processes.memory"), weight: 1.2 }
         ]
-        currentRow: programRow(page.heaviest, page.selectedProgram)
-        onActivated: function(index) { pickProgram(heaviestTable, "memory", index) }
+        currentRow: page.programRow(page.heaviest, page.selectedProgram)
+        onActivated: function(index) { page.pickProgram(heaviestTable, "memory", index) }
         emptyNote: Ui.Strings.t("processes.nothingToReport")
         rows: {
           var out = []
-          for (var i = 0; i < page.heaviest.length; i++) {
-            var p = page.heaviest[i]
+          for (let i = 0; i < page.heaviest.length; i++) {
+            let p = page.heaviest[i]
             out.push({ cells: [
-              containerCell(p.name, p.container),
-              { text: page.app.formatBytes(p.value), meter: memoryShare(p.value) }
+              page.containerCell(p.name, p.container),
+              { text: page.app.formatBytes(p.value), meter: page.memoryShare(p.value) }
             ] })
           }
           return out
@@ -365,22 +366,22 @@ Ui.SectionBody {
         // branch's totals — otherwise folding a terminal would make
         // everything running in it vanish from the figures as well as from
         // the list.
-        function cpuOf(p) { return p.parent === true && folded(p.pid) ? p.treeCpu : p.cpu }
-        function memoryOf(p) { return p.parent === true && folded(p.pid) ? p.treeMemory : p.memory }
+        function cpuOf(p) { return p.parent === true && page.folded(p.pid) ? p.treeCpu : p.cpu }
+        function memoryOf(p) { return p.parent === true && page.folded(p.pid) ? p.treeMemory : p.memory }
 
         var out = []
-        for (var i = 0; i < page.shown.length; i++) {
-          var p = page.shown[i]
-          var cpu = Number(cpuOf(p))
-          var mem = Number(memoryOf(p))
+        for (let i = 0; i < page.shown.length; i++) {
+          let p = page.shown[i]
+          let cpu = Number(cpuOf(p))
+          let mem = Number(memoryOf(p))
           out.push({ cells: [
             { text: String(p.pid) },
             { text: p.name, strong: true, tag: p.container,
               tagIcon: p.container !== "" ? page.dockerGlyph : "", tagIconColor: Ui.Palette.docker,
               tree: { depth: p.depth, lines: p.lines, last: p.last,
-                      folded: p.parent === true ? folded(p.pid) : undefined } },
-            { text: percent(cpu), meter: cpuShare(cpu) },
-            { text: page.app.formatBytes(mem), meter: memoryShare(mem) }
+                      folded: p.parent === true ? page.folded(p.pid) : undefined } },
+            { text: page.percent(cpu), meter: page.cpuShare(cpu) },
+            { text: page.app.formatBytes(mem), meter: page.memoryShare(mem) }
           ] })
         }
         return out
@@ -398,7 +399,7 @@ Ui.SectionBody {
         if (index < 0 || index >= page.shown.length) return
         var pid = page.shown[index].pid
         var next = {}
-        for (var key in page.folds) next[key] = page.folds[key]
+        for (let key in page.folds) next[key] = page.folds[key]
         next[String(pid)] = !page.folded(pid)
         page.folds = next
       }

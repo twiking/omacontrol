@@ -1,10 +1,9 @@
 pragma ComponentBehavior: Bound
 import QtQuick
-import qs.Commons
 import qs.Ui
 import "." as Local
 
-SettingRow {
+Local.SettingRow {
   id: pickerRow
   property var options: []
   property string value: ""
@@ -15,8 +14,8 @@ SettingRow {
   readonly property var normalized: {
     var out = []
     var list = pickerRow.options || []
-    for (var i = 0; i < list.length; i++) {
-      var entry = list[i]
+    for (let i = 0; i < list.length; i++) {
+      let entry = list[i]
       if (entry && typeof entry === "object") out.push(entry)
       else out.push({ value: String(entry), label: String(entry) })
     }
@@ -28,14 +27,20 @@ SettingRow {
   // keyboard — its own Up/Down and Escape are the ones that should run.
   navKeys: [{ key: "Space", label: Local.Strings.t("ui.pickerRow.openList") }, { key: "\u2190\u2192", label: Local.Strings.t("ui.pickerRow.choose") }]
 
-  onNavActivate: if (dropdownLoader.item) dropdownLoader.item.open()
-  navBlocking: dropdownLoader.item ? dropdownLoader.item.popupOpen === true : false
+  readonly property Dropdown plainList: dropdownLoader.item as Dropdown
+  readonly property SearchableDropdown searchableList: dropdownLoader.item as SearchableDropdown
+
+  onNavActivate: {
+    if (plainList) plainList.open()
+    else if (searchableList) searchableList.open()
+  }
+  navBlocking: plainList ? plainList.popupOpen : searchableList !== null && searchableList.popupOpen
 
   onNavStep: function(delta) {
     var list = pickerRow.normalized
     if (list.length === 0) return
     var at = 0
-    for (var i = 0; i < list.length; i++)
+    for (let i = 0; i < list.length; i++)
       if (String(list[i].value) === String(pickerRow.value)) { at = i; break }
     var next = Math.max(0, Math.min(list.length - 1, at + delta))
     if (next !== at) pickerRow.picked(String(list[next].value))

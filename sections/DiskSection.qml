@@ -1,7 +1,6 @@
 pragma ComponentBehavior: Bound
 import QtQuick
 import qs.Commons
-import qs.Ui
 import "../ui" as Ui
 
 // Injected by the window when the page is loaded: the state every
@@ -39,7 +38,7 @@ Ui.SectionBody {
   }
 
   readonly property bool breakdownHasHome: {
-    for (var i = 0; i < breakdown.length; i++)
+    for (let i = 0; i < breakdown.length; i++)
       if (breakdown[i].id === "home") return true
     return false
   }
@@ -55,8 +54,8 @@ Ui.SectionBody {
     var used = 0
     var free = 0
     var known = false
-    for (var i = 0; i < mounts.length; i++) {
-      var m = mounts[i]
+    for (let i = 0; i < mounts.length; i++) {
+      let m = mounts[i]
       if (String(m.disk || "") !== String(drive.device)) continue
       if (m.used === null || m.used === undefined) continue
       used += Number(m.used)
@@ -136,8 +135,8 @@ Ui.SectionBody {
     var mount = String(row.mount || "")
     if (mount === "") return false
     var places = row.mounts !== undefined ? row.mounts : [mount]
-    for (var i = 0; i < places.length; i++) {
-      var at = String(places[i])
+    for (let i = 0; i < places.length; i++) {
+      let at = String(places[i])
       if (at === "/" || at === "/home" || at === "/boot" || at === "/boot/efi"
           || at === "/var" || at === "/usr" || at === "/nix") return false
       // Everything the system needs is named above; what is left is worth
@@ -162,11 +161,11 @@ Ui.SectionBody {
   // Size column says the space has already been counted.
   readonly property var mountRows: {
     var out = []
-    for (var i = 0; i < mounts.length; i++) {
-      var m = mounts[i]
+    for (let i = 0; i < mounts.length; i++) {
+      let m = mounts[i]
       out.push({ mount: String(m.mount || ""), source: m, child: false })
-      var places = m.mounts !== undefined ? m.mounts : []
-      for (var j = 1; j < places.length; j++)
+      let places = m.mounts !== undefined ? m.mounts : []
+      for (let j = 1; j < places.length; j++)
         out.push({ mount: String(places[j]), source: m, child: true })
     }
     return out
@@ -211,6 +210,7 @@ Ui.SectionBody {
     model: page.drives
 
     delegate: Ui.SettingGroup {
+      id: driveCard
       required property var modelData
 
       readonly property var drive: modelData
@@ -262,7 +262,7 @@ Ui.SectionBody {
           Text {
             textFormat: Text.PlainText
             width: parent.width
-            text: String(drive.model || "") !== "" ? String(drive.model) : String(drive.device)
+            text: String(driveCard.drive.model || "") !== "" ? String(driveCard.drive.model) : String(driveCard.drive.device)
             elide: Text.ElideRight
             color: Ui.Palette.foreground
             font.family: Ui.Palette.fontFamily
@@ -277,9 +277,9 @@ Ui.SectionBody {
           id: badge
           anchors.right: parent.right
           anchors.verticalCenter: parent.verticalCenter
-          text: drive.system === true ? Ui.Strings.t("disk.systemDrive")
-              : (drive.removable === true ? Ui.Strings.t("disk.removable") : String(drive.device))
-          accented: drive.system === true
+          text: driveCard.drive.system === true ? Ui.Strings.t("disk.systemDrive")
+              : (driveCard.drive.removable === true ? Ui.Strings.t("disk.removable") : String(driveCard.drive.device))
+          accented: driveCard.drive.system === true
         }
       }
 
@@ -299,8 +299,8 @@ Ui.SectionBody {
         // can put a file in. On this drive it is 19 GB of a terabyte.
         Text {
           textFormat: Text.PlainText
-          text: space.known
-            ? Ui.Strings.t("disk.usedOfUsable").arg(page.app.formatBytes(space.used)).arg(page.app.formatBytes(space.total))
+          text: driveCard.space.known
+            ? Ui.Strings.t("disk.usedOfUsable").arg(page.app.formatBytes(driveCard.space.used)).arg(page.app.formatBytes(driveCard.space.total))
             : Ui.Strings.t("disk.nothingMounted")
           color: Ui.Palette.muted
           font.family: Ui.Palette.fontFamily
@@ -313,7 +313,7 @@ Ui.SectionBody {
         // a card that has finished loading and has nothing more to say.
         Text {
           textFormat: Text.PlainText
-          visible: drive.system === true && page.app.diskBreakdown === null
+          visible: driveCard.drive.system === true && page.app.diskBreakdown === null
           text: Ui.Strings.t("disk.measuring")
           color: Ui.Palette.muted
           font.family: Ui.Palette.fontFamily
@@ -328,7 +328,7 @@ Ui.SectionBody {
           id: bar
           width: parent.width
           height: Style.space(14)
-          visible: space.known
+          visible: driveCard.space.known
           // The card showing through between the slices. Two neighbouring
           // steps of one ramp can always be mistaken for one block; a gap
           // cannot, and it costs a pixel of a bar that is a thousand wide.
@@ -336,19 +336,19 @@ Ui.SectionBody {
 
           // The gaps come out of the bar before anything is scaled to it, or
           // the last slice is pushed off the end by the width of all of them.
-          readonly property int gaps: slices.length
-          readonly property real span: space.total > 0
-            ? Math.max(0, width - gaps * spacing) / Number(space.total) : 0
+          readonly property int gaps: driveCard.slices.length
+          readonly property real span: driveCard.space.total > 0
+            ? Math.max(0, width - gaps * spacing) / Number(driveCard.space.total) : 0
 
           Repeater {
-            model: slices
+            model: driveCard.slices
 
             Rectangle {
               required property var modelData
               required property int index
 
               width: bar.span * Math.max(0, Number(modelData.bytes))
-              height: parent.height
+              height: bar.height
               color: Ui.Palette.sliceColour(index)
             }
           }
@@ -356,8 +356,8 @@ Ui.SectionBody {
           // A drive with no breakdown to draw still has a used share, and it
           // is drawn in one piece rather than left as an empty track.
           Rectangle {
-            visible: slices.length === 0
-            width: bar.span * Math.max(0, Number(space.used))
+            visible: driveCard.slices.length === 0
+            width: bar.span * Math.max(0, Number(driveCard.space.used))
             height: parent.height
             color: Ui.Palette.sliceColour(0)
           }
@@ -369,10 +369,10 @@ Ui.SectionBody {
             color: Ui.Palette.shade(0.12)
 
             readonly property real accounted: {
-              if (slices.length === 0) return bar.span * Math.max(0, Number(space.used))
+              if (driveCard.slices.length === 0) return bar.span * Math.max(0, Number(driveCard.space.used))
               var total = 0
-              for (var i = 0; i < slices.length; i++)
-                total += bar.span * Math.max(0, Number(slices[i].bytes))
+              for (let i = 0; i < driveCard.slices.length; i++)
+                total += bar.span * Math.max(0, Number(driveCard.slices[i].bytes))
               return total
             }
           }
@@ -383,12 +383,13 @@ Ui.SectionBody {
         Flow {
           width: parent.width
           spacing: Style.space(14)
-          visible: legend.length > 0
+          visible: driveCard.legend.length > 0
 
           Repeater {
-            model: legend
+            model: driveCard.legend
 
             Row {
+              id: legendEntry
               required property var modelData
               required property int index
               spacing: Style.space(6)
@@ -400,13 +401,13 @@ Ui.SectionBody {
                 width: Style.space(14)
                 height: Style.space(10)
                 radius: Style.space(2)
-                color: modelData.free === true ? Ui.Palette.shade(0.12)
-                     : Ui.Palette.sliceColour(index)
+                color: legendEntry.modelData.free === true ? Ui.Palette.shade(0.12)
+                     : Ui.Palette.sliceColour(legendEntry.index)
               }
 
               Text {
                 textFormat: Text.PlainText
-                text: page.sliceName(modelData.id) + " " + page.app.formatBytes(modelData.bytes)
+                text: page.sliceName(legendEntry.modelData.id) + " " + page.app.formatBytes(legendEntry.modelData.bytes)
                 color: Ui.Palette.muted
                 font.family: Ui.Palette.fontFamily
                 font.pixelSize: Style.font.caption
@@ -421,8 +422,8 @@ Ui.SectionBody {
         // number, and the space it could not account for is in System.
         Text {
           textFormat: Text.PlainText
-          visible: drive.system === true && page.app.diskBreakdown !== null
-            && slices.length > 0 && !page.breakdownHasHome
+          visible: driveCard.drive.system === true && page.app.diskBreakdown !== null
+            && driveCard.slices.length > 0 && !page.breakdownHasHome
           width: parent.width
           text: Ui.Strings.t("disk.homeTimedOut")
           wrapMode: Text.WordWrap
@@ -440,7 +441,7 @@ Ui.SectionBody {
 
       Ui.FactGrid {
         layout: page.driveFacts
-        values: page.driveValues(drive)
+        values: page.driveValues(driveCard.drive)
       }
     }
   }
@@ -460,10 +461,10 @@ Ui.SectionBody {
       emptyNote: Ui.Strings.t("disk.noVisibleMounts")
       rows: {
         var out = []
-        for (var i = 0; i < page.mountRows.length; i++) {
-          var m = page.mountRows[i].source
-          var mounted = String(m.mount || "") !== ""
-          var pct = m.percent !== null && m.percent !== undefined ? Number(m.percent) : null
+        for (let i = 0; i < page.mountRows.length; i++) {
+          let m = page.mountRows[i].source
+          let mounted = String(m.mount || "") !== ""
+          let pct = m.percent !== null && m.percent !== undefined ? Number(m.percent) : null
 
           // The same filesystem, one directory further in. Named and placed,
           // and nothing else: every figure on it belongs to the row above.
@@ -556,9 +557,9 @@ Ui.SectionBody {
       ]
       rows: {
         var out = []
-        for (var i = 0; i < page.swap.length; i++) {
-          var s = page.swap[i]
-          var pct = Number(s.size) > 0 ? Number(s.used) / Number(s.size) * 100 : 0
+        for (let i = 0; i < page.swap.length; i++) {
+          let s = page.swap[i]
+          let pct = Number(s.size) > 0 ? Number(s.used) / Number(s.size) * 100 : 0
           out.push({ cells: [
             { text: String(s.name || ""), strong: true },
             { text: s.zram === true ? Ui.Strings.t("disk.compressedMemory")
@@ -624,7 +625,7 @@ Ui.SectionBody {
       ]
       rows: {
         var out = []
-        for (var i = 0; i < page.snapshots.length; i++)
+        for (let i = 0; i < page.snapshots.length; i++)
           out.push({ cells: [
             { text: "#" + page.snapshots[i].number, strong: true },
             { text: page.snapshots[i].kind },

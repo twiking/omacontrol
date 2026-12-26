@@ -18,9 +18,9 @@ Ui.SectionBody {
   readonly property bool inBar: {
     var layout = app.barState.layout !== undefined ? app.barState.layout : ({})
     var sections = ["left", "center", "right"]
-    for (var s = 0; s < sections.length; s++) {
-      var list = layout[sections[s]] || []
-      for (var i = 0; i < list.length; i++)
+    for (let s = 0; s < sections.length; s++) {
+      let list = layout[sections[s]] || []
+      for (let i = 0; i < list.length; i++)
         if (String(list[i]) === widgetId) return true
     }
     return false

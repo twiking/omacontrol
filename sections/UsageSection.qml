@@ -1,7 +1,6 @@
 pragma ComponentBehavior: Bound
 import QtQuick
 import qs.Commons
-import qs.Ui
 import "../ui" as Ui
 
 // Injected by the window when the page is loaded: the state every
@@ -27,7 +26,7 @@ Ui.SectionBody {
   // and breaks the moment anything is nested differently.
   readonly property real busiestDay: {
     var top = 0
-    for (var i = 0; i < days.length; i++) top = Math.max(top, Number(days[i].tokens))
+    for (let i = 0; i < days.length; i++) top = Math.max(top, Number(days[i].tokens))
     return top
   }
 
@@ -44,14 +43,14 @@ Ui.SectionBody {
     return page.app.formatDate(new Date(at), "ddd HH:mm")
   }
 
-  readonly property string headerNote: {
+  headerNote: {
     if (app.usage.name === undefined || app.usage.name === "") return ""
     var parts = [app.usage.name]
     if (app.usage.tier !== "") parts.push(app.usage.tier)
     return parts.join(" · ")
   }
 
-  property Component headerControl: Component {
+  headerControl: Component {
     Ui.Chip {
       text: Ui.Strings.t("usage.refresh")
       onClicked: page.app.run(["usage", "refresh"])
@@ -97,15 +96,15 @@ Ui.SectionBody {
       ]
       rows: {
         var out = []
-        for (var i = 0; i < page.limits.length; i++) {
-          var l = page.limits[i]
+        for (let i = 0; i < page.limits.length; i++) {
+          let l = page.limits[i]
           out.push({ cells: [
             { text: l.label, strong: true },
             { text: l.percent + " %", meter: Number(l.percent) / 100,
               // Past four fifths of a limit is the point at which it is worth
               // knowing about rather than merely true.
               warn: Number(l.percent) >= 80 },
-            { text: resetWording(l.resetsAt), align: "right" }
+            { text: page.resetWording(l.resetsAt), align: "right" }
           ] })
         }
         return out
@@ -133,6 +132,7 @@ Ui.SectionBody {
       height: implicitHeight
 
       Row {
+        id: dayRow
         anchors.fill: parent
         spacing: Style.space(8)
 
@@ -140,16 +140,17 @@ Ui.SectionBody {
           model: page.days
 
           Item {
+            id: day
             required property var modelData
-            width: (parent.width - (page.days.length - 1) * Style.space(8)) / Math.max(1, page.days.length)
-            height: parent.height
+            width: (dayRow.width - (page.days.length - 1) * Style.space(8)) / Math.max(1, page.days.length)
+            height: dayRow.height
 
             Text {
               id: figure
               textFormat: Text.PlainText
               anchors.horizontalCenter: parent.horizontalCenter
               anchors.top: parent.top
-              text: Number(modelData.tokens) > 0 ? page.app.formatTokens(modelData.tokens) : ""
+              text: Number(day.modelData.tokens) > 0 ? page.app.formatTokens(day.modelData.tokens) : ""
               color: Ui.Palette.muted
               font.family: Ui.Palette.fontFamily
               font.pixelSize: Style.font.caption
@@ -166,7 +167,7 @@ Ui.SectionBody {
                 var top = page.busiestDay
                 var room = parent.height - label.height - figure.height - Style.space(8)
                 if (top <= 0) return Style.spacing.hairline
-                return Math.max(Style.spacing.hairline, room * Number(modelData.tokens) / top)
+                return Math.max(Style.spacing.hairline, room * Number(day.modelData.tokens) / top)
               }
               radius: Style.space(2)
               color: Ui.Palette.accent
@@ -177,7 +178,7 @@ Ui.SectionBody {
               textFormat: Text.PlainText
               anchors.horizontalCenter: parent.horizontalCenter
               anchors.bottom: parent.bottom
-              text: page.app.formatDate(new Date(modelData.date + "T12:00:00"), "ddd")
+              text: page.app.formatDate(new Date(day.modelData.date + "T12:00:00"), "ddd")
               color: Ui.Palette.muted
               font.family: Ui.Palette.fontFamily
               font.pixelSize: Style.font.caption
@@ -202,9 +203,9 @@ Ui.SectionBody {
       rows: {
         var out = []
         var busiest = 0
-        for (var h = 0; h < page.models.length; h++) busiest = Math.max(busiest, Number(page.models[h].tokens))
-        for (var i = 0; i < page.models.length; i++) {
-          var m = page.models[i]
+        for (let h = 0; h < page.models.length; h++) busiest = Math.max(busiest, Number(page.models[h].tokens))
+        for (let i = 0; i < page.models.length; i++) {
+          let m = page.models[i]
           out.push({ cells: [
             { text: m.model, strong: true },
             { text: page.app.formatTokens(m.tokens), align: "right" },

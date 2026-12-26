@@ -32,7 +32,7 @@ Ui.SectionBody {
   property string openClass: ""
 
   readonly property var openApp: {
-    for (var i = 0; i < items.length; i++)
+    for (let i = 0; i < items.length; i++)
       if (String(items[i].class) === openClass) return items[i]
     return null
   }
@@ -42,7 +42,7 @@ Ui.SectionBody {
   readonly property var openRule: {
     if (openClass === "") return null
     var rules = app.workspaceRules
-    for (var i = 0; i < rules.length; i++)
+    for (let i = 0; i < rules.length; i++)
       if (String(rules[i].class) === openClass) return rules[i]
     return { "class": openClass,
              name: openApp !== null ? openApp.name : openClass,
@@ -85,14 +85,14 @@ Ui.SectionBody {
   // The name comes from the rule when the list has not come back yet — a poll
   // arrives after the page is built, and a header that reads "aether" for a
   // second before becoming "Aether" is the window looking like it is guessing.
-  readonly property string headerTitle: creating === "webapp" ? Ui.Strings.t("apps.newWebApp")
+  headerTitle: creating === "webapp" ? Ui.Strings.t("apps.newWebApp")
     : creating === "tui" ? Ui.Strings.t("apps.newTui")
     : openClass === "" ? ""
     : (openApp !== null ? String(openApp.name)
        : (openRule !== null && String(openRule.name || "") !== "" ? String(openRule.name)
           : openClass))
-  readonly property bool headerBack: openClass !== "" || creating !== ""
-  function headerBackTriggered() { openClass = ""; creating = "" }
+  headerBack: openClass !== "" || creating !== ""
+  onHeaderBackTriggered: { openClass = ""; creating = "" }
 
   // Only on an application, where it says something the list cannot: a count
   // of what is on screen is a count the reader can see.
@@ -137,25 +137,25 @@ Ui.SectionBody {
     creating = kind
   }
 
-  property Component headerControl: Component {
+  headerControl: Component {
     Row {
       spacing: Style.space(8)
 
       Ui.Chip {
         visible: root.openClass === "" && root.creating === ""
         text: Ui.Strings.t("apps.newWebApp")
-        onClicked: startCreating("webapp")
+        onClicked: root.startCreating("webapp")
       }
 
       Ui.Chip {
         visible: root.openClass === "" && root.creating === ""
         text: Ui.Strings.t("apps.newTui")
-        onClicked: startCreating("tui")
+        onClicked: root.startCreating("tui")
       }
     }
   }
 
-  readonly property string headerNote: creating !== "" ? ""
+  headerNote: creating !== "" ? ""
     : openClass !== "" && openApp !== null
     && openApp.running === true ? Ui.Strings.t("apps.runningNow") : ""
 
@@ -320,7 +320,7 @@ Ui.SectionBody {
           onClicked: {
             // Pressing an empty form marks every field, which is what turns a
             // dead button into an answer rather than a wall.
-            if (!enabled) { touchAll(); return }
+            if (!enabled) { root.touchAll(); return }
             if (root.creating === "webapp")
               root.app.run(["apps", "create", "webapp", nameField.text.trim(), urlField.text.trim(),
                        root.newSiteIcon ? "" : iconField.text.trim()])
@@ -436,7 +436,7 @@ Ui.SectionBody {
         : Ui.Strings.t("apps.uninstallNote")
       buttonText: root.openApp !== null && (root.openApp.kind === "web" || root.openApp.kind === "tui")
         ? Ui.Strings.t("apps.deleteEllipsis") : Ui.Strings.t("apps.uninstallEllipsis")
-      onTriggered: askUninstall(root.openApp)
+      onTriggered: root.askUninstall(root.openApp)
     }
   }
 
@@ -474,7 +474,7 @@ Ui.SectionBody {
       ]
       onRowAction: function(index, id) {
         if (index < 0 || index >= root.shown.length) return
-        if (id === "uninstall") { askUninstall(root.shown[index]); return }
+        if (id === "uninstall") { root.askUninstall(root.shown[index]); return }
         root.selectedApp = index
         root.openClass = String(root.shown[index].class)
       }
@@ -482,8 +482,8 @@ Ui.SectionBody {
       emptyNote: Ui.Strings.t("apps.lookingForApplications")
       rows: {
         var out = []
-        for (var i = 0; i < root.shown.length; i++) {
-          var a = root.shown[i]
+        for (let i = 0; i < root.shown.length; i++) {
+          let a = root.shown[i]
           out.push({ cells: [
             // The dot rides with the name: most of what can be set for an
             // application shows in no column here — a floating size, a pin, no

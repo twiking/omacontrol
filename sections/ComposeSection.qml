@@ -59,7 +59,7 @@ Ui.SectionBody {
       delegate: Item {
         id: composeEntry
         required property var modelData
-        width: parent.width
+        width: parent ? parent.width : 0
         implicitHeight: Style.spacing.controlHeight
 
         Text {

@@ -18,7 +18,7 @@ Ui.SectionBody {
   // a sort order you have to infer.
   function devicesWhere(test) {
     var out = []
-    for (var i = 0; i < devices.length; i++)
+    for (let i = 0; i < devices.length; i++)
       if (test(devices[i])) out.push(devices[i])
     return out
   }
@@ -29,7 +29,7 @@ Ui.SectionBody {
 
   // The adapter governs the whole page, so its switch sits beside the page
   // name and the summary replaces the file path under it.
-  property Component headerControl: Component {
+  headerControl: Component {
     ToggleSwitch {
       checked: page.bluetooth.powered === true
       foreground: Ui.Palette.foreground
@@ -40,7 +40,7 @@ Ui.SectionBody {
 
   // The lists below say what is connected; the header only says whether the
   // adapter is on at all.
-  readonly property string headerNote: {
+  headerNote: {
     if (bluetooth.available === false) return Ui.Strings.t("bluetooth.noAdapter")
     return bluetooth.powered === true ? "" : Ui.Strings.t("common.off")
   }

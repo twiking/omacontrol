@@ -1,7 +1,7 @@
 import QtQuick
 import qs.Commons
-import qs.Ui
 import "." as Local
+import "walk.js" as Walk
 
 // The keyboard cursor for a row that is not a SettingRow.
 //
@@ -51,19 +51,8 @@ Item {
     && nav.navController.setNavBlocked !== undefined)
       nav.navController.setNavBlocked(nav, nav.navBlocking)
 
-  function findController() {
-    var node = nav.parent
-    while (node) {
-      if (node.registerNavRow !== undefined) return node
-      if (node.app !== undefined && node.app !== null
-          && node.app.registerNavRow !== undefined) return node.app
-      node = node.parent
-    }
-    return null
-  }
-
   Component.onCompleted: {
-    nav.navController = findController()
+    nav.navController = Walk.controller(nav)
     if (nav.navController) {
       nav.navController.registerNavRow(nav)
       // A row rebuilt mid-edit is already blocking by the time it is up, so

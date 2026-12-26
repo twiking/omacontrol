@@ -1,6 +1,5 @@
 pragma ComponentBehavior: Bound
 import QtQuick
-import Quickshell.Io
 import qs.Commons
 import qs.Ui
 import "../ui" as Ui
@@ -23,7 +22,7 @@ Ui.SectionBody {
     var wanted = canonicalKeys(text)
     if (wanted === "") return null
     var items = app.bindings.items !== undefined ? app.bindings.items : []
-    for (var i = 0; i < items.length; i++)
+    for (let i = 0; i < items.length; i++)
       if (String(items[i].canonical) === wanted) return items[i]
     return null
   }
@@ -131,7 +130,6 @@ Ui.SectionBody {
       model: page.app.visibleBindings
       delegate: Ui.BindingRow {
         required property var modelData
-        width: parent.width
         keys: modelData.keys
         description: modelData.description
         command: modelData.command
