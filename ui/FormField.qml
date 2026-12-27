@@ -18,6 +18,9 @@ Column {
   property string label: ""
   property string placeholder: ""
   property alias text: input.text
+  property alias password: input.password
+  property alias maximumLength: input.maximumLength
+  readonly property alias inputFocused: input.activeFocus
   // Empty means the value is good.
   property string error: ""
   property bool touched: false
@@ -27,6 +30,7 @@ Column {
 
   // The box, not the column: focus given to the column lands nowhere.
   function focusInput() { input.forceActiveFocus() }
+  function clearInput() { input.clear() }
 
   width: parent ? parent.width : 0
   spacing: Style.space(6)
@@ -47,6 +51,10 @@ Column {
       id: input
       anchors.fill: parent
       placeholderText: field.placeholder
+      passwordMaskDelay: 0
+      inputMethodHints: field.password
+        ? Qt.ImhHiddenText | Qt.ImhSensitiveData | Qt.ImhNoPredictiveText | Qt.ImhNoAutoUppercase
+        : Qt.ImhNone
       foreground: Local.Palette.foreground
       accent: Local.Palette.accent
       onAccepted: field.accepted()

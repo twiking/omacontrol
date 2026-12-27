@@ -21,7 +21,7 @@ Item {
   id: root
 
   // ---------------- window lifecycle ---------------------------------------
-  readonly property bool shown: window.visible
+  property bool shown: false
 
   // While the search box is being typed into it owns the keyboard, the same
   // way an open dropdown or a field being edited does.
@@ -44,11 +44,14 @@ Item {
 
   function show() {
     openedOn = focusedScreen()
-    window.visible = true
+    shown = true
     refresh()
     if (!selfCheckProcess.running) selfCheckProcess.running = true
   }
-  function hide() { window.visible = false }
+  function hide() {
+    if (pageId === "keyring" && askDialog.opened) askDialog.canceled()
+    shown = false
+  }
   function close() { hide() }
 
   // ---------------- palette ------------------------------------------------
@@ -372,6 +375,13 @@ Item {
   readonly property var security: securityLive !== null ? securityLive : ({})
   function pollSecurity() { pollInto(securityPoll, ["security", "poll"]) }
   Poller { id: securityPoll; onParsed: function(value) { root.securityLive = value } }
+
+  readonly property KeyringClient keyring: keyringClient
+  KeyringClient {
+    id: keyringClient
+    helperPath: root.helperPath
+    active: root.shown && root.pageId === "keyring"
+  }
 
   // Read when the Network page opens and when the window comes back to it:
   // the file is only ever changed in an editor this window hands off to, and
@@ -1600,6 +1610,7 @@ Item {
   // A new page brings new rows, so the cursor starts at its top rather than
   // wherever it happened to be on the page before.
   onPageIdChanged: {
+    if (askDialog && askDialog.opened) askDialog.canceled()
     navIndex = -1
     navRows = []
     bodyLoader.setSource(sectionSource(pageId), { app: root })
@@ -1668,7 +1679,7 @@ Item {
       // down, and a battery promised a page a desktop does not get.
       { id: "pwr", label: Ui.Strings.t("window.power"), icon: "\uf0e7", pages: ["power"] },
       { id: "idle", label: Ui.Strings.t("window.idleLock"), icon: "\uf023", pages: ["idle"] },
-      { id: "security", label: Ui.Strings.t("window.security"), icon: "\uf132", pages: ["security"] },
+      { id: "security", label: Ui.Strings.t("window.security"), icon: "\uf132", pages: ["security", "keyring"] },
       { id: "disk", label: Ui.Strings.t("window.storage"), icon: "\uf0a0", pages: ["disk"] },
       { id: "proc", label: Ui.Strings.t("window.processes"), icon: "\uf080", pages: ["processes"] },
       { id: "time", label: Ui.Strings.t("window.dateTime"), icon: "\uf017", pages: ["datetime"] },
@@ -1739,6 +1750,7 @@ Item {
     "power": Ui.Strings.t("page.power"),
     "idle": Ui.Strings.t("page.idle"),
     "security": Ui.Strings.t("page.security"),
+    "keyring": Ui.Strings.t("page.keyring"),
     "disk": Ui.Strings.t("page.disk"),
     "processes": Ui.Strings.t("page.processes"),
     "datetime": Ui.Strings.t("page.datetime"),
@@ -1836,6 +1848,7 @@ Item {
     case "disk": return "sections/DiskSection.qml"
     case "processes": return "sections/ProcessesSection.qml"
     case "security": return "sections/SecuritySection.qml"
+    case "keyring": return "sections/KeyringSection.qml"
     case "bar": return "sections/BarSection.qml"
     case "workspaces": return "sections/WorkspacesSection.qml"
     case "windows": return "sections/WindowsSection.qml"
@@ -1875,7 +1888,9 @@ Item {
   // menu and the bar panels do it.
   PanelWindow {
     id: window
-    visible: false
+    // Native keyring prompts need the display and the keyboard; the page
+    // remains active so the same window can come back when the prompt closes.
+    visible: root.shown && !keyringClient.prompting
     // A layer surface goes to whichever screen it is given, and given none it
     // goes to the first one — so on two monitors the settings could open on
     // the one you are not looking at. Chosen when it opens rather than bound:
@@ -1959,11 +1974,16 @@ Item {
       fontFamily: root.fontFamily
       onConfirmed: {
         opened = false
+        message = ""
         var action = root.pendingConfirm
         root.pendingConfirm = null
         if (action) action()
       }
-      onCanceled: { opened = false; root.pendingConfirm = null }
+      onCanceled: {
+        opened = false
+        message = ""
+        root.pendingConfirm = null
+      }
     }
 
     FocusScope {

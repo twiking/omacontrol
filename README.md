@@ -301,6 +301,24 @@ $P/bin/omacontrol-migrate --apply    # carries it out
 Click the gear in the bar to open the window, or find it in the launcher as
 OmaControl.
 
+### Desktop keyring
+
+Open **System → Security → Keyring** to choose a keyring, filter its entries
+by name, and add, rename, replace or delete a password. Locking and unlocking
+use the desktop's Secret Service. If it needs your keyring password, the
+desktop opens its own prompt.
+
+The page uses the system Python, PyGObject and libsecret, included on a
+standard Omarchy install. It reads entry names and status when opened, on
+refresh, and after a change. Password fields are masked and cleared when
+submitted or closed. The helper sends new values to Secret Service over a
+local session and returns only metadata and status. The existing password is
+kept when you rename an entry. Application lookup attributes are preserved.
+
+Deleting or replacing a password takes effect immediately in the desktop
+keyring and may require signing in again in the app that uses it. Keyring
+changes are outside OmaControl's **Undo all** history.
+
 ### The badge on the gear
 
 By default the gear shows a badge for three things:
