@@ -40,7 +40,10 @@ Ui.SectionBody {
 
   // The bar's sections in the order Omarchy draws them (4.5+). centerBegin and
   // centerEnd hang off either edge of the centred group; tray lives inside the
-  // tray widget's drawer.
+  // tray widget's drawer. An older bar has three and draws nothing in the
+  // others, so one of those is listed only to get a widget out of it.
+  readonly property bool split: app.barState.split !== false
+  function drawn(key) { return split || ["left", "center", "right"].indexOf(key) !== -1 }
   readonly property var sections: [
     { key: "left", title: Ui.Strings.t("bar.left") },
     { key: "centerBegin", title: Ui.Strings.t("bar.centerBegin") },
@@ -48,7 +51,8 @@ Ui.SectionBody {
     { key: "centerEnd", title: Ui.Strings.t("bar.centerEnd") },
     { key: "right", title: Ui.Strings.t("bar.right") },
     { key: "tray", title: Ui.Strings.t("bar.tray") }
-  ]
+  ].filter(function(s) { return page.drawn(s.key) || page.widgets(s.key).length > 0 })
+  readonly property var places: sections.filter(function(s) { return page.drawn(s.key) })
   readonly property var sectionKeys: sections.map(function(s) { return s.key })
   function sectionTitle(key) {
     for (let i = 0; i < sections.length; i++)
@@ -157,7 +161,7 @@ Ui.SectionBody {
         { value: "opaque", label: Ui.Strings.t("bar.opaque") },
         { value: "glassy", label: Ui.Strings.t("bar.glassy") },
         { value: "none", label: Ui.Strings.t("bar.clear") }
-      ]
+      ].filter(function(one) { return page.split || one.value !== "glassy" })
       onPicked: function(next) { page.app.set("bar-background", next) }
       changed: page.app.isChanged("bar-background")
       onResetRequested: page.app.resetSetting("bar-background")
@@ -166,7 +170,7 @@ Ui.SectionBody {
 
   // Every bar widget appears once on this page: under the section it sits in,
   // or — if it is disabled — in the group at the foot. A list of switches
-  // beside the three section lists would have named each widget twice and left
+  // beside the section lists would have named each widget twice and left
   // the reader to work out which of the two lists to believe.
   readonly property var barWidgets: {
     var all = app.plugins !== undefined ? app.plugins : []
@@ -223,6 +227,9 @@ Ui.SectionBody {
           required property int index
           readonly property string section: sectionGroup.sectionKey
           readonly property int total: page.widgets(section).length
+          // An entry with no id is one the bar skips. It keeps its place in the
+          // list, since every edit here is by place.
+          visible: !searchHidden && String(modelData) !== ""
 
           readonly property bool isSpacer: String(modelData) === page.spacerId
           readonly property var about: page.plugin(modelData)
@@ -265,7 +272,7 @@ Ui.SectionBody {
           property bool choosing: false
           readonly property var elsewhere: page.sectionKeys.filter(function(s) {
             // The tray's drawer is inside the tray, so it cannot hold it.
-            return s !== widgetRow.section
+            return s !== widgetRow.section && page.drawn(s)
               && !(s === "tray" && widgetRow.about !== null && widgetRow.about.tray === true)
           })
 
@@ -461,7 +468,7 @@ Ui.SectionBody {
       label: Ui.Strings.t("bar.addSpacer")
       description: Ui.Strings.t("bar.addSpacerDescription")
       buttonText: Ui.Strings.t("common.add")
-      places: page.sections
+      places: page.places
       // The same column as the rows above, so this name lines up with theirs.
       leadingWidth: page.controlsWidth
       onPicked: function(place) { page.app.run(["bar", "spacer", "add", place]) }
@@ -478,7 +485,7 @@ Ui.SectionBody {
         required property var modelData
         label: Ui.Strings.t("bar.addAnother").arg(String(modelData.name))
         buttonText: Ui.Strings.t("common.add")
-        places: page.sections
+        places: page.places
         leadingWidth: page.controlsWidth
         onPicked: function(place) { page.app.run(["bar", "add", place, String(anotherRow.modelData.id)]) }
       }

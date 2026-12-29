@@ -514,7 +514,12 @@ rename_in_shell_json() {
   # sections, and a check that only looks inside one section leaves both: the
   # shell moves the first id it finds, and the other gear stays where it is.
   jq --arg old "$OLD_ID" --arg new "$NEW_ID" \
-    '([.. | objects | select(.id == $old)] | length > 0) as $have_old
+    '# A bare id is as good an entry as an object to the bar.
+     (if (.bar.layout? | type) == "object" then
+        .bar.layout |= map_values(if type == "array"
+          then map(if . == $old or . == $new then { id: . } else . end) else . end)
+      else . end)
+     | ([.. | objects | select(.id == $old)] | length > 0) as $have_old
      | if $have_old then
          walk(if type == "array"
               then map(select(type != "object" or .id != $new))

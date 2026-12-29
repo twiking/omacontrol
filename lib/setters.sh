@@ -33,17 +33,15 @@ setting_current() {
     workspace-layout) omarchy_keeps_layouts && omarchy-hyprland-workspace-layout-default 2>/dev/null | head -n1 ;;
     nightlight) nightlight_enabled ;;
     bar-position) jq -r '.bar.position // "top"' <<<"$(read_shell_json)" ;;
-    # Read as the bar reads it (see BAR_STATE_JQ), or a reset puts back an
-    # opaque bar that was clear before.
-    bar-background) jq -r '.bar.background // (if .bar.transparent == false then "opaque" else "none" end)' <<<"$(read_shell_json)" ;;
+    bar-background) bar_background ;;
     bar-visible) bar_visible ;;
     bar-id) bar_active ;;
     bar-active-switch-count|bar-network-warning|bar-battery-warnings)
       jq -r --arg field "$(gear_field "$1")" '[ (.bar.layout // {})[][]?
         | select(.id == "io.github.twiking.omacontrol") | .[$field] ] | first | . != false' \
         <<<"$(read_shell_json)" ;;
-    idle-screensaver) jq -r '.idle.screensaver // empty' <<<"$(read_shell_json)" ;;
-    idle-lock) jq -r '.idle.lock // empty' <<<"$(read_shell_json)" ;;
+    idle-screensaver) jq -r '.idle.screensaver // 150' <<<"$(read_shell_json)" ;;
+    idle-lock) jq -r '.idle.lock // 300' <<<"$(read_shell_json)" ;;
     *) return 1 ;;
   esac
 }
@@ -212,7 +210,7 @@ set_key_apply() {
       fi ;;
     bar-position)
       case $value in
-        top|bottom|left|right) omarchy bar position "$value" ;;
+        top|bottom|left|right) shell_json_check; omarchy bar position "$value" ;;
         *) die "bad bar position '$value'" ;;
       esac ;;
     # Omarchy's toggle is named for the bar being hidden, so on hides it.
@@ -222,10 +220,10 @@ set_key_apply() {
         false) omarchy-toggle-bar on >/dev/null 2>&1 ;;
         *) die "'$value' is not true or false" ;;
       esac ;;
-    bar-id) [[ -n $value ]] || die "no bar given"; omarchy bar use "$value" >/dev/null ;;
+    bar-id) [[ -n $value ]] || die "no bar given"; shell_json_check; omarchy bar use "$value" >/dev/null ;;
     bar-background)
       case $value in
-        opaque|glassy|none) omarchy bar background "$value" ;;
+        opaque|glassy|none) shell_json_check; bar_background_set "$value" ;;
         *) die "bad bar background '$value'" ;;
       esac ;;
     bar-active-switch-count|bar-network-warning|bar-battery-warnings)
@@ -275,8 +273,8 @@ plugin_cmd() {
   [[ $action == add-clear ]] && { plugin_add_clear; return; }
   [[ -n $id ]] || die "no plugin id given"
   case $action in
-    enable) omarchy plugin enable "$id" ;;
-    disable) omarchy plugin disable "$id" ;;
+    enable) shell_json_check; omarchy plugin enable "$id" ;;
+    disable) shell_json_check; omarchy plugin disable "$id" ;;
     # Removal asks for confirmation and prints what it deleted, so it belongs
     # in a terminal of its own — and one that outlives this window.
     remove)
@@ -323,17 +321,21 @@ setting_reset() {
   # per-device overrides go through the same door as the rest rather than
   # being cleared behind their backs.
   if [[ $key == --all ]]; then
-    local k
+    local k failed=false said
+    said=$(mktemp) || die "could not make a scratch file"
+    # Each on its own, so that one which cannot go back does not keep the rest
+    # from it. A file for what they say and not $(…), which would wait for any
+    # daemon a setting starts.
     while read -r k; do
       [[ -n $k ]] || continue
-      setting_reset "$k"
-    done < <(jq -r '(.written // {}) | keys[]' <<<"$(read_store)")
-    while read -r k; do
-      [[ -n $k ]] || continue
-      setting_reset "$k"
-    done < <(devices_changed | jq -r '.[]')
-    hypr_reset --all
-    return
+      ( setting_reset "$k" ) </dev/null 2>>"$said" || failed=true
+    done < <(jq -r '(.written // {}) | keys[]' <<<"$(read_store)"; devices_changed | jq -r '.[]')
+    ( hypr_reset --all ) 2>>"$said" || failed=true
+    # Several settings in one broken file have one thing to say between them.
+    awk '!seen[$0]++' "$said" >&2
+    rm -f "$said"
+    [[ $failed == false ]] || exit 1
+    return 0
   fi
 
   # A per-device setting is an override like a Hyprland key: clearing it hands
@@ -352,6 +354,11 @@ setting_reset() {
   if setting_tracked "$key"; then
     local original
     original=$(jq -r --arg k "$key" '(.written // {}) | if has($k) then .[$k] else empty end' <<<"$(read_store)")
+    # Up to 1.2.0 an idle time that was not in the file was recorded as nothing.
+    case $key:$original in
+      idle-screensaver:) original=150 ;;
+      idle-lock:) original=300 ;;
+    esac
     [[ -n $original ]] || return 0
     setting_write "$key" "$original"
     note_store 'if .written then .written |= del(.[$k]) else . end' --arg k "$key"

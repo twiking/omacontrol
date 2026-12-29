@@ -53,10 +53,9 @@ BAR_STATE_JQ='{
   # Which bar is drawn, when a plugin offers another. Unset is Omarchy own.
   id: (($cfg.bar.id // "") | if . == "" then "omarchy.bar" else tostring end),
   position: (($cfg.bar.position // "top") | tostring),
-  # Omarchy 4.5 replaced the transparent flag with a three-way look. The bar
-  # reads only an explicit transparent: false as opaque, so a config with
-  # neither key draws clear, and saying opaque here would show the wrong one.
-  background: (($cfg.bar.background // (if $cfg.bar.transparent == false then "opaque" else "none" end)) | tostring),
+  background: $background,
+  # Whether this Omarchy has the sections and the glassy look 4.5 brought.
+  split: $split,
   # The gear absent from the bar has no entry, and reads as every default.
   gear: ([ ($cfg.bar.layout // {})[][]? | select(.id == "io.github.twiking.omacontrol") ]
     | (first // {}) | {
@@ -68,7 +67,7 @@ BAR_STATE_JQ='{
   # list for names. Settings needed by this page are read separately;
   # the rest stay in shell.json for the widget to read.
   layout: ([ "left", "centerBegin", "center", "centerEnd", "right", "tray" ]
-    | map({ key: ., value: [($cfg.bar.layout[.] // [])[] | .id] }) | from_entries),
+    | map({ key: ., value: [($cfg.bar.layout[.] // [])[] | .id // ""] }) | from_entries),
   # A spacer is nothing but its width, so a row cannot describe itself
   # without it. Null for every other widget, and in step with the ids
   # above, since a spacer is named by its place rather than by an id.
@@ -87,7 +86,8 @@ BAR_STATE_JQ='{
 
 bar_state() {
   jq -cn --argjson cfg "$(read_shell_json)" --argjson hidden "$(bar_hidden)" \
-    --argjson visible "$(bar_visible)" "$BAR_STATE_JQ"
+    --argjson visible "$(bar_visible)" --arg background "$(bar_background)" \
+    --argjson split "$(bar_is_split && echo true || echo false)" "$BAR_STATE_JQ"
 }
 
 # A scoped read. The window answers a click with one of these: a bar edit

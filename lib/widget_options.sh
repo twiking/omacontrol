@@ -128,6 +128,9 @@ bar_option_now() {
 bar_option_put() {
   local id=${1%%:*} key=${1#*:} option=$2
   jq -e 'type == "object" and has("set")' <<<"$option" >/dev/null 2>&1 || die "that is not an option's value"
+  # Before the count: of a file with a mistake in it that is the default bar's
+  # answer, none, and the record of what to put back would be dropped as done.
+  shell_json_check
   (( $(bar_copies "$id") == 1 )) || return 0
   if (( $(bar_shown "$id") == 1 )); then
     edit_shell_json --arg id "$id" --arg k "$key" --argjson o "$option" \

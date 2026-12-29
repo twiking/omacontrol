@@ -17,9 +17,8 @@ Ui.SectionBody {
   // the bar there is nowhere for them to go.
   readonly property bool inBar: {
     var layout = app.barState.layout !== undefined ? app.barState.layout : ({})
-    var sections = ["left", "center", "right"]
-    for (let s = 0; s < sections.length; s++) {
-      let list = layout[sections[s]] || []
+    for (let section in layout) {
+      let list = layout[section] || []
       for (let i = 0; i < list.length; i++)
         if (String(list[i]) === widgetId) return true
     }

@@ -2,15 +2,45 @@
 
 # ------------------------------------------------------------- shell.json
 
+# Read the way the shell reads it: a file that parses and says version 1 is the
+# whole answer, and otherwise the bar on screen is Omarchy's default one. An
+# entry can be a bare id as well as an object, and is an object from here on.
+# Anything else is one the bar skips: null here, so it still holds its place.
+# jq reads NaN and Infinity, which the shell's own parser refuses.
+SHELL_DEFAULTS="${OMARCHY_PATH:-/usr/share/omarchy}/config/omarchy/shell.json"
+SHELL_JSON_JQ='select(length == 1) | .[0] | select(type == "object" and .version == 1)
+  | select(any(.. | numbers; isnan or isinfinite) | not)
+  | if (.bar | type) == "object" and (.bar.layout | type) == "object" then
+      .bar.layout |= map_values(if type == "array"
+        then map(if type == "string" then { id: . } elif type == "object" then . else null end) else . end)
+    else . end'
+
+shell_json_from() {
+  [[ -f $1 ]] && read_file "$1" | jq -cs "$SHELL_JSON_JQ" 2>/dev/null
+}
+
 read_shell_json() {
-  [[ -f $SHELL_JSON ]] && read_file "$SHELL_JSON" | jq -c . 2>/dev/null && return
-  echo '{}'
+  local doc
+  doc=$(shell_json_from "$SHELL_JSON")
+  [[ -n $doc ]] || doc=$(shell_json_from "$SHELL_DEFAULTS")
+  [[ -n $doc ]] || doc='{"version":1}'
+  printf '%s\n' "$doc"
+}
+
+# Something is written there that the shell cannot use: a stray comma, most
+# often. Omarchy will not write over that and nor may we, or one click trades
+# the reader's whole bar for whatever that click was about.
+shell_json_check() {
+  [[ -f $SHELL_JSON ]] && grep -q '[^[:space:]]' -- "$SHELL_JSON" || return 0
+  [[ -n $(shell_json_from "$SHELL_JSON") ]] ||
+    die "$SHELL_JSON has a mistake in it, so Omarchy is showing its default bar and the file was left as it is. Fix it and try again."
 }
 
 edit_shell_json() {
   local filter=$1
   shift
   local next
+  shell_json_check
   next=$(jq "$filter" "$@" <<<"$(read_shell_json)") || die "failed to update $SHELL_JSON"
   write_file "$SHELL_JSON" <<<"$next" || die "failed to write $SHELL_JSON"
 }
@@ -24,6 +54,35 @@ edit_shell_json() {
 # The order the bar draws them in (Omarchy 4.5). centerBegin and centerEnd hang
 # off either edge of center; tray is drawn inside the tray's drawer.
 BAR_SECTIONS='["left","centerBegin","center","centerEnd","right","tray"]'
+
+# Before 4.5 the bar had left, center and right, and an on/off transparent flag
+# for a background. It draws nothing it finds anywhere else, so a widget moved
+# to a newer section would vanish.
+bar_is_split() {
+  [[ ! -f $SHELL_DEFAULTS ]] || grep -q '"centerBegin"' -- "$SHELL_DEFAULTS"
+}
+
+# Unset is clear since 4.5 and opaque before it. Saying the wrong one would show
+# it on the page, and a reset would put back a look the bar never had.
+bar_background() {
+  if bar_is_split; then
+    jq -r '.bar | (.background | strings) // (if .transparent == false then "opaque" else "none" end)'
+  else
+    jq -r 'if .bar.transparent == true then "none" else "opaque" end'
+  fi <<<"$(read_shell_json)"
+}
+
+bar_background_set() {
+  if bar_is_split; then
+    omarchy bar background "$1"
+    return
+  fi
+  case $1 in
+    opaque) omarchy bar transparent false ;;
+    none) omarchy bar transparent true ;;
+    *) die "this version of Omarchy has no $1 bar" ;;
+  esac
+}
 
 bar_widget_section() {
   local id=$1
@@ -45,9 +104,11 @@ bar_widget_section() {
 # moment ago cannot resize the widget that has since moved into that slot.
 bar_check_section() {
   case $1 in
-    left | centerBegin | center | centerEnd | right | tray) ;;
-    *) die "expected left, centerBegin, center, centerEnd, right or tray" ;;
+    left | center | right) return 0 ;;
+    centerBegin | centerEnd | tray) bar_is_split && return 0 ;;
   esac
+  if bar_is_split; then die "expected left, centerBegin, center, centerEnd, right or tray"; fi
+  die "expected left, center or right"
 }
 
 bar_entry_id_at() {
@@ -60,7 +121,9 @@ bar_entry_id_at() {
 # not there or no longer holds what the caller thought it did.
 bar_check_at() {
   local section=$1 index=$2 want=${3:-} found
-  bar_check_section "$section"
+  # Any section there is, drawn by this version or not: a widget left in one
+  # from a newer Omarchy has to be able to come out of it.
+  jq -e --arg s "$section" 'index($s)' <<<"$BAR_SECTIONS" >/dev/null || die "the bar has no section '$section'"
   [[ $index =~ ^[0-9]+$ ]] || die "'$index' is not a place in the bar"
   found=$(bar_entry_id_at "$section" "$index")
   [[ -n $found ]] || die "there is no widget $index places into $section"
@@ -389,7 +452,7 @@ bar_defaults() {
   edit_shell_json --argjson plan "$plan" '.bar = $plan.bar'
   # The blur behind a glassy bar is a Hyprland rule Omarchy keeps in step with
   # this setting, and only its own command does.
-  omarchy bar background "$(setting_current bar-background)" >/dev/null 2>&1
+  bar_background_set "$(setting_current bar-background)" >/dev/null 2>&1
 
   track_write bar-position "$(setting_current bar-position)" "$position"
   track_write bar-background "$(setting_current bar-background)" "$background"
@@ -405,6 +468,11 @@ bar_defaults() {
 bar_cmd() {
   local action=${1:-}
   shift || true
+  # Asked before anything is noted in the store, not only at the write.
+  case $action in
+    widget | hidden) ;;
+    *) shell_json_check ;;
+  esac
   case $action in
     move) bar_move "${1:-}" "${2:-}" ;;
     shift) bar_shift "${1:-}" "${2:-}" ;;

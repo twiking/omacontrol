@@ -127,6 +127,19 @@ check it is back, and `desktop-file-validate` what it wrote.
 
 ## The bar layout
 
+**`shell.json` is read the way the shell reads it.** `applyShellConfig` in
+Omarchy's `shell.qml` takes a file that parses and says `"version": 1`, and
+draws its default bar for anything else. `read_shell_json` answers the same,
+and `shell_json_check` refuses every write to a file with a mistake in it: read
+as `{}`, one stray comma let a click replace the reader's whole bar. An entry
+may be a bare id (`"omarchy.clock"`), which is made an object on the way in.
+
+**There are six sections, and three before 4.5.** `BAR_SECTIONS` lists them;
+code asking whether a widget is in the bar walks what the layout holds, never a
+list of its own. The Settings page kept a list of three, and told anyone with
+the gear in `centerEnd` that it was not in the bar (#38). `bar_is_split` says
+which kind of bar this is.
+
 `bar move` and `bar shift` edit `.bar.layout` in `shell.json`. Both move the
 widget's **whole object**, never rebuild it from its id: a widget keeps its own
 settings in that same object, and half the bar would lose its configuration the
@@ -202,7 +215,7 @@ no list of them here. The weather widget declares none either and the menu sets
 nothing on it, so it has no options. The gear's own are on the Settings page.
 
 Each widget appears once on the page: under the section it sits in, or in
-**Disabled** at the foot. A list of switches beside the three section lists
+**Disabled** at the foot. A list of switches beside the section lists
 would have named every widget twice and left the reader deciding which list to
 believe.
 
