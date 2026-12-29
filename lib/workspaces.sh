@@ -510,7 +510,7 @@ workspace_setup_remove() {
     [[ -f $file ]] || continue
     [[ $file == "$MANAGED_LUA" ]] && continue
     read_file "$file" | grep -qE "^[[:space:]]*hl\.workspace_rule\([[:space:]]*\{[[:space:]]*workspace *= *\"$id\"" || continue
-    previous=$(read_file "$file")
+    hold_file previous "$file"
     backup_once "$file"
     awk -v id="$id" '
       $0 ~ /^[ \t]*hl\.workspace_rule\(/ && $0 ~ ("workspace *= *\"" id "\"") {
@@ -519,7 +519,7 @@ workspace_setup_remove() {
         next
       }
       { print }
-    ' <(read_file "$file") | write_file "$file" managed
+    ' <(printf '%s' "$previous") | write_file "$file" managed
     if ! capture luac -p "$file" >/dev/null; then
       printf '%s' "$previous" | write_file "$file" managed
       die "removing that rule would have broken $(basename "$file"), so nothing changed"
@@ -692,7 +692,7 @@ workspace_remove() {
     [[ $file == "$MANAGED_LUA" ]] && continue
     read_file "$file" | grep -qE "^[[:space:]]*o\.window\(\"$(sed 's/[][\\.*^$|?+(){}]/\\&/g' <<<"$class")\",|^[[:space:]]*o\.launch_on_start\(\"$(sed 's/[][\\.*^$|?+(){}]/\\&/g' <<<"$desktop")\"\)" || continue
 
-    previous=$(read_file "$file")
+    hold_file previous "$file"
     backup_once "$file"
 
     # Both arrive through the environment, so awk looks for the same text grep
@@ -707,7 +707,7 @@ workspace_remove() {
         next
       }
       { print }
-    ' <(read_file "$file") | write_file "$file" managed
+    ' <(printf '%s' "$previous") | write_file "$file" managed
 
     if ! capture luac -p "$file" >/dev/null; then
       printf '%s' "$previous" | write_file "$file" managed

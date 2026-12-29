@@ -628,7 +628,7 @@ monitor_lua_scale() {
   [[ $output =~ $MONITOR_NAME_RE ]] || return 0
   name=$output
 
-  previous=$(read_file "$file")
+  previous=$(read_file "$file") || die "could not read $file, so it was left as it was"
   # The pattern is built here rather than inside awk: a quoted output name in
   # an awk string literal inside a shell single-quoted program is three levels
   # of quoting, and it collapsed silently — every rule read as no rule.

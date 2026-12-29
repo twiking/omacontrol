@@ -229,6 +229,18 @@ read_file() {
   ' sh "$1" "$OMACONTROL_READ_MAX" 2>/dev/null
 }
 
+# The whole of a file that is about to be written back, into the variable named
+# first: every byte, the newlines at the end included. A file that did not
+# answer, or is longer than a read goes, is left alone. Taken for what came
+# back, it would be put back as one line, or cut off.
+hold_file() {
+  local held
+  held=$(read_file "$2" && printf x) \
+    && [[ $(stat -Lc %s -- "$2" 2>/dev/null) -le $OMACONTROL_READ_MAX ]] \
+    || die "could not read $2, so it was left as it was"
+  printf -v "$1" '%s' "${held%x}"
+}
+
 # The first time OmaControl writes to a file the user could have edited by
 # hand, keep a copy of what was there. Only the first time: later writes must
 # not overwrite the pristine backup with our own output.

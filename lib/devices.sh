@@ -208,7 +208,7 @@ device_remove() {
     read_file "$file" | grep -q "hl\.device" || continue
     read_file "$file" | grep -qF "\"$name\"" || continue
 
-    previous=$(read_file "$file")
+    hold_file previous "$file"
     backup_once "$file"
 
     # The name arrives through the environment, so awk looks for the same text
@@ -231,7 +231,7 @@ device_remove() {
       }
       { print }
       END { if (count) flush(0) }
-    ' <(read_file "$file") | write_file "$file" managed
+    ' <(printf '%s' "$previous") | write_file "$file" managed
 
     if ! capture luac -p "$file" >/dev/null; then
       printf '%s' "$previous" | write_file "$file" managed

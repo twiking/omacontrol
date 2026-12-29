@@ -88,7 +88,7 @@ nvim_write() {
   backup_once "$NVIM_OPTIONS"
 
   local previous
-  previous=$(read_file "$NVIM_OPTIONS")
+  hold_file previous "$NVIM_OPTIONS"
 
   # The line arrives through the environment: `awk -v` runs escape sequences,
   # so the \" jq just wrote came back out as a bare quote and broke the Lua.
@@ -106,7 +106,7 @@ nvim_write() {
         print line
       }
     }
-  ' <(read_file "$NVIM_OPTIONS") | write_file "$NVIM_OPTIONS" managed
+  ' <(printf '%s' "$previous") | write_file "$NVIM_OPTIONS" managed
 
   # Lua that does not parse would break every future nvim start, so the file
   # is compiled before it is left in place.

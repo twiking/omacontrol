@@ -45,4 +45,7 @@ Two invariants on top:
   Herdr with `herdr config check`, Neovim by compiling the Lua, tmux by applying
   the option to the running server. On failure, restore the previous content and
   `die` with the tool's own message.
-
+- **Read whole, or not written.** An edit that puts a file back reads it with
+  `hold_file`, which stops the change when the file did not answer or is longer
+  than a read goes. `<(read_file "$f") | write_file "$f"` turns a read that
+  timed out into an empty file with one setting in it.

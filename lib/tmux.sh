@@ -130,6 +130,8 @@ tmux_write() {
   esac
 
   ensure_regular_file "$TMUX_CONFIG" || die "$TMUX_CONFIG is not a file this can write"
+  local previous
+  hold_file previous "$TMUX_CONFIG"
   backup_once "$TMUX_CONFIG"
 
   local setter="set -g"
@@ -157,7 +159,7 @@ tmux_write() {
         print line
       }
     }
-  ' <(read_file "$TMUX_CONFIG") | write_file "$TMUX_CONFIG" managed
+  ' <(printf '%s' "$previous") | write_file "$TMUX_CONFIG" managed
 
   # A running server takes the change immediately; without one the file is
   # enough, since tmux reads it at start.

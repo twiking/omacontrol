@@ -118,7 +118,7 @@ herdr_write() {
   backup_once "$HERDR_CONFIG"
 
   local previous
-  previous=$(read_file "$HERDR_CONFIG")
+  hold_file previous "$HERDR_CONFIG"
 
   # The line arrives through the environment: `awk -v` runs escape sequences,
   # so the \" jq just wrote came back out as a bare quote and broke the TOML.
@@ -161,7 +161,7 @@ herdr_write() {
         if (i == anchor) print line
       }
     }
-  ' <(read_file "$HERDR_CONFIG") | write_file "$HERDR_CONFIG" managed
+  ' <(printf '%s' "$previous") | write_file "$HERDR_CONFIG" managed
 
   # herdr validates its own config; a rejected write is rolled back rather
   # than left for the next herdr start to trip over.
