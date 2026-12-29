@@ -731,7 +731,8 @@ workspace_add() {
 # hand-written ones take so the two read alike side by side.
 render_window_rules_lua() {
   local rules
-  rules=$(workspace_rules_ours)
+  # One with nothing set yet has a place on the page and nothing to say here.
+  rules=$(workspace_rules_ours | jq -c 'with_entries(select(.value != {}))')
   [[ $rules == "{}" ]] && return 0
   echo ""
   echo "-- Applications bound to a workspace, from the Workspaces page."

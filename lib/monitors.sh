@@ -69,7 +69,7 @@ monitor_migrate() {
 
   ((schema < 3)) && monitor_rekey_to_description
 
-  edit_store '.monitorsSchema = $v' --argjson v "$MONITOR_SCHEMA"
+  note_store '.monitorsSchema = $v' --argjson v "$MONITOR_SCHEMA"
 }
 
 # Connector name → description key, for everything already written down. Only
@@ -106,7 +106,8 @@ monitor_rekey_to_description() {
 # against the options it offers, and 59.99700 matches none of them.
 monitor_live() {
   capture hyprctl -j monitors all | jq -c '
-    [ .[] | . as $m
+    (map({ key: (.id | tostring), value: .name }) | from_entries) as $names
+    | [ .[] | . as $m
       | ([$m.availableModes[]? | sub("Hz$"; "")]
          | reduce .[] as $x ([]; if index($x) then . else . + [$x] end)) as $modes
       | ($m.description // "") as $desc
@@ -125,8 +126,10 @@ monitor_live() {
           vrr: (($m.vrr // 0) | if . == true then 1 elif . == false then 0 else . end),
           hdr: ((($m.colorManagementPreset // "") | ascii_downcase) == "hdr"),
           # "none" is Hyprland saying a display mirrors nothing, which is not
-          # the name of a display.
-          mirror: (if ($m.mirrorOf // "none") == "none" then "" else $m.mirrorOf end),
+          # the name of a display. The one it does mirror comes as a number,
+          # and a rule takes a name.
+          mirror: (($m.mirrorOf // "none") | tostring
+                   | if . == "none" then "" else ($names[.] // .) end),
           # Where the display sits in the layout, in logical pixels. A disabled
           # display reports -1x-1, which is not a position.
           x: (if ($m.disabled // false) then 0 else ($m.x // 0) end),
@@ -528,6 +531,9 @@ monitor_unset() {
   # between the two writes. So the value in force is read first, and the field
   # the user is dropping is replaced by it rather than deleted.
   now=$(monitor_in_force "$name")
+  # A display that is not here is running nothing to fill the gap with, and
+  # what is written down for it already holds the value that was put back.
+  [[ $now == "{}" ]] && return 0
   edit_store '.monitors = ((.monitors // {})
     | .[$n] = ($now + ((.[$n] // {}) | del(.[$f])))
     | with_entries(select(.value != {})))' \
@@ -615,13 +621,15 @@ MONITOR_LUA_MARKER="-- omacontrol"
 
 # `--` removes what this window added; a number writes it. A rule the user wrote
 # themselves only ever has its scale replaced — the rest of their line, comment
-# included, is copied through.
+# included, is copied through. With `--` come the scale this window gave the
+# panel and the one it had before, so a rule of theirs still holding ours gets
+# its own back, and one they have edited since is left as they left it.
 #
 # Every line this adds carries the marker, the comments as well as the rule, so
 # removing it takes the whole block rather than leaving three lines of
 # explanation for a rule that is no longer there.
 monitor_lua_scale() {
-  local name=$1 value=$2 file="$HYPR_DIR/monitors.lua" previous next
+  local name=$1 value=$2 ours=${3:-} original=${4:-} file="$HYPR_DIR/monitors.lua" previous next
   [[ -f $file ]] || return 0
 
   # The watcher reads this file by connector name, so that is what goes in it —
@@ -638,7 +646,8 @@ monitor_lua_scale() {
   # an awk string literal inside a shell single-quoted program is three levels
   # of quoting, and it collapsed silently — every rule read as no rule.
   local pattern="output[ \t]*=[ \t]*\"$name\""
-  next=$(awk -v value="$value" -v name="$name" -v marker="$MONITOR_LUA_MARKER" -v pattern="$pattern" '
+  next=$(awk -v value="$value" -v name="$name" -v marker="$MONITOR_LUA_MARKER" -v pattern="$pattern" \
+    -v ours="$ours" -v original="$original" '
     function flush() {
       for (i = 1; i <= held; i++) print holding[i]
       held = 0
@@ -649,10 +658,15 @@ monitor_lua_scale() {
     /^[ \t]*--/ { flush(); print; next }
     $0 ~ /hl\.monitor/ && $0 ~ pattern {
       if (value == "--") {
-        # Ours goes, comments and all; theirs stays, since the scale in it is
-        # the one this reset has just written back.
+        # Ours goes, comments and all; theirs stays.
         if (index($0, marker)) { held = 0; next }
         flush()
+        if (original != "" && match($0, /scale[ \t]*=[ \t]*[0-9.]+/)) {
+          written = substr($0, RSTART, RLENGTH)
+          sub(/^[^=]*=[ \t]*/, "", written)
+          if (written + 0 == ours + 0)
+            $0 = substr($0, 1, RSTART - 1) "scale = " original substr($0, RSTART + RLENGTH)
+        }
         print
         found = 1
         next
@@ -692,31 +706,67 @@ monitor_lua_scale() {
 # Handing a display back: our rule goes, and the reload is what makes their
 # config — or the display's own preferred mode — take effect again.
 monitor_forget() {
-  local name=$1
+  local name=$1 ours original
   [[ -n $name ]] || die "no display given"
   # Only a key that is actually in the store is resolved: forgetting must be
   # able to reach an entry whose display is long gone.
   jq -e --arg n "$name" '(.monitors // {}) | has($n)' <<<"$(read_store)" >/dev/null \
     || name=$(monitor_key "$name")
+  IFS=$'\t' read -r ours original < <(jq -r --arg n "$name" '
+    [ ((.monitors // {})[$n].scale // ""), ((.written // {})["monitor:" + $n + ":scale"] // "") ]
+    | map(tostring) | @tsv' <<<"$(read_store)")
   edit_store '.monitors = ((.monitors // {}) | del(.[$n]))
     | if .written then .written |= with_entries(select(.key | startswith("monitor:" + $n + ":") | not)) else . end' \
     --arg n "$name"
-  monitor_is_internal "$name" && monitor_lua_scale "$name" --
+  monitor_is_internal "$name" && monitor_lua_scale "$name" -- "$ours" "$original"
   hyprctl reload >/dev/null 2>&1 || true
 }
 
-# What a display is set to now, for the change marks and the way back. A
-# display that is not connected can only answer from what we wrote down.
+# What the rule for a display says about one setting, given "<display>:<setting>",
+# or nothing where it says nothing.
+monitor_value_kept() {
+  monitor_settings "${1%:*}" | jq -r --arg f "${1##*:}" 'if has($f) then .[$f] | tostring else empty end'
+}
+
+# After one of a display's settings is back at what it was: the rule goes with
+# the last of them, and not before. What is left in it is the mode or scale
+# filled in to keep it whole, which nobody asked for and which would go on
+# overriding their config. A display with nothing written down has nothing to
+# hand back.
+monitor_settle() {
+  local name=$1 field=$2 store has='(.monitors // {}) | has($n)'
+  store=$(read_store)
+  jq -e --arg n "$name" "$has" <<<"$store" >/dev/null || name=$(monitor_key "$name")
+  jq -e --arg n "$name" "$has" <<<"$store" >/dev/null || return 0
+  if jq -e --arg n "$name" '(.written // {}) | keys | any(startswith("monitor:" + $n + ":"))' \
+       <<<"$store" >/dev/null; then
+    monitor_unset "$name" "$field"
+  else
+    monitor_forget "$name"
+  fi
+}
+
+# What a display is set to now, for the change marks and the way back. One that
+# is not connected answers with what the page shows for it, which is what was
+# written down.
 #
 # Position and disabled are asked for in the words a rule uses; the live
 # reading spells them as coordinates and as a flag, so they are translated
 # here rather than leaving two fields that silently never match.
 monitor_value_now() {
   local name=$1 field=$2 found
+  [[ $field =~ ^(mode|scale|transform|vrr|hdr|disabled|mirror|position)$ ]] || return 1
   found=$(monitor_find "$name")
-  [[ $found == null ]] && return 0
+  if [[ $found == null ]]; then
+    found=$(monitor_state | jq -c --arg n "$name" \
+      '.[] | select(.name == $n) | if .position == "" then .position = "auto" else . end')
+    [[ -n $found ]] || return 1
+    [[ $field == disabled ]] && field=off
+    jq -r --arg f "$field" '.[$f] | tostring' <<<"$found"
+    return
+  fi
   case $field in
-    position) jq -r 'if .disabled then empty else "\(.x)x\(.y)" end' <<<"$found" ;;
+    position) jq -r 'if .disabled then "auto" else "\(.x)x\(.y)" end' <<<"$found" ;;
     disabled) jq -r '.disabled | tostring' <<<"$found" ;;
     *) jq -r --arg f "$field" 'if has($f) then .[$f] | tostring else empty end' <<<"$found" ;;
   esac
