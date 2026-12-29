@@ -13,6 +13,7 @@
 #   monitors.sh      displays: resolution and scale, per screen (keyed by the
 #                    display's own description, not the connector it is in)
 #   shell_config.sh  ~/.config/omarchy/shell.json
+#   widget_options.sh  what a bar widget lets you set
 #   compose.sh       ~/.XCompose
 #   plugins.sh       installed shell plugins
 #   menu.sh          the Omarchy menu definition: groups, actions, icon fonts
@@ -46,7 +47,7 @@ OMACONTROL_LIB="$(cd "$(dirname "${BASH_SOURCE[0]}")/../lib" && pwd)"
 # itself: it is started from the window's own copy, which is not on any PATH.
 OMACONTROL_BIN="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/$(basename "${BASH_SOURCE[0]}")"
 
-for module in core i18n store hypr devices monitors workspaces shell_config compose plugins menu herdr tmux neovim bindings themes wifi bluetooth power audio disk processes packages security hosts apps usage news about branding overview migrate setters state; do
+for module in core i18n store hypr devices monitors workspaces shell_config widget_options compose plugins menu herdr tmux neovim bindings themes wifi bluetooth power audio disk processes packages security hosts apps usage news about branding overview migrate setters state; do
   # shellcheck source=/dev/null
   source "$OMACONTROL_LIB/$module.sh"
 done

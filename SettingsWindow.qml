@@ -78,6 +78,57 @@ Item {
 
   readonly property var hypr: stateDoc.hypr !== undefined ? stateDoc.hypr : ({})
   readonly property var barState: stateDoc.bar !== undefined ? stateDoc.bar : ({})
+  // The one bar widget whose options are on screen, and what it lets be set.
+  // Read when it is opened and again after a write, never with the state: the
+  // values can be private, and only the page showing them has a use for them.
+  property var widgetAsked: null
+  property var widgetLive: null
+  function openWidgetOptions(section, index, id) {
+    root.widgetLive = null
+    root.widgetAsked = { section: section, index: index, id: id }
+    pollWidgetOptions()
+  }
+  function closeWidgetOptions() { root.widgetAsked = null; root.widgetLive = null }
+  function pollWidgetOptions() {
+    var asked = root.widgetAsked
+    if (asked !== null) pollInto(widgetPoll, ["bar", "widget", asked.section, String(asked.index), asked.id])
+  }
+  Poller {
+    id: widgetPoll
+    onParsed: function(value) {
+      // An answer about the widget before this one can still be on its way.
+      // So can one from before a change that is still being written.
+      var asked = root.widgetAsked
+      if (root.optionWriting) return
+      if (asked !== null && value.id === asked.id && value.section === asked.section
+          && value.index === asked.index) root.widgetLive = value
+    }
+  }
+  // Undefined leaves the option to the widget.
+  function setWidgetOption(key, value) {
+    var asked = root.widgetAsked
+    if (asked === null) return
+    // Shown before it is written: the next switch of a list is thrown on top
+    // of this one, and has to know about it. The read after the write is what
+    // says whether it took.
+    if (root.widgetLive !== null) {
+      let next = Object.assign({}, root.widgetLive)
+      next.options = next.options.map(function(one) {
+        return one.key === key ? Object.assign({}, one, { value: value === undefined ? null : value }) : one
+      })
+      root.widgetLive = next
+    }
+    var args = ["bar", "option", asked.section, String(asked.index), asked.id, key]
+    var input = JSON.stringify(value === undefined ? {} : { value: value })
+    if (!applyProc.running) { run(args, input); return }
+    // One write at a time, and of several to one option only the last.
+    root.optionsOwed = root.optionsOwed.filter(function(one) {
+      return one.args.join("\n") !== args.join("\n")
+    }).concat([{ args: args, input: input }])
+  }
+  property var optionsOwed: []
+  readonly property bool optionWriting: optionsOwed.length > 0
+    || (applyProc.running && lastArgs[0] === "bar" && lastArgs[1] === "option")
   readonly property var idleState: stateDoc.idle !== undefined ? stateDoc.idle : ({})
   readonly property var monitors: stateDoc.monitors !== undefined ? stateDoc.monitors : []
   readonly property var composeEntries: stateDoc.compose !== undefined ? stateDoc.compose : []
@@ -1227,6 +1278,32 @@ Item {
     flick.contentY = Math.max(0, Math.min(Math.max(0, flick.contentHeight - flick.height), y))
   }
 
+  // A page that opens one of the things on it starts that at the top, and
+  // coming back finds the page where it was left.
+  function enterView() {
+    // A search is for what is on the page, and what it opens is something
+    // else: its rows would be filtered by a word that was never about them.
+    var searched = searching
+    if (searched && searchInput) searchInput.text = ""
+    var from = searched ? { y: 0, row: -1 } : { y: bodyScroll.contentY, row: navIndex }
+    navIndex = -1
+    scrollTo(bodyScroll, 0)
+    return from
+  }
+  function leaveView(from) {
+    navIndex = from.row
+    returnTimer.y = from.y
+    returnTimer.restart()
+  }
+  Timer {
+    id: returnTimer
+    property real y: 0
+    // The rows coming back have no height until they have been laid out, and
+    // there is nowhere to scroll to before that.
+    interval: 30
+    onTriggered: { root.scrollTo(bodyScroll, y); root.navSync() }
+  }
+
   // The cursor comes along, or the next arrow key would jump the page back to
   // the row it was left on. A page with no rows on screen, all readings, just
   // scrolls.
@@ -1405,9 +1482,14 @@ Item {
 
   // Every mutation is the same shape: hand the helper a command, then re-read
   // the world once it settles rather than guessing what changed.
-  function run(args) {
+  //
+  // `input` is for what a command line would show to everyone on the machine.
+  // The helper reads it as one line.
+  function run(args, input) {
     root.busy = true
     root.lastArgs = args
+    applyProc.input = input !== undefined ? input : ""
+    applyProc.stdinEnabled = input !== undefined
     applyProc.command = ["bash", root.helperPath].concat(args)
     applyProc.running = true
   }
@@ -1436,6 +1518,8 @@ Item {
   function pollFor(args) {
     if (!args || args.length === 0) return
     switch (String(args[0])) {
+      case "bar": pollWidgetOptions(); return
+      case "reset": pollWidgetOptions(); return
       case "overview": pollOverview(); return
       case "news": pollOverview(); return
       case "disk": pollDisk(); return
@@ -1463,7 +1547,10 @@ Item {
   function slicesFor(args) {
     if (!args || args.length === 0) return []
     switch (String(args[0])) {
-      case "bar": return ["bar"]
+      // An option set or the default bar put back can change what counts as
+      // changed. Moving a widget about cannot.
+      case "bar": return args[1] === "option" || args[1] === "defaults"
+        ? ["bar", "hyprChanged"] : ["bar"]
       case "plugin": return ["plugins", "pluginUpdates", "selfUpdate"]
       case "keys": return ["bindings"]
       case "agents": return ["agents"]
@@ -1603,6 +1690,13 @@ Item {
 
   Process {
     id: applyProc
+    property string input: ""
+    onStarted: {
+      if (!stdinEnabled) return
+      write(input + "\n")
+      input = ""
+      stdinEnabled = false
+    }
     stderr: StdioCollector {
       waitForEnd: true
       onStreamFinished: root.lastError = text.trim()
@@ -1621,6 +1715,11 @@ Item {
       // and landing after a second click it put the older value back on
       // screen until its own settle read corrected it.
       if (!root.slicesSuffice(root.lastArgs)) settleTimer.restart()
+      if (root.optionsOwed.length > 0) {
+        let owed = root.optionsOwed[0]
+        root.optionsOwed = root.optionsOwed.slice(1)
+        root.run(owed.args, owed.input)
+      }
     }
   }
 

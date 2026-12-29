@@ -36,6 +36,8 @@ setting_current() {
     # Read as the bar reads it (see BAR_STATE_JQ), or a reset puts back an
     # opaque bar that was clear before.
     bar-background) jq -r '.bar.background // (if .bar.transparent == false then "opaque" else "none" end)' <<<"$(read_shell_json)" ;;
+    bar-visible) bar_visible ;;
+    bar-id) bar_active ;;
     bar-active-switch-count|bar-network-warning|bar-battery-warnings)
       jq -r --arg field "$(gear_field "$1")" '[ (.bar.layout // {})[][]?
         | select(.id == "io.github.twiking.omacontrol") | .[$field] ] | first | . != false' \
@@ -59,6 +61,7 @@ setting_current_prefixed() {
     monitor:*) monitor_value_now "$name" scale ;;
     tmux:*) jq -r --arg k "$name" '.values | if has($k) then .[$k] | tostring else empty end' <<<"$(tmux_state)" ;;
     nvim:*) jq -r --arg k "$name" '.values | if has($k) then .[$k] | tostring else empty end' <<<"$(nvim_state)" ;;
+    bar-widget:*) bar_option_now "$name" ;;
     herdr:*) jq -r --arg k "$name" '.values | if has($k) then .[$k] | tostring else empty end' <<<"$(herdr_state)" ;;
     *) return 1 ;;
   esac
@@ -68,7 +71,7 @@ setting_tracked() {
   setting_current "$1" >/dev/null 2>&1 && return 0
   case ${1:-} in
     monitor:*) [[ -n $(setting_current_prefixed "$1" 2>/dev/null) ]] && return 0 || return 1 ;;
-    tmux:*|nvim:*|herdr:*) return 0 ;;
+    tmux:*|nvim:*|herdr:*|bar-widget:*) return 0 ;;
   esac
   return 1
 }
@@ -90,6 +93,7 @@ setting_write() {
     tmux:*) app_cmd tmux set "$name" "$value" ;;
     nvim:*) app_cmd nvim set "$name" "$value" ;;
     herdr:*) herdr_cmd set "$name" "$value" ;;
+    bar-widget:*) bar_option_put "$name" "$value" ;;
     *) set_key_apply "$key" "$value" ;;
   esac
 }
@@ -110,9 +114,9 @@ track_write() {
   fi
 
   if [[ $value == "$original" ]]; then
-    edit_store 'if .written then .written |= del(.[$k]) else . end' --arg k "$key"
+    note_store 'if .written then .written |= del(.[$k]) else . end' --arg k "$key"
   else
-    edit_store '.written = ((.written // {}) | (if has($k) then . else .[$k] = $o end))' \
+    note_store '.written = ((.written // {}) | (if has($k) then . else .[$k] = $o end))' \
       --arg k "$key" --arg o "$original"
   fi
 }
@@ -211,6 +215,14 @@ set_key_apply() {
         top|bottom|left|right) omarchy bar position "$value" ;;
         *) die "bad bar position '$value'" ;;
       esac ;;
+    # Omarchy's toggle is named for the bar being hidden, so on hides it.
+    bar-visible)
+      case $value in
+        true) omarchy-toggle-bar off >/dev/null 2>&1 ;;
+        false) omarchy-toggle-bar on >/dev/null 2>&1 ;;
+        *) die "'$value' is not true or false" ;;
+      esac ;;
+    bar-id) [[ -n $value ]] || die "no bar given"; omarchy bar use "$value" >/dev/null ;;
     bar-background)
       case $value in
         opaque|glassy|none) omarchy bar background "$value" ;;
@@ -342,7 +354,7 @@ setting_reset() {
     original=$(jq -r --arg k "$key" '(.written // {}) | if has($k) then .[$k] else empty end' <<<"$(read_store)")
     [[ -n $original ]] || return 0
     setting_write "$key" "$original"
-    edit_store 'if .written then .written |= del(.[$k]) else . end' --arg k "$key"
+    note_store 'if .written then .written |= del(.[$k]) else . end' --arg k "$key"
     # A display keeps no record of its own once it is back to what it was. The
     # rule goes with the last setting on it, and not before: what is left in
     # there is the mode or scale filled in to keep the rule complete, which

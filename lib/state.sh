@@ -47,11 +47,11 @@ state_changed() {
 # producer made that the critical path. They are four questions, so they are
 # four producers.
 
-# What the Bar page reads, as one expression, because it is read two ways: as
-# part of the whole document, and alone when a bar edit needs nothing else
-# re-read. Written out twice it would drift, and the page would show one shape
-# or the other depending on which read answered last.
+# What the Bar page reads.
 BAR_STATE_JQ='{
+  visible: $visible,
+  # Which bar is drawn, when a plugin offers another. Unset is Omarchy own.
+  id: (($cfg.bar.id // "") | if . == "" then "omarchy.bar" else tostring end),
   position: (($cfg.bar.position // "top") | tostring),
   # Omarchy 4.5 replaced the transparent flag with a three-way look. The bar
   # reads only an explicit transparent: false as opaque, so a config with
@@ -79,8 +79,16 @@ BAR_STATE_JQ='{
   sizes: ([ "left", "centerBegin", "center", "centerEnd", "right", "tray" ]
     | map({ key: ., value: [($cfg.bar.layout[.] // [])[]
         | if .id == "omarchy.spacer" then ((.size // 12) | tonumber? // 12) else null end] })
-    | from_entries)
+    | from_entries),
+  # The widgets put aside. Which they are and nothing they are set to: that
+  # is handed back to the bar without this window having to see it.
+  hidden: [ $hidden | to_entries[] | { id: .key, custom: (.value.widget | .type != null or .exec != null or .source != null) } ]
 }'
+
+bar_state() {
+  jq -cn --argjson cfg "$(read_shell_json)" --argjson hidden "$(bar_hidden)" \
+    --argjson visible "$(bar_visible)" "$BAR_STATE_JQ"
+}
 
 # A scoped read. The window answers a click with one of these: a bar edit
 # waits on shell.json and nothing else, where the whole document waits on
@@ -106,8 +114,8 @@ BAR_STATE_JQ='{
 state_slice() {
   local name=${1:-}
   case $name in
-    # Straight from shell.json, and the only two that need no producer at all.
-    bar) jq -cn --argjson cfg "$(read_shell_json)" "{ bar: $BAR_STATE_JQ }" ;;
+    bar) jq -cn --argjson v "$(bar_state)" '{ bar: $v }' ;;
+    # Straight from shell.json, and the only one that needs no producer at all.
     idle) jq -cn --argjson cfg "$(read_shell_json)" \
       '{ idle: { screensaver: (($cfg.idle.screensaver // 150) | tonumber? // 150),
                  lock: (($cfg.idle.lock // 300) | tonumber? // 300) } }' ;;
@@ -189,7 +197,7 @@ state() {
   # Named slices answer on their own; with nothing named, the whole document.
   if (( $# > 0 )); then state_slices "$@"; return; fi
 
-  local cfg themes fonts theme font nightlight hypr hyprchanged searchindex monitors compose plugins pluginupdates selfupdate agents groups iconfonts datetime herdr textscale layoutdefault workspaces branding
+  local cfg bar themes fonts theme font nightlight hypr hyprchanged searchindex monitors compose plugins pluginupdates selfupdate agents groups iconfonts datetime herdr textscale layoutdefault workspaces branding
   cfg=$(read_shell_json)
 
   # Before the block, both of them: this is the one part of a state read that
@@ -202,6 +210,7 @@ state() {
   par_begin
   par_run themes state_themes
   par_run fonts state_fonts
+  par_run bar bar_state
   par_run theme state_theme
   par_run font state_font
   par_run textscale state_textscale
@@ -237,6 +246,7 @@ state() {
 
   themes=$(par_get themes '[]')
   fonts=$(par_get fonts '[]')
+  bar=$(par_get bar '{}')
   theme=$(par_get theme)
   font=$(par_get font)
   textscale=$(par_get textscale)
@@ -305,6 +315,7 @@ state() {
 
   jq -cn \
     --argjson cfg "$cfg" \
+    --argjson bar "${bar:-{\}}" \
     --argjson themes "${themes:-[]}" \
     --argjson fonts "${fonts:-[]}" \
     --arg theme "$theme" \
@@ -341,7 +352,7 @@ state() {
       nightlight: $nightlight,
       textScale: (($textScale | tonumber?) // 1),
       layoutDefault: $layoutDefault,
-      bar: '"$BAR_STATE_JQ"',
+      bar: $bar,
       idle: {
         screensaver: (($cfg.idle.screensaver // 150) | tonumber? // 150),
         lock: (($cfg.idle.lock // 300) | tonumber? // 300)

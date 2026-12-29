@@ -60,6 +60,13 @@ for id in test.credplugin "$self_id"; do
     && git -C "$plugin" remote add origin "https://user:$canary@127.0.0.1:$port/example/cred.git"
 done
 
+# What the options page needs to find: a widget that says a token can be set.
+plugin=$sb/home/.config/omarchy/plugins/test.secretwidget
+mkdir -p "$plugin"
+printf '{"schemaVersion":1,"id":"test.secretwidget","name":"Secret","version":"1.0.0","author":"t","description":"t","kinds":["bar-widget"],"entryPoints":{"barWidget":"W.qml"},"barWidget":{"displayName":"Secret","schema":[{"key":"apiToken","type":"string","label":"Token"},{"key":"typed","type":"string","label":"Typed"}]}}' \
+  >"$plugin/manifest.json"
+: >"$plugin/W.qml"
+
 for b in hyprctl omarchy omarchy-shell notify-send tmux herdr; do
   printf '#!/bin/sh\nexit 0\n' >"$sb/fake/$b"
   chmod +x "$sb/fake/$b"
@@ -102,6 +109,16 @@ run bar disable test.secretwidget
 run bar enable test.secretwidget
 run bar move test.secretwidget left
 run bar shift test.secretwidget down
+place=$(jq '.bar.layout.left | map(.id) | index("test.secretwidget")' "$OMARCHY_SHELL_JSON")
+run bar widget left "$place" test.secretwidget
+run bar option left "$place" test.secretwidget typed < <(jq -Rc '{ value: . }' "$canary_file")
+typed=$(jq --rawfile c "$canary_file" '[.bar.layout.left[] | select(.typed == $c)] | length' "$OMARCHY_SHELL_JSON")
+run bar option left "$place" test.secretwidget apiToken < <(echo '{}')
+run reset bar-widget:test.secretwidget:apiToken
+run bar disable-at left "$place" test.secretwidget
+run bar enable test.secretwidget
+run bar defaults
+run bar enable test.secretwidget
 run plugin poll
 run plugin directory
 run search
@@ -112,6 +129,7 @@ rm -f "$work/watching"; wait "$watcher"
 kept=$(jq --rawfile c "$canary_file" \
   '[.bar.layout[][] | select(.id == "test.secretwidget" and .apiToken == $c)] | length' \
   "$OMARCHY_SHELL_JSON")
+echo "an option typed in was written: $([[ $typed == 1 ]] && echo yes || echo NO)"
 echo "the widget came back with its settings: $([[ $kept == 1 ]] && echo yes || echo NO)"
 
 n=$(grep -c . "$hits")

@@ -31,11 +31,13 @@ NavIcon NavIcon.qml
 NavRow NavRow.qml
 NoticeRow NoticeRow.qml
 NumberRow NumberRow.qml
+OptionRow OptionRow.qml
 PageScrollBar PageScrollBar.qml
 PercentRow PercentRow.qml
 PickableRow PickableRow.qml
 PickerRow PickerRow.qml
 PictureGrid PictureGrid.qml
+PlaceRow PlaceRow.qml
 ReadingRow ReadingRow.qml
 SectionBody SectionBody.qml
 SettingGroup SettingGroup.qml

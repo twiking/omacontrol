@@ -56,16 +56,83 @@ Ui.SectionBody {
     return key
   }
 
-  // The bar stores ids; the plugin list is where the names are.
-  function widgetName(id) {
+  // The bar stores ids; the plugin list is where everything else is.
+  function plugin(id) {
     var list = app.plugins
     for (let i = 0; i < list.length; i++)
-      if (list[i].id === id) return list[i].name
-    return id
+      if (list[i].id === id) return list[i]
+    return null
   }
+  function widgetName(id) {
+    var found = plugin(id)
+    return found !== null ? found.name : id
+  }
+
+  // ---------------- one widget's options -----------------------------------
+  readonly property var openWidget: app.widgetAsked
+  readonly property var openOptions: app.widgetLive !== null ? app.widgetLive.options : []
+  property var cameFrom: null
+
+  headerTitle: openWidget !== null ? widgetName(openWidget.id) : ""
+  headerBack: openWidget !== null
+  onHeaderBackTriggered: {
+    // A field commits when it loses the keyboard, and has to do it while
+    // there is still a widget to commit to.
+    app.navTakeFocus()
+    app.closeWidgetOptions()
+    app.leaveView(cameFrom)
+  }
+  function openOptionsOf(section, index, id) {
+    cameFrom = app.enterView()
+    app.openWidgetOptions(section, index, id)
+  }
+  Component.onDestruction: if (app) app.closeWidgetOptions()
+
+  Ui.SettingGroup {
+    visible: !searchEmpty && page.openWidget !== null
+
+    Repeater {
+      // By count and not by the list: a new list after every write would take
+      // the field being typed into away with the row it is in.
+      model: page.openOptions.length
+      delegate: Ui.OptionRow {
+        id: optionRow
+        required property int index
+        option: page.openOptions[index] || ({})
+        onChosen: function(next) { page.app.setWidgetOption(optionRow.option.key, next) }
+        onCleared: page.app.setWidgetOption(optionRow.option.key, undefined)
+        onResetRequested: page.app.resetSetting("bar-widget:" + page.openWidget.id + ":" + optionRow.option.key)
+      }
+    }
+  }
+
+  // The bars there are to choose from. Omarchy ships one, and a plugin can
+  // bring another.
+  readonly property var bars: (app.plugins || []).filter(function(one) {
+    return (one.kinds || []).indexOf("bar") !== -1
+  }).map(function(one) { return { value: one.id, label: one.name } })
 
   Ui.SettingGroup {
     title: Ui.Strings.t("bar.placement")
+    visible: !searchEmpty && page.openWidget === null
+
+    Ui.SwitchRow {
+      label: Ui.Strings.t("bar.show")
+      checked: page.app.barState.visible !== false
+      onRequested: function(next) { page.app.set("bar-visible", next) }
+      changed: page.app.isChanged("bar-visible")
+      onResetRequested: page.app.resetSetting("bar-visible")
+    }
+
+    Ui.PickerRow {
+      visible: !searchHidden && page.bars.length > 1
+      label: Ui.Strings.t("bar.activeBar")
+      value: page.app.barState.id !== undefined ? String(page.app.barState.id) : "omarchy.bar"
+      options: page.bars
+      onPicked: function(next) { page.app.set("bar-id", next) }
+      changed: page.app.isChanged("bar-id")
+      onResetRequested: page.app.resetSetting("bar-id")
+    }
 
     Ui.PickerRow {
       label: Ui.Strings.t("bar.position")
@@ -119,9 +186,18 @@ Ui.SectionBody {
     return false
   }
 
+  // A widget there can be two of can be in the bar and here as well: one copy
+  // on, and one put aside with settings of its own. So can a command or a file
+  // of the reader's own, which no plugin list knows the name of.
+  readonly property var asideIds: (app.barState.hidden || []).filter(function(one) {
+    var known = page.plugin(one.id)
+    return known !== null ? known.multiple === true : one.custom === true
+  }).map(function(one) { return one.id })
   readonly property var offWidgets: barWidgets.filter(function(widget) {
-    return widget.id !== page.spacerId && !page.inBar(widget.id)
-  }).sort(function(a, b) { return String(a.name).localeCompare(String(b.name)) })
+    return widget.id !== page.spacerId
+      && (!page.inBar(widget.id) || page.asideIds.indexOf(widget.id) !== -1)
+  }).concat(asideIds.filter(function(id) { return page.plugin(id) === null })
+    .map(function(id) { return { id: id, name: id } })).sort(function(a, b) { return String(a.name).localeCompare(String(b.name)) })
 
   // ---------------- layout -------------------------------------------------
   // One group per section, in the order the bar draws them. A widget moves
@@ -136,6 +212,7 @@ Ui.SectionBody {
       required property var modelData
       readonly property string sectionKey: modelData.key
       title: modelData.title
+      visible: !searchEmpty && page.openWidget === null
       note: page.widgets(modelData.key).length === 0 ? Ui.Strings.t("bar.nothingHere") : ""
 
       Repeater {
@@ -148,6 +225,10 @@ Ui.SectionBody {
           readonly property int total: page.widgets(section).length
 
           readonly property bool isSpacer: String(modelData) === page.spacerId
+          readonly property var about: page.plugin(modelData)
+          readonly property bool hasOptions: about !== null && about.options === true
+          function openOptions() { page.openOptionsOf(section, index, String(modelData)) }
+          onNavActivate: if (hasOptions) openOptions()
 
           // A width takes a state refresh to come back, so two presses inside
           // that window would both compute from the same stale number and the
@@ -173,7 +254,8 @@ Ui.SectionBody {
 
           // The width is the only thing a spacer has, so the cursor edits it
           // directly rather than making the reader reach for the buttons.
-          navKeys: isSpacer ? [{ key: "←→", label: Ui.Strings.t("common.width") }] : []
+          navKeys: isSpacer ? [{ key: "←→", label: Ui.Strings.t("common.width") }]
+            : hasOptions ? [{ key: "↵", label: Ui.Strings.t("bar.options") }] : []
           onNavStep: function(delta) {
             if (widgetRow.isSpacer) widgetRow.setSize(widgetRow.effective + delta * 4)
           }
@@ -182,7 +264,9 @@ Ui.SectionBody {
           // button: Move asks, and the sections it is not in answer.
           property bool choosing: false
           readonly property var elsewhere: page.sectionKeys.filter(function(s) {
+            // The tray's drawer is inside the tray, so it cannot hold it.
             return s !== widgetRow.section
+              && !(s === "tray" && widgetRow.about !== null && widgetRow.about.tray === true)
           })
 
           // Everything you can do to a row sits in front of its name, in the
@@ -308,8 +392,21 @@ Ui.SectionBody {
               accent: Ui.Palette.accent
               fontFamily: Ui.Palette.fontFamily
               fontSize: Style.font.caption
-              onClicked: page.app.run(["bar", "disable", String(widgetRow.modelData)])
+              onClicked: page.app.run(["bar", "disable-at", widgetRow.section, String(widgetRow.index),
+                                       String(widgetRow.modelData)])
             }
+          }
+
+          Button {
+            anchors.right: parent.right
+            visible: widgetRow.hasOptions && !widgetRow.choosing
+            text: Ui.Strings.t("bar.options")
+            bordered: true
+            foreground: Ui.Palette.foreground
+            accent: Ui.Palette.accent
+            fontFamily: Ui.Palette.fontFamily
+            fontSize: Style.font.caption
+            onClicked: widgetRow.openOptions()
           }
 
           // The width is read and set the way every other number in this
@@ -358,67 +455,32 @@ Ui.SectionBody {
   // thing three times, and where a spacer goes is a question the row can ask
   // once it is pressed — the same way Move asks it.
   Ui.SettingGroup {
-    Ui.SettingRow {
-      id: addSpacer
-      width: parent.width
+    visible: !searchEmpty && page.openWidget === null
+
+    Ui.PlaceRow {
       label: Ui.Strings.t("bar.addSpacer")
       description: Ui.Strings.t("bar.addSpacerDescription")
+      buttonText: Ui.Strings.t("common.add")
+      places: page.sections
       // The same column as the rows above, so this name lines up with theirs.
       leadingWidth: page.controlsWidth
+      onPicked: function(place) { page.app.run(["bar", "spacer", "add", place]) }
+    }
 
-      property bool choosing: false
-      navKeys: [{ key: "↵", label: Ui.Strings.t("common.add") }]
-      onNavActivate: addSpacer.choosing = true
-
-      // Everything you can do sits in front of the name here too, so this row
-      // reads like the ones above it: press Add, then say where.
-      leading: Row {
-        id: addButtons
-        spacing: Style.space(6)
-
-        Button {
-          anchors.verticalCenter: parent.verticalCenter
-          visible: !addSpacer.choosing
-          text: Ui.Strings.t("common.add")
-          bordered: true
-          foreground: Ui.Palette.foreground
-          accent: Ui.Palette.accent
-          fontFamily: Ui.Palette.fontFamily
-          fontSize: Style.font.caption
-          onClicked: addSpacer.choosing = true
-        }
-
-        Repeater {
-          model: addSpacer.choosing ? page.sectionKeys : []
-          delegate: Button {
-            required property var modelData
-            anchors.verticalCenter: addButtons.verticalCenter
-            text: page.sectionTitle(modelData)
-            bordered: true
-            foreground: Ui.Palette.foreground
-            accent: Ui.Palette.accent
-            fontFamily: Ui.Palette.fontFamily
-            fontSize: Style.font.caption
-            // The work first: closing the buttons destroys this delegate along
-            // with the context every id here resolves through.
-            onClicked: {
-              page.app.run(["bar", "spacer", "add", modelData])
-              addSpacer.choosing = false
-            }
-          }
-        }
-
-        Button {
-          anchors.verticalCenter: parent.verticalCenter
-          visible: addSpacer.choosing
-          text: "\uf00d"
-          bordered: true
-          foreground: Ui.Palette.foreground
-          accent: Ui.Palette.accent
-          fontFamily: Ui.Palette.fontFamily
-          fontSize: Style.font.caption
-          onClicked: addSpacer.choosing = false
-        }
+    // The widgets the bar can have two of, once it has one. Before that, the
+    // way to the first is Enable, further down.
+    Repeater {
+      model: page.barWidgets.filter(function(widget) {
+        return widget.multiple === true && widget.id !== page.spacerId && page.inBar(widget.id)
+      })
+      delegate: Ui.PlaceRow {
+        id: anotherRow
+        required property var modelData
+        label: Ui.Strings.t("bar.addAnother").arg(String(modelData.name))
+        buttonText: Ui.Strings.t("common.add")
+        places: page.sections
+        leadingWidth: page.controlsWidth
+        onPicked: function(place) { page.app.run(["bar", "add", place, String(anotherRow.modelData.id)]) }
       }
     }
   }
@@ -427,6 +489,7 @@ Ui.SectionBody {
   // and does not.
   Ui.SettingGroup {
     rowSpacing: Style.space(2)
+    visible: !searchEmpty && page.openWidget === null
     title: Ui.Strings.t("bar.disabled")
     note: page.offWidgets.length === 0
       ? Ui.Strings.t("bar.allInBar")
@@ -442,6 +505,18 @@ Ui.SectionBody {
         detail: String(modelData.id)
         onTriggered: page.app.run(["bar", "enable", String(modelData.id)])
       }
+    }
+  }
+
+  Ui.SettingGroup {
+    visible: !searchEmpty && page.openWidget === null
+
+    Ui.ActionRow {
+      label: Ui.Strings.t("bar.defaults")
+      description: Ui.Strings.t("bar.defaultsDescription")
+      buttonText: Ui.Strings.t("bar.defaultsRestore")
+      onTriggered: page.app.askConfirm(Ui.Strings.t("bar.defaultsQuestion"),
+        Ui.Strings.t("bar.defaultsRestore"), function() { page.app.run(["bar", "defaults"]) })
     }
   }
 }

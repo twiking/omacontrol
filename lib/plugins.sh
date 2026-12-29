@@ -51,7 +51,15 @@ write_update_cache() {
 # the result is not JSON at all. It matters more than it did: the page's poll
 # and both halves of the marketplace lookup now read this.
 plugins_state() {
-  emit_json "$(capture omarchy plugin list --json | jq -c '[.[] | {
+  local laptop=false
+  omarchy-hw-laptop 2>/dev/null && laptop=true
+  emit_json "$(capture omarchy plugin list --json | jq -c \
+    --slurpfile catalog <(capture omarchy-plugin-catalog) --argjson laptop "$laptop" \
+    --argjson types "$WIDGET_OPTION_TYPES" --arg gear "$BAR_GEAR_ID" '
+    ($catalog[0] // [] | map({ key: .id, value: ((.barWidget | objects) // {}) }) | from_entries) as $widgets
+    # A manifest is a stranger to us, and one that puts a word where a list
+    # belongs must cost its own row an option rather than everyone the page.
+    | [.[] | ($widgets[.id] // {}) as $widget | {
     id: .id,
     name: (.name // .id),
     kinds: (.kinds // []),
@@ -60,7 +68,14 @@ plugins_state() {
     # no toggle: Omarchy already knows which ones those are.
     canDisable: (.canDisable != false),
     firstParty: (.firstParty // .isFirstParty // false),
-    description: (.description // "")
+    description: (.description // ""),
+    multiple: ($widget.allowMultiple == true),
+    tray: (.id == "omarchy.tray" or .clonedFrom == "omarchy.tray"
+           or (($widget.aliases | arrays) // [] | index("tray")) != null),
+    # Whether there is an options page to open. The gear has its options on
+    # the Settings page, and one setting in two places is two answers.
+    options: (.id != $gear and (.id == "omarchy.clock" or (.id == "omarchy.power" and $laptop)
+      or any($widget.schema | arrays[] | objects; .type as $t | $types | index([$t]) != null)))
   }]' 2>/dev/null)" '[]'
 }
 

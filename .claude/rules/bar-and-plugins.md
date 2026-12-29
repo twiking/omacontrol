@@ -121,7 +121,8 @@ tells them apart by position alone. `bar move-at`, `shift-at` and the
 `bar spacer` commands therefore take a section and an index, and carry the id
 only to be checked against what is actually in that slot — a page acting on a
 list read a moment ago must not resize whatever has moved into it since. The
-by-id forms remain for the widgets that are unique.
+by-id forms remain, and act on the first copy they find — except `bar disable`
+and `bar enable`, which take every copy.
 
 **Disabling a widget is ours to do, not Omarchy's.** A widget is in
 `.bar.layout` or it is not — that is the whole of its enabled state — and
@@ -134,6 +135,45 @@ object, and where it was, in `.barHidden`, and `bar_enable` puts that object
 back in its place. A widget this window never disabled has no place to go back
 to, and that placement is Omarchy's to decide — so for that one case its own
 command is what runs.
+
+A spacer is not the only widget there can be two of: any manifest can say
+`allowMultiple`, and each copy has settings of its own. `bar_disable` once
+removed every copy and kept the first, so the page now disables by place
+(`disable-at`), and an id's entry in `.barHidden` can hold more than one: the
+first where it always was, the rest in `copies`, put back last first so each
+index is still right when its turn comes. Such a widget can be in the bar and
+in Disabled at once.
+
+**`omarchy bar defaults` switches this window off.** It replaces the whole
+`.bar`, the gear with it, and a plugin named nowhere in `shell.json` is a
+disabled one. So `bar_defaults` runs it against a scratch home, puts the gear
+back into what it made, puts aside every widget it took out, and writes the
+real file once.
+
+## A widget's options
+
+`barWidget.schema` in a plugin's manifest says what can be set on it, and
+`omarchy-plugin-catalog` reads those out. The Options view is that schema and
+nothing else: the plugin's own labels, types and limits. Three things about it:
+
+- **It is read for one widget, when opened** (`bar widget`), and is not in the
+  state document. An option can be a token. For the same reason a value set
+  goes in on stdin (`bar option`), never as an argument, which is also why
+  `omarchy bar set` is not used: it passes the value on a command line.
+- **Absent is not the default.** Elsewhen reads "not set" as "follow the
+  system". So a record in `.written` is `{"set":false}` or
+  `{"set":true,"value":…}`, and a switch with no declared default is drawn
+  with a third choice.
+- **Two copies carry no change mark.** Nothing that lasts tells them apart, so
+  what one of them was before cannot be kept. A copy put aside counts, and
+  adding a second drops the records of the first. With one copy the key is
+  `bar-widget:<id>:<option>`, and it can be put back while the widget is
+  disabled too.
+
+The clock and the battery declare no schema, and Omarchy's menu sets them all
+the same. The clock's formats are read out of those menu entries, so there is
+no list of them here. The weather widget declares none either and the menu sets
+nothing on it, so it has no options. The gear's own are on the Settings page.
 
 Each widget appears once on the page: under the section it sits in, or in
 **Disabled** at the foot. A list of switches beside the three section lists

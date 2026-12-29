@@ -96,6 +96,7 @@ setting:
 | Layout, and a workspace's layout | Omarchy's own saved layouts, `~/.local/state/omarchy/workspace-layouts`, where it keeps them (4.5 on) |
 | Appearance | Omarchy's own config, via `omarchy-theme-set`, `omarchy font set`, `omarchy display text size` |
 | Bar, Idle & Lock, Plugins, Settings | `~/.config/omarchy/shell.json` (Plugins also *reads* plugins.omarchy.org, cached) |
+| Bar (whether it is shown) | Omarchy's own `bar-off` toggle, via `omarchy-toggle-bar` |
 | Keybindings | a marked block in `~/.config/hypr/bindings.lua` |
 | Compose Keys | `~/.XCompose` |
 | Herdr, Tmux, Neovim | their own configs, edited in place |
