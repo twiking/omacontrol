@@ -7,7 +7,8 @@
 set -uo pipefail
 
 root=$(cd "$(dirname "${BASH_SOURCE[0]}")/../../../.." && pwd)
-base="${XDG_RUNTIME_DIR:-/tmp}/omacontrol-state-baseline.json"
+# One per tree: two worktrees sharing a baseline compare against each other.
+base="${XDG_RUNTIME_DIR:-/tmp}/omacontrol-state-baseline-$(printf '%s' "$root" | cksum | cut -d' ' -f1).json"
 
 # The clock, the battery and anything stamped with when it was last asked.
 # Kept here rather than in the caller so capture and compare cannot disagree.

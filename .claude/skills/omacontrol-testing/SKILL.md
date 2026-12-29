@@ -1,6 +1,6 @@
 ---
 name: omacontrol-testing
-description: Verify an OmaControl change in the running Omarchy shell. Use after editing any .qml file or manifest.json — QML is compiled into the long-lived Quickshell process and is not hot-reloaded, so a change that has not been through `omarchy restart shell` has not been seen working. Covers the restart loop, reading QML errors out of the journal, Qt 6 qmllint against a baseline, driving the window with wtype, and screenshotting a page.
+description: Verify an OmaControl change in the running Omarchy shell. Use after editing any .qml file or manifest.json — QML is compiled into the long-lived Quickshell process and is not hot-reloaded, so a change that has not been through `omarchy restart shell` has not been seen working. Covers the restart loop, reading QML errors out of the journal, Qt 6 qmllint against a baseline, driving the window with wtype, screenshotting a page, and taking turns on the one shell when working in a git worktree or alongside other agents (turn.sh).
 allowed-tools: Bash, Read, Grep, Glob
 ---
 
@@ -41,6 +41,34 @@ Two things about it are deliberate:
 - **It checks the layer's size, not just its existence.** A page that fails to
   load leaves the window blank with no other sign, and a blank window is a
   layer with the right namespace and nothing in it.
+
+## When more than one agent is changing the plugin
+
+There is one shell, and it loads the plugin through one symlink. Everyone
+edits in a worktree of their own and takes turns on the desktop:
+
+```bash
+turn=.claude/skills/omacontrol-testing/scripts/turn.sh
+$turn take fix-51 "$PWD"      # waits; then the shell loads this tree
+$turn verify fix-51           # verify.sh, and proof it was this tree
+$turn give fix-51 "clean; the Windows page has a new row"
+$turn status                  # who has it, who is waiting, the last notes
+```
+
+- **Exit 75 means not now**: still waiting, or the screen is locked. Run the
+  same command again; the place in the queue is kept for three minutes.
+- **Worktrees go outside this repository**, in `../omacontrol-worktrees/`.
+  This checkout is the live plugin, and a worktree inside it is inside that.
+- **A turn covers everything live**, not only a restart: opening the window,
+  `wtype`, screenshots, `hyprctl eval`, and any `bin/omacontrol` write that is
+  not sandboxed. Reading, linting and sandboxed runs need no turn.
+- **Have it ready before you take it.** Lint first, know what you will look
+  at, take the turn, look, give it back. Fix what you found without holding it.
+- **Leave it as you found it.** `give` compares the settings with a copy from
+  the start of the turn, and stops if they differ. It never puts them back
+  itself, because a difference may be the reader's own.
+- **A turn runs out** twenty minutes after its last command, so one that was
+  dropped does not hold up the rest.
 
 ## qmllint, and why it is a baseline
 

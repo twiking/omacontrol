@@ -133,6 +133,10 @@ qmllint against a recorded baseline, check the catalogs against the code,
 restart the shell, open the window, check it **drew** rather than merely
 opened, and read the journal from before the restart onwards.
 
+There is one shell and it loads one tree. From a git worktree, or with several
+agents at work, take the desktop with `turn.sh` first: the omacontrol-testing
+skill says how. `verify.sh` refuses to pass a tree the shell is not loading.
+
 QML errors surface **only** in the journal, and the ones that matter here do
 not contain the word "error" — a binding loop, an undefined reaching a
 QString, a page that failed to load, an ambiguous import reported as "File name
