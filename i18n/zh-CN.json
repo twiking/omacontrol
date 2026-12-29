@@ -166,6 +166,7 @@
   "defaults.browser": "浏览器",
   "defaults.codingAgent": "编程助手",
   "defaults.editor": "编辑器",
+  "defaults.localModel": "本地模型",
   "defaults.terminal": "终端",
   "disk.alsoMounted": "也挂载于",
   "disk.busy": "忙碌",

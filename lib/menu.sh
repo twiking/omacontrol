@@ -90,7 +90,30 @@ menu_group() {
         check: (.value.checked // "") }]'
 }
 
-agent_entries() { menu_group "setup.default.agent"; }
+# Omarchy 4.6 took the default agent out of the menu and into its agents
+# panel, which has no list to read. What is left to read is the command that
+# sets it, which declares every id it takes, and Install > AI > CLI, which has
+# the names. The four it can set and cannot install are named here.
+agent_entries() {
+  local entries ids
+  entries=$(menu_group "setup.default.agent")
+  if [[ $entries != "[]" ]]; then
+    printf '%s\n' "$entries"
+    return
+  fi
+
+  i18n_load
+  ids=$(emit_json "$(capture omarchy commands --json | jq -c '[ .commands[]
+    | select(.binary == "omarchy-default-agent") | .args | ltrimstr("[") | rtrimstr("]")
+    | split("|")[] | select(test("^[a-z0-9-]+$")) ]' 2>/dev/null)" '[]')
+  jq -c --argjson ids "$ids" --arg localModel "$(t defaults.localModel)" '
+    [ .[] | (.action | capture("omarchy-install-ai-cli (?<id>[a-z0-9-]+)").id) as $id
+      | select($ids | index([$id])) | . + { id: $id, install: true } ] as $cli
+    | { local: $localModel, pi: "Pi", hermes: "Hermes", openclaw: "OpenClaw" } as $names
+    | $cli + [ ($ids - ($cli | map(.id)))[]
+        | { id: ., entry: "", label: ($names[.] // .), icon: "", iconFont: "", install: false } ]
+    | map(del(.action) + { action: "", check: "" })' <<<"$(menu_group "install.ai.cli")"
+}
 
 # Each entry carries a bash expression saying whether it is the current choice.
 # They all run in one shell rather than one process per entry: a settings
@@ -115,12 +138,22 @@ menu_group_state() {
 }
 
 agents_state() {
-  local state current
-  state=$(menu_group_state "setup.default.agent")
+  local entries state current id
+  entries=$(agent_entries)
+  state=$(jq -c --argjson checked "$(evaluate_checks "$entries")" \
+    '{ items: map(. + { checked: ($checked[.id] // false) }) }
+     | . + { current: ((.items[] | select(.checked) | .id) // "") }' <<<"$entries")
   # The agent group's own checked tests already say which is current; the
   # command is asked only as a fallback for a menu without them.
   current=$(jq -r '.current' <<<"$state")
   [[ -n $current && $current != "" ]] || current=$(capture omarchy-default-agent | head -n1)
+  # Picking one that is missing installs it, bar the few Omarchy sets up some
+  # other way: those are a choice only once they are here.
+  while IFS= read -r id; do
+    [[ -n $id && $id != "$current" ]] || continue
+    capture omarchy-default-agent --installed "$id" >/dev/null \
+      || state=$(jq -c --arg id "$id" '.items |= map(select(.id != $id))' <<<"$state")
+  done < <(jq -r '.items[] | select(.install == false) | .id' <<<"$state")
   jq -c --arg current "$current" '.current = $current' <<<"$state"
 }
 
@@ -150,6 +183,21 @@ datetime_state() {
     '{ timezone: $zone, now: $now, ntp: $ntp, synchronized: $synced }'
 }
 
+# --select and not the plain form, which opens the agent as well: a settings
+# window is asked for the default, not for a session. One that is missing is
+# installed in a terminal of its own, which has to outlive this window.
+agent_default_set() {
+  local id=$1
+  if [[ $(menu_group "setup.default.agent") != "[]" ]]; then
+    menu_run "setup.default.agent.$id"
+  elif omarchy-default-agent --installed "$id" >/dev/null 2>&1; then
+    omarchy-default-agent --select "$id" >/dev/null 2>&1 \
+      || die "Omarchy could not make $id the default agent"
+  else
+    setsid -f omarchy-default-agent --select "$id" >/dev/null 2>&1
+  fi
+}
+
 agents_cmd() {
   local action=${1:-} id=${2:-}
   case $action in
@@ -158,7 +206,7 @@ agents_cmd() {
       [[ -n $id ]] || die "no agent given"
       agent_entries | jq -e --arg id "$id" 'any(.[]; .id == $id)' >/dev/null \
         || die "unknown agent '$id'"
-      menu_run "setup.default.agent.$id" ;;
+      agent_default_set "$id" ;;
     *) die "unknown agents action '$action'" ;;
   esac
 }

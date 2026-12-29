@@ -1435,6 +1435,7 @@ Item {
       case "bar": return ["bar"]
       case "plugin": return ["plugins", "pluginUpdates", "selfUpdate"]
       case "keys": return ["bindings"]
+      case "agents": return ["agents"]
       case "workspaces": return ["workspaces"]
       case "compose": return ["compose"]
       case "devices": return ["devices", "hyprChanged"]

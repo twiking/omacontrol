@@ -158,6 +158,7 @@
   "defaults.browser": "Navigateur",
   "defaults.codingAgent": "Agent de code",
   "defaults.editor": "Éditeur",
+  "defaults.localModel": "Modèle local",
   "disk.alsoMounted": "monté aussi",
   "disk.busy": "Occupé",
   "disk.capacity": "Capacité",

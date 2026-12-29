@@ -129,6 +129,10 @@ themes_backgrounds() {
 #
 # `omarchy-plymouth-switcher` builds exactly this list to hand to its own
 # picker; it is read rather than run, since running it opens that picker.
+#
+# Omarchy 4.6 replaced Plymouth with a splash of its own, coloured from the
+# theme with nothing to choose, and took these commands away. The list is then
+# empty and the page leaves the group out.
 unlock_list() {
   i18n_load
   local current rows="" name dir preview

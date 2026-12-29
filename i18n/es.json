@@ -162,6 +162,7 @@
   "defaults.applicationsNote": "Una app que todavía no tienes se instala la primera vez que la eliges.",
   "defaults.browser": "Navegador",
   "defaults.codingAgent": "Agente de programación",
+  "defaults.localModel": "Modelo local",
   "disk.alsoMounted": "también montado",
   "disk.busy": "Ocupado",
   "disk.capacity": "Capacidad",
