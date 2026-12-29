@@ -121,8 +121,15 @@ take() {
     || { echo "$tree is not a tree of this plugin" >&2; exit 2; }
   # An installed copy is the reader's, not a checkout to swap for another.
   [ -L "$link" ] || { echo "$link is not a symlink to a checkout, so it is left alone" >&2; exit 1; }
-  git -C "$main_tree" worktree list --porcelain | grep -qxF "worktree $(readlink -f "$link")" \
+  # Unless it points at the tree of whoever has the turn, which may be a copy
+  # kept elsewhere. Under the lock, since both change together.
+  local loads
+  exec 9>"$dir/lock"; flock 9
+  loads=$(readlink -f "$link")
+  [ "$loads" = "$(holder .tree)" ] \
+    || git -C "$main_tree" worktree list --porcelain | grep -qxF "worktree $loads" \
     || { echo "$link points outside this repository, so it is left alone" >&2; exit 1; }
+  flock -u 9
 
   ticket=$(find "$dir/queue" -name "*-$name" | head -1)
   [ -n "$ticket" ] || { ticket="$dir/queue/$(date +%s%N)-$name"; touch "$ticket"; }
