@@ -6,11 +6,12 @@ paths:
   - "Service.qml"
   - "manifest.json"
   - "omacontrol.desktop"
+  - "icon.*"
 ---
 
 # The bar layout, and the plugin the window lives in
 
-> **Read this when:** you touch `lib/plugins.sh`, `lib/shell_config.sh`, `sections/BarSection.qml`, `sections/PluginsSection.qml`, `Service.qml`, `Panel.qml`, `manifest.json` or `omacontrol.desktop`.
+> **Read this when:** you touch `lib/plugins.sh`, `lib/shell_config.sh`, `sections/BarSection.qml`, `sections/PluginsSection.qml`, `Service.qml`, `Panel.qml`, `manifest.json`, `omacontrol.desktop` or the icon.
 
 ## The service owns the window
 
@@ -85,16 +86,41 @@ click to its page; the tooltip always names everything.
 
 The plugin is an app as well as a bar widget: `Service.qml` is also the
 `service` entry point that writes `~/.local/share/applications/omacontrol.desktop` from
-the template beside it, substituting the icon path, and deletes it again on
+the template beside it, installs the icon it names, and deletes both again on
 disable or remove. Omarchy has no install hook, which is why this lives in the
 plugin rather than in a package.
 
-Both halves guard on `X-OmaControl-Managed=true`: a file at that path without
+Both halves guard on `X-OmaControl-Managed`: a file at either path without
 the marker is never written and never deleted, so a hand-written entry
 survives. Every failure in the script is a quiet exit — a launcher entry is a
 convenience, and none of it is worth interrupting the shell over.
 
-Changing either file means testing the whole cycle, not just the write:
+**The entry names its icon, `Icon=omacontrol`, and never points at the file.**
+Omarchy's icon sets match on that name; a path is drawn as it is, whatever set
+is on. So `icon.png` is copied to `hicolor/256x256/apps/omacontrol.png`, and a
+set that draws `omacontrol` wins over it. Two things would quietly break that:
+
+- **An SVG in `scalable/apps`.** `omarchy-theme-set-icons` links a set's icon
+  there only where nothing is in the way, so ours would be kept as the user's
+  own and no set could ever replace it.
+- **An `icon.png` without its marker.** Ownership is a text chunk in the file,
+  `X-OmaControl-Managed`. An export or an optimiser that drops it leaves every
+  copy installed from then on looking like somebody else's: never updated,
+  never removed.
+
+`icon.svg.tpl` is the drawing, in the colour roles Omarchy's own sets use, and
+`icon.png` is that in Tokyo Night. After changing the drawing, render it again —
+without `-strip`, which drops the marker along with everything else:
+
+```bash
+t=$(mktemp -d); mkdir "$t/in" "$t/out"; cp icon.svg.tpl "$t/in/omacontrol.svg.tpl"
+omarchy-theme-set-templates --icons /usr/share/omarchy/themes/tokyo-night "$t/out" "$t/in"
+rsvg-convert -w 256 -h 256 "$t/out/omacontrol.svg" -o "$t/icon.png"
+magick "$t/icon.png" -set X-OmaControl-Managed true +set date:create +set date:modify icon.png
+grep -qa X-OmaControl-Managed icon.png && echo marked
+```
+
+Changing any of these files means testing the whole cycle, not just the write:
 `omarchy plugin disable`, check the file is gone, `omarchy plugin enable`,
 check it is back, and `desktop-file-validate` what it wrote.
 

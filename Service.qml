@@ -140,26 +140,45 @@ Scope {
   readonly property string dest: Quickshell.env("HOME") + "/.local/share/applications/omacontrol.desktop"
   readonly property string marker: "^X-OmaControl-Managed=true$"
 
-  // $1 template, $2 destination, $3 marker, $4 icon. Every failure is a quiet
-  // exit: a launcher entry is a convenience, and nothing here is worth
-  // interrupting the shell over.
-  // The destination is a predictable path in a directory anyone on the machine
+  // The entry names its icon rather than pointing at the file: an Omarchy icon
+  // set matches on that name, and a path can never be redrawn by one. It stays
+  // a PNG outside scalable/apps, because Omarchy takes an SVG it finds there
+  // for the user's own and would leave ours in front of every set.
+  readonly property string iconDest: Quickshell.env("HOME") + "/.local/share/icons/hicolor/256x256/apps/omacontrol.png"
+  // The keyword of a text chunk inside icon.png, the only place a PNG has for
+  // the line that says a file is ours.
+  readonly property string iconMarker: "X-OmaControl-Managed"
+
+  // $1 template, $2 destination, $3 marker, $4 icon, $5 icon destination,
+  // $6 icon marker. Every failure is a quiet exit: a launcher entry is a
+  // convenience, and nothing here is worth interrupting the shell over.
+  // The destinations are predictable paths in directories anyone on the machine
   // could have written to first, so nothing here writes through a name it did
-  // not create: a symlink at either path is left alone rather than followed,
-  // and the rendered entry is built in a fresh random sibling.
+  // not create: a symlink at any of them is left alone rather than followed,
+  // and what goes there is built in a fresh random sibling.
+  // The icon goes first, since a changed entry is what sends the launcher
+  // looking for icons, and an entry whose icon could not be placed falls back
+  // to the path of the one here.
   readonly property string installScript:
-      '[ -f "$1" ] || exit 0\n'
+      'place() { chmod 644 "$1"; if cmp -s "$1" "$2"; then rm -f "$1"; else mv -f "$1" "$2"; fi; }\n'
+    + '[ -f "$1" ] || exit 0\n'
     + '[ -L "$2" ] && exit 0\n'
     + 'if [ -e "$2" ] && ! grep -q "$3" "$2"; then exit 0; fi\n'
+    + 'if [ ! -L "$5" ] && { [ ! -e "$5" ] || LC_ALL=C grep -qa "$6" "$5"; } && mkdir -p "${5%/*}"; then\n'
+    + '  if tmp=$(mktemp "$5.omacontrol.XXXXXX"); then\n'
+    + '    if cp "$4" "$tmp"; then place "$tmp" "$5"; else rm -f "$tmp"; fi\n'
+    + '  fi\n'
+    + 'fi\n'
+    + 'icon=omacontrol; [ -f "$5" ] || icon=$4\n'
     + 'mkdir -p "${2%/*}" || exit 0\n'
     + 'tmp=$(mktemp "$2.omacontrol.XXXXXX") || exit 0\n'
-    + 'sed "s|@ICON@|$4|" "$1" >"$tmp" || { rm -f "$tmp"; exit 0; }\n'
-    + 'chmod 644 "$tmp"\n'
-    + 'if cmp -s "$tmp" "$2"; then rm -f "$tmp"; else mv -f "$tmp" "$2"; fi\n'
+    + 'sed "s|@ICON@|$icon|" "$1" >"$tmp" || { rm -f "$tmp"; exit 0; }\n'
+    + 'place "$tmp" "$2"\n'
 
+  // $1 entry, $2 its marker, $3 icon, $4 its marker.
   readonly property string removeScript:
-      '[ -L "$1" ] && exit 0\n'
-    + 'grep -q "$2" "$1" 2>/dev/null && rm -f "$1"\n'
+      '[ ! -L "$1" ] && grep -q "$2" "$1" 2>/dev/null && rm -f "$1"\n'
+    + '[ ! -L "$3" ] && LC_ALL=C grep -qa "$4" "$3" 2>/dev/null && rm -f "$3"\n'
 
   property bool installed: false
 
@@ -167,13 +186,14 @@ Scope {
     if (installed || sourceDir === "") return
     installed = true
     Quickshell.execDetached(["sh", "-c", installScript, "sh",
-                             sourceDir + "/omacontrol.desktop", dest, marker, sourceDir + "/icon.png"])
+                             sourceDir + "/omacontrol.desktop", dest, marker,
+                             sourceDir + "/icon.png", iconDest, iconMarker])
   }
 
   // Reached on disable and on remove alike: omarchy-plugin-remove disables
   // first, so the service is torn down while the entry is still ours.
   Component.onDestruction: {
     if (!installed) return
-    Quickshell.execDetached(["sh", "-c", removeScript, "sh", dest, marker])
+    Quickshell.execDetached(["sh", "-c", removeScript, "sh", dest, marker, iconDest, iconMarker])
   }
 }
