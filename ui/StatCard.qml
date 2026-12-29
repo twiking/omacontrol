@@ -1,6 +1,7 @@
 import QtQuick
 import qs.Commons
 import "." as Local
+import "walk.js" as Walk
 
 // One reading, said large, with the detail under it: CPU, memory, load. The
 // figure is the point, so it is the biggest thing in the card and the label
@@ -12,6 +13,17 @@ Rectangle {
   property string value: ""
   property string note: ""
   default property alias content: middle.data
+
+  property var nav: null
+  property string groupTitle: ""
+  Component.onCompleted: {
+    card.groupTitle = Walk.groupTitle(card)
+    card.nav = Walk.controller(card)
+  }
+
+  readonly property bool searchHidden: card.nav !== null && card.nav.searching === true
+    && !card.nav.rowMatches(card.label, card.note, card.groupTitle)
+  visible: !searchHidden
 
   implicitHeight: column.implicitHeight + Style.space(28)
   radius: Local.Palette.cardRadius

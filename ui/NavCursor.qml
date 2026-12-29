@@ -38,7 +38,8 @@ Item {
   property string searchText: ""
   readonly property bool searchHidden: navController !== null
     && navController.searching === true
-    && !navController.rowMatches(searchText, "", "")
+    && !navController.rowMatches(searchText, "", groupTitle)
+  property string groupTitle: ""
 
   property var navController: null
 
@@ -52,6 +53,7 @@ Item {
       nav.navController.setNavBlocked(nav, nav.navBlocking)
 
   Component.onCompleted: {
+    nav.groupTitle = Walk.groupTitle(nav)
     nav.navController = Walk.controller(nav)
     if (nav.navController) {
       nav.navController.registerNavRow(nav)

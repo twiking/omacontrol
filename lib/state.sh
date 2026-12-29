@@ -290,7 +290,11 @@ state() {
   # sitting in — and putting them here meant every write anywhere in this
   # window waited on NetworkManager and bluetoothctl to answer. Their pages
   # poll for themselves and nothing else asks.
-  searchindex=$(jq -c -s '.[0] * .[1]' <(printf '%s' "$searchsources") <(jq -cn \
+  #
+  # Joined page by page: a page can be both, and `*` lets the second list take
+  # the place of the first, which lost Volume to the speakers it is set on.
+  searchindex=$(jq -c -s 'map(to_entries) | add | group_by(.key)
+      | map({ key: .[0].key, value: (map(.value) | add) }) | from_entries' <(printf '%s' "$searchsources") <(jq -cn \
     --argjson audio "${audio:-{\}}" \
     --argjson bindings "${bindings:-{\}}" \
     --argjson workspaces "${workspaces:-{\}}" \

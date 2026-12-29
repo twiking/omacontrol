@@ -245,7 +245,9 @@ Item {
     diskBreakdownAsked = true
     pollInto(breakdownPoll, ["disk", "breakdown"])
   }
-  Poller { id: breakdownPoll; onParsed: function(value) { root.diskBreakdown = value } }
+  // Not one a page waits for: it fills in a card that is already there, and
+  // walking a home directory can take most of a minute.
+  Poller { id: breakdownPoll; answered: true; onParsed: function(value) { root.diskBreakdown = value } }
 
   // Several hundred desktop entries, and what is in force for each. A list
   // this long re-read after every write anywhere in the window would be paid
@@ -447,10 +449,26 @@ Item {
     var command = ["bash", root.helperPath]
     for (let i = 0; i < argv.length; i++) command.push(argv[i])
     if (process.running) { process.owedCommand = command; return }
+    // Counted as it is asked for: `running` only turns once the process is up,
+    // and a frame is drawn in between.
+    if (!process.answered && !process.counted) {
+      process.counted = true
+      root.firstReads++
+    }
     process.command = command
     process.began = process.writes
     process.running = true
   }
+
+  // Readers still out on their first answer. Until they are back, a page with
+  // nothing on it has not been read yet, which is not the same as empty.
+  property int firstReads: 0
+
+  // Whether the page just opened has had its chance to ask. Pages ask from a
+  // timer that fires as it starts, which is a frame after the page is up; this
+  // one is started the same way behind them, so it fires once they have.
+  property bool pageAsked: true
+  Timer { id: askedTimer; triggeredOnStart: true; onTriggered: root.pageAsked = true }
 
   // One reader: run it, parse what it printed, hand it over. A failed read
   // leaves the last good answer on screen rather than blanking the page.
@@ -465,6 +483,10 @@ Item {
     // just clicked back. It is asked for again instead.
     property int writes: 0
     property int began: 0
+
+    // Whether it has been read to the end once, whatever came of it.
+    property bool answered: false
+    property bool counted: false
 
     stdout: StdioCollector {
       waitForEnd: true
@@ -483,6 +505,10 @@ Item {
     }
 
     onRunningChanged: {
+      if (!running && poller.owedCommand === null && poller.counted && !poller.answered) {
+        poller.answered = true
+        root.firstReads--
+      }
       if (running || poller.owedCommand === null) return
       var next = poller.owedCommand
       poller.owedCommand = null
@@ -1780,7 +1806,9 @@ Item {
   onPageIdChanged: {
     navIndex = -1
     navRows = []
+    pageAsked = false
     bodyLoader.setSource(sectionSource(pageId), { app: root })
+    askedTimer.restart()
   }
 
   // A page may say something truer about itself than its file path — what the
@@ -2820,6 +2848,23 @@ Item {
               // setSource passes `app` in as an initial property, so a page's
               // bindings never evaluate against a null window.
               Component.onCompleted: setSource(root.sectionSource(root.pageId), { app: root })
+            }
+
+            // A page is found by every setting it can have, and this machine
+            // may not have the one that was typed: a drive that keeps its
+            // health to itself has no temperature to show.
+            Text {
+              textFormat: Text.PlainText
+              x: bodyScroll.gutter
+              y: bodyScroll.gutter
+              width: bodyLoader.width
+              visible: root.searching && root.loaded && root.pageAsked && root.firstReads === 0
+                && bodyLoader.implicitHeight === 0
+              text: Ui.Strings.t("window.noMatches")
+              wrapMode: Text.WordWrap
+              color: root.muted
+              font.family: root.fontFamily
+              font.pixelSize: Style.font.caption
             }
           }
 

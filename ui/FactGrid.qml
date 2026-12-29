@@ -3,6 +3,7 @@ import QtQuick
 import QtQuick.Layouts
 import qs.Commons
 import "." as Local
+import "walk.js" as Walk
 
 // A block of readings about one thing, in columns.
 //
@@ -41,8 +42,25 @@ Item {
 
   readonly property real gap: Style.space(14)
 
-  // Content rather than a row, so a group counts it as something and does not
-  // take itself away as empty.
+  // Said for the group and not acted on here: the facts describe what the rest
+  // of the card names, so the card stays or goes as one thing.
+  property var nav: null
+  property string groupTitle: ""
+  Component.onCompleted: {
+    facts.groupTitle = Walk.groupTitle(facts)
+    facts.nav = Walk.controller(facts)
+  }
+
+  readonly property bool searchHidden: {
+    if (facts.nav === null || facts.nav.searching !== true) return false
+    var words = []
+    for (let i = 0; i < facts.layout.length; i++) {
+      let fact = facts.layout[i]
+      if (fact.rule !== true) words.push(fact.label, facts.values[fact.key])
+    }
+    return !facts.nav.rowMatches(words.join(" "), "", facts.groupTitle)
+  }
+
   implicitHeight: grid.implicitHeight
 
   // GridLayout rather than Grid: a plain Grid has no notion of a span, so a

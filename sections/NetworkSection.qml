@@ -481,7 +481,7 @@ Ui.SectionBody {
     }
 
     Ui.DataTable {
-      visible: page.hostEntries.length > 0
+      visible: !searchHidden && page.hostEntries.length > 0
       columns: [
         { title: Ui.Strings.t("common.name"), weight: 3 },
         { title: Ui.Strings.t("network.address"), weight: 1 }

@@ -98,7 +98,7 @@ Ui.SectionBody {
     }
 
     Ui.DataTable {
-      visible: page.showsRules
+      visible: !searchHidden && page.showsRules
       columns: [
         { title: Ui.Strings.t("security.port"), weight: 1 },
         { title: Ui.Strings.t("security.for"), weight: 1.4 },
