@@ -411,6 +411,13 @@ Item {
   function pollHosts() { pollInto(hostsPoll, ["hosts", "list"]) }
   Poller { id: hostsPoll; onParsed: function(value) { root.hostsLive = value } }
 
+  // Renaming asks for a password in a terminal, and nothing says when that is
+  // over or how it went. The Network page keeps asking instead.
+  property var hostnameLive: null
+  readonly property var hostname: hostnameLive !== null ? hostnameLive : ({})
+  function pollHostname() { pollInto(hostnamePoll, ["hostname", "poll"]) }
+  Poller { id: hostnamePoll; onParsed: function(value) { root.hostnameLive = value } }
+
   // The one outbound request this window makes. Asking is free: `news fetch`
   // checks the cache's age itself and does nothing if it is still warm, so the
   // page can ask on every open and on a timer without either being a request.
@@ -1639,8 +1646,9 @@ Item {
     return command === "overview" || command === "disk" || command === "processes"
       || command === "packages" || command === "apps" || command === "usage" || command === "news"
       || command === "about"
-      // Opening an editor changes nothing until the editor is closed.
-      || command === "hosts"
+      // Opening an editor changes nothing until the editor is closed, nor a
+      // terminal until its password is given.
+      || command === "hosts" || command === "hostname"
       // Starting the migration only detaches it; the Overview poll is what
       // hears how it went.
       || command === "migrate"

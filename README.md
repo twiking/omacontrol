@@ -43,7 +43,8 @@ read yet.
 The connection you are on and how it is doing: addresses, signal, channel,
 traffic, ping to the router, and a warning when something else is crowding
 the channel. Join another network, share this one as a QR code, run a speed
-test, pick the Wi-Fi band and DNS provider, and see the hosts file.
+test, pick the Wi-Fi band and DNS provider, rename this computer, and see the
+hosts file.
 </td>
 </tr>
 <tr>

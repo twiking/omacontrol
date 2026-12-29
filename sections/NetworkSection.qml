@@ -227,7 +227,13 @@ Ui.SectionBody {
   Component.onCompleted: { app.readPublicIp(); app.pollHosts() }
   Connections {
     target: page.app
-    function onShownChanged() { if (page.app.shown) { page.app.readPublicIp(); page.app.pollHosts() } }
+    function onShownChanged() {
+      if (page.app.shown) { page.app.readPublicIp(); page.app.pollHosts(); return }
+      // Closed on a name half typed, or on one still waiting for its password:
+      // neither is this computer's name, so neither is there on the way back.
+      if (hostnameRow.editing) hostnameRow.navStopEditing()
+      hostnameRow.restore()
+    }
   }
 
   Timer {
@@ -248,7 +254,7 @@ Ui.SectionBody {
     running: page.app.shown
     repeat: true
     triggeredOnStart: true
-    onTriggered: page.app.pollWifi()
+    onTriggered: { page.app.pollWifi(); page.app.pollHostname() }
   }
 
   // ---- what you are on -----------------------------------------------------
@@ -459,6 +465,43 @@ Ui.SectionBody {
         description: modelData.speedMbit ? Ui.Strings.t("network.linkAt").arg(modelData.speedMbit) : Ui.Strings.t("network.cableConnected")
         value: modelData.connection ? String(modelData.connection) : String(modelData.state)
       }
+    }
+  }
+
+  // ---- what this computer is called ----------------------------------------
+  readonly property string hostname: app.hostname.name !== undefined ? String(app.hostname.name) : ""
+  readonly property bool canRename: app.hostname.canRename === true
+
+  // The rule Omarchy's own command holds a hostname to.
+  function hostnameError(name) {
+    return /^[A-Za-z0-9]([A-Za-z0-9-]{0,61}[A-Za-z0-9])?$/.test(name) ? ""
+      : name === "" ? Ui.Strings.t("network.giveHostname")
+      : Ui.Strings.t("network.badHostname")
+  }
+
+  Ui.SettingGroup {
+    title: Ui.Strings.t("network.thisComputer")
+    visible: !searchEmpty && page.hostname !== ""
+
+    Ui.TextRow {
+      id: hostnameRow
+      label: Ui.Strings.t("network.hostname")
+      description: Ui.Strings.t("network.hostnameDescription")
+      visible: !searchHidden && page.canRename
+      value: page.hostname
+      error: page.hostnameError(currentText)
+      buttonText: Ui.Strings.t("network.rename")
+      // The terminal that asks for the password opens underneath this window.
+      onCommitted: function(next) { page.app.run(["hostname", "set", next]); page.app.hide() }
+    }
+
+    // The label by way of the row above: written out again, the search would
+    // count one setting twice.
+    Ui.ReadingRow {
+      label: hostnameRow.label
+      description: Ui.Strings.t("network.hostnameReadOnly")
+      visible: !searchHidden && !page.canRename
+      value: page.hostname
     }
   }
 

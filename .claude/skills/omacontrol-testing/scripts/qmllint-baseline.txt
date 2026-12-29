@@ -110,6 +110,7 @@
 1	Warning	ui/StatCard.qml	Member "display" not found on type "QObject" [missing-property]
 1	Warning	ui/StatCard.qml	Member "hairline" not found on type "QObject" [missing-property]
 2	Warning	ui/Tag.qml	Member "caption" not found on type "QObject" [missing-property]
+1	Warning	ui/TextRow.qml	Member "caption" not found on type "QObject" [missing-property]
 1	Warning	ui/ToggleTile.qml	Member "body" not found on type "QObject" [missing-property]
 1	Warning	ui/ToggleTile.qml	Member "caption" not found on type "QObject" [missing-property]
 2	Warning	ui/ToggleTile.qml	Member "hairline" not found on type "QObject" [missing-property]
