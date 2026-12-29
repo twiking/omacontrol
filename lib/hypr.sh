@@ -474,17 +474,23 @@ kb_check() {
   die "xkb cannot build a keymap from layout ${layout:-us}${variant:+ variant $variant} — left as it was"
 }
 
-hypr_set() {
-  local key=$1 value=$2 spec keyword type
-  spec=$(hypr_keyword "$key") || return 1
-  keyword=${spec%% *}
-  type=${spec##* }
-
+hypr_check_value() {
+  local type=$1 value=$2
   case $type in
     int|css) [[ $value =~ ^-?[0-9]+$ ]] || die "'$value' is not a whole number" ;;
     float) [[ $value =~ ^-?[0-9]+(\.[0-9]+)?$ ]] || die "'$value' is not a number" ;;
     bool) [[ $value == true || $value == false ]] || die "'$value' is not true or false" ;;
   esac
+}
+
+hypr_set() {
+  local key=$1 value=$2 spec keyword type held=false
+  spec=$(hypr_keyword "$key") || return 1
+  keyword=${spec%% *}
+  type=${spec##* }
+
+  hypr_check_value "$type" "$value"
+  omarchy_holds "$key" && held=true
 
   kb_check "$key" "$value"
 
@@ -505,12 +511,18 @@ hypr_set() {
     # so a setting whose original value is false would read back as null and
     # never match — which is every switch that starts off.
     original=$(jq -c --arg k "$key" '(.hyprOriginal // {}) | if has($k) then .[$k] else null end' <<<"$store")
+  elif [[ $held == true ]]; then
+    # What is on screen is Omarchy's switch and not what the setting was. Kept
+    # as the original, it would make asking for that very value later on look
+    # like a change taken back, and drop it.
+    original=null
   else
     original=$(hypr_read "$key")
     original=${original:-null}
   fi
 
-  if [[ $json == "$original" ]]; then
+  # As numbers: a slider says 2.00 where Hyprland said 2.
+  if jq -en --argjson a "$json" --argjson b "$original" '$a == $b' >/dev/null; then
     edit_store 'if .hypr then .hypr |= del(.[$key]) else . end
       | if .hyprOriginal then .hyprOriginal |= del(.[$key]) else . end' --arg key "$key"
     # Hyprland has no way to unset a keyword, so the value comes back the same
@@ -520,7 +532,8 @@ hypr_set() {
     return
   fi
 
-  hypr_apply_live "$keyword" "$value" "$type"
+  # Held, it would show until the next reload and then go back.
+  [[ $held == true ]] || hypr_apply_live "$keyword" "$value" "$type"
 
   edit_store '.hypr = ((.hypr // {}) | .[$key] = $value)
     | .hyprOriginal = ((.hyprOriginal // {}) | (if has($key) then . else .[$key] = $original end))' \
@@ -539,14 +552,18 @@ hypr_set() {
 # generated file is rewritten without the key and the config reloaded, which
 # is what makes the old value take effect again.
 hypr_changed() {
-  jq -c '(.hypr // {}) | keys' <<<"$(read_store)"
+  # Not the half of a lifted corner preset that is only there to keep it.
+  jq -c '. as $s | (.hypr // {}) | keys | map(select(. as $k
+    | (($s.corners.sets // {}) | has($k)) and $s.corners.sets[$k] == $s.hypr[$k] | not))' <<<"$(read_store)"
 }
 
 hypr_reset() {
-  local key=$1
+  local key=$1 rc=0
   [[ -n $key ]] || die "no setting given"
 
   if [[ $key == --all ]]; then
+    # On its own, so a preset that will not come back does not keep the rest.
+    ( corners_restore ) || rc=1
     edit_store '.hypr = {} | .hyprOriginal = {}'
   else
     hypr_keyword "$key" >/dev/null || die "unknown setting '$key'"
@@ -559,6 +576,142 @@ hypr_reset() {
   # edit_store has already re-rendered the managed file; the reload is what
   # makes Hyprland forget the value it is still holding.
   hyprctl reload >/dev/null 2>&1 || true
+  return $rc
+}
+
+# ------------------------------------------------ what Omarchy's switches hold
+#
+# Omarchy keeps a choice from its Appearance menu as a file of its own, loaded
+# after ours, and what such a file sets cannot be set here. Going by the files
+# and not by the version, an Omarchy without them holds nothing.
+OMARCHY_FLAGS="${XDG_STATE_HOME:-$HOME_DIR/.local/state}/omarchy/toggles/hypr"
+
+omarchy_loads_toggles() {
+  [[ -f $HYPR_DIR/hyprland.lua ]] && grep -qE "$HYPR_TOGGLES_RE" "$HYPR_DIR/hyprland.lua"
+}
+
+omarchy_flagged() { [[ -f $OMARCHY_FLAGS/$1.lua ]] && omarchy_loads_toggles; }
+
+# Without a GPU the glassy looks leave blur alone (default/hypr/glass.lua).
+omarchy_glass_idle() {
+  [[ -e ${XDG_RUNTIME_DIR:-}/hypr/${HYPRLAND_INSTANCE_SIGNATURE:-}/omarchy-software-rendering ]] \
+    && ! omarchy-toggle-enabled animations-without-gpu 2>/dev/null
+}
+
+# "<our key> <what holds it>", a line each. Window corners are not here: a
+# rounding set in this window takes their place, see corners_set.
+omarchy_held() {
+  local blur="blur-size blur-passes blur-noise blur-contrast blur-brightness
+    blur-vibrancy blur-vibrancy-darkness blur-xray blur-popups" flag
+
+  # Glass takes its cue from this one, so with both it is animations that
+  # decide whether there is any blur.
+  if omarchy_flagged no-animations; then printf '%s animations\n' blur shadow
+  else blur+=" blur"; fi
+
+  omarchy_flagged window-no-gaps && printf '%s no-gaps\n' gaps-in gaps-out border-size rounding
+
+  omarchy_glass_idle || for flag in window-glassy bar-glassy dock-glassy; do
+    # Unquoted: one line for every key in the list.
+    # shellcheck disable=SC2086
+    omarchy_flagged $flag && printf "%s $flag\\n" $blur
+  done
+
+  # 4.5 faded only some windows, which full opacity still answers for.
+  omarchy_flagged window-glassy && grep -qF 'o.window(".*"' "$OMARCHY_FLAGS/window-glassy.lua" \
+    && echo "opaque-windows window-glassy"
+  return 0
+}
+
+omarchy_holds() { [[ $'\n'$(omarchy_held) == *$'\n'"$1 "* ]]; }
+
+# { "blur": ["dock-glassy"] }, for the page to say so.
+omarchy_held_json() {
+  omarchy_held | jq -R -s -c 'split("\n") | map(select(. != "") | split(" "))
+    | group_by(.[0]) | map({ key: .[0][0], value: map(.[1]) }) | from_entries'
+}
+
+# The key that brings the gaps back, as it is bound now. Found by the name
+# Omarchy gives it, which Hyprland holds untranslated.
+gaps_toggle_key() {
+  omarchy_flagged window-no-gaps || return 0
+  capture hyprctl -j binds | jq -r '[ .[] | select(.description == "Toggle window gaps" and .key != "") ]
+    | first // empty | .modmask as $m
+    | [ (if ($m / 64 | floor) % 2 == 1 then "Super" else empty end),
+        (if ($m / 4 | floor) % 2 == 1 then "Ctrl" else empty end),
+        (if ($m / 8 | floor) % 2 == 1 then "Alt" else empty end),
+        (if $m % 2 == 1 then "Shift" else empty end),
+        (.key | .[:1] + (.[1:] | ascii_downcase)) ] | join(" + ")' 2>/dev/null
+}
+
+# ------------------------------------------------------------ window corners
+#
+# Omarchy's Window Corners are a preset and ours a number, two answers to one
+# question, so setting a number here lifts the preset. What it was and what it
+# set are kept, and putting the number back puts the preset back.
+corners_preset() {
+  if omarchy_flagged corners-sharp; then echo sharp
+  elif omarchy_flagged corners-rounded; then echo rounded; fi
+}
+
+# { "rounding": 6, "rounding-power": 3 }
+corners_preset_sets() {
+  read_file "$OMARCHY_FLAGS/corners-$1.lua" \
+    | sed -nE 's/^[[:space:]]*(rounding|rounding_power)[[:space:]]*=[[:space:]]*([0-9.]+).*/\1 \2/p' \
+    | jq -R -s -c 'split("\n") | map(select(. != "") | split(" ")
+        | { key: (.[0] | gsub("_"; "-")), value: (.[1] | tonumber) }) | from_entries'
+}
+
+corners_set() {
+  local key=$1 value=$2 preset sets spec
+  spec=$(hypr_keyword "$key")
+  hypr_check_value "${spec##* }" "$value"
+
+  preset=$(corners_preset)
+  if [[ -n $preset ]]; then sets=$(corners_preset_sets "$preset")
+  else sets=$(jq -c '.corners.sets // {}' <<<"$(read_store)"); fi
+  # Sharp corners say nothing about the curve.
+  jq -e --arg k "$key" 'has($k)' <<<"$sets" >/dev/null || { hypr_set "$key" "$value"; return; }
+
+  if [[ -n $preset ]]; then
+    jq -e --arg k "$key" --argjson v "$value" '.[$k] == $v' <<<"$sets" >/dev/null && return 0
+    # Written before the preset goes, so the corners never pass through the
+    # theme's on the way. All it set, or a new curve would lose the rounding.
+    edit_store '.corners = { preset: $preset, sets: $sets }
+      | .hypr = ((.hypr // {}) + $sets | .[$key] = $value)' \
+      --arg preset "$preset" --argjson sets "$sets" --arg key "$key" --argjson value "$value"
+    omarchy-hyprland-corners theme >/dev/null 2>&1
+    [[ -z $(corners_preset) ]] || die "Omarchy could not let go of its $preset corners"
+    return 0
+  fi
+
+  edit_store '.hypr = ((.hypr // {}) | .[$key] = $value)' --arg key "$key" --argjson value "$value"
+  if jq -e '. as $s | .corners.sets | to_entries | all(.value == $s.hypr[.key])' <<<"$(read_store)" >/dev/null; then
+    corners_restore
+  else
+    hyprctl reload >/dev/null 2>&1 || true
+  fi
+}
+
+corners_restore() {
+  local preset
+  preset=$(jq -r '.corners.preset // empty' <<<"$(read_store)")
+  [[ -n $preset ]] || return 0
+  # One picked in Omarchy since is newer than the one kept here.
+  if [[ -z $(corners_preset) ]]; then
+    omarchy-hyprland-corners "$preset" >/dev/null 2>&1
+    [[ $(corners_preset) == "$preset" ]] || die "Omarchy could not bring back its $preset corners"
+  fi
+  edit_store 'reduce (.corners.sets | keys[]) as $k (.; del(.hypr[$k], .hyprOriginal[$k])) | del(.corners)'
+  hyprctl reload >/dev/null 2>&1 || true
+}
+
+corners_reset() {
+  local key=$1 was
+  was=$(jq -c --arg k "$key" '.corners.sets[$k] // empty' <<<"$(read_store)")
+  if [[ -z $was ]]; then hypr_reset "$key"
+  elif [[ -n $(corners_preset) ]]; then corners_restore
+  else corners_set "$key" "$was"; fi
 }
 
 # ------------------------------------------------- animations, on and off
@@ -567,16 +720,10 @@ hypr_reset() {
 # file, so an override of ours cannot turn on what that flag has off (#51).
 # Where the flag is loaded, it is what gets set.
 omarchy_keeps_animations() {
-  command -v omarchy-toggle-animations >/dev/null 2>&1 \
-    && [[ -f $HYPR_DIR/hyprland.lua ]] \
-    && grep -qE "$HYPR_TOGGLES_RE" "$HYPR_DIR/hyprland.lua"
+  command -v omarchy-toggle-animations >/dev/null 2>&1 && omarchy_loads_toggles
 }
 
-# The flag and not the state of the animations: only the flag is loaded late
-# enough to overrule the blur and shadow set here as well.
-animations_flagged_off() {
-  omarchy_keeps_animations && omarchy-hyprland-toggle-enabled no-animations 2>/dev/null
-}
+animations_flagged_off() { omarchy_flagged no-animations; }
 
 animations_set() {
   local value=$1

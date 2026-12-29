@@ -181,8 +181,10 @@ set_key_apply() {
     monitor:*:*) local rest=${key#monitor:}; monitor_set "${rest%:*}" "${rest##*:}" "$value" ;;
     animation-speed)
       [[ $value =~ ^[0-9]+(\.[0-9]+)?$ ]] || die "'$value' is not a speed"
-      extras_set animation-speed "$value" 1 ;;
+      # As a number: the slider says 1.00, and that is no change.
+      extras_set animation-speed "$(jq -cn --arg v "$value" '$v | tonumber * 1')" 1 ;;
     animations) animations_set "$value" ;;
+    rounding|rounding-power) corners_set "$key" "$value" ;;
     opaque-windows)
       [[ $value == true || $value == false ]] || die "'$value' is not true or false"
       extras_set opaque-windows "$value" false ;;
@@ -384,5 +386,8 @@ setting_reset() {
     return
   fi
 
-  hypr_reset "$key"
+  case $key in
+    rounding|rounding-power) corners_reset "$key" ;;
+    *) hypr_reset "$key" ;;
+  esac
 }

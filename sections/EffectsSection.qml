@@ -13,24 +13,18 @@ Ui.SectionBody {
 
   readonly property bool blurOn: app.hyprValue("blur", false) === true
   readonly property bool shadowOn: app.hyprValue("shadow", false) === true
-  // Omarchy's animations switch turns these two off with it, and is read after
-  // anything set here, so until it is on again they have nothing to answer to.
-  // A floating workspace puts the shadow back on after that.
-  readonly property bool heldOff: app.hyprValue("effects-held-off", false) === true
-  readonly property bool shadowHeld: heldOff && !shadowOn
   readonly property bool glowOn: app.hyprValue("glow", false) === true
 
   Ui.SettingGroup {
     title: Ui.Strings.t("effects.blur")
-    note: Ui.Strings.t("effects.blurNote")
+    note: page.app.isHeld("blur") ? page.app.heldNote("blur") : Ui.Strings.t("effects.blurNote")
 
     // "Enabled", not the effect's own name: the heading above has already
     // said which effect this is, and a row repeating it read as a second,
     // different Blur.
     Ui.SwitchRow {
       label: Ui.Strings.t("common.enabled")
-      description: page.heldOff ? Ui.Strings.t("effects.heldOff") : ""
-      enabled: !page.heldOff
+      held: page.app.isHeld("blur")
       checked: page.blurOn
       onRequested: function(next) { page.app.setHypr("blur", next ? "true" : "false") }
       changed: page.app.isChanged("blur")
@@ -41,6 +35,7 @@ Ui.SectionBody {
       label: Ui.Strings.t("common.size")
       description: Ui.Strings.t("effects.blurRadius")
       enabled: page.blurOn
+      held: page.app.isHeld("blur-size")
       value: page.app.hyprValue("blur-size", 8)
       from: 1
       to: 20
@@ -53,6 +48,7 @@ Ui.SectionBody {
       label: Ui.Strings.t("effects.passes")
       description: Ui.Strings.t("effects.passesDescription")
       enabled: page.blurOn
+      held: page.app.isHeld("blur-passes")
       value: page.app.hyprValue("blur-passes", 1)
       from: 1
       to: 5
@@ -65,6 +61,7 @@ Ui.SectionBody {
       label: Ui.Strings.t("effects.noise")
       description: Ui.Strings.t("effects.noiseDescription")
       enabled: page.blurOn
+      held: page.app.isHeld("blur-noise")
       minimum: 0
       maximum: 0.2
       value: page.app.hyprValue("blur-noise", 0.02)
@@ -76,6 +73,7 @@ Ui.SectionBody {
     Ui.FactorRow {
       label: Ui.Strings.t("effects.contrast")
       enabled: page.blurOn
+      held: page.app.isHeld("blur-contrast")
       minimum: 0
       maximum: 2
       value: page.app.hyprValue("blur-contrast", 1)
@@ -87,6 +85,7 @@ Ui.SectionBody {
     Ui.FactorRow {
       label: Ui.Strings.t("effects.brightness")
       enabled: page.blurOn
+      held: page.app.isHeld("blur-brightness")
       minimum: 0
       maximum: 2
       value: page.app.hyprValue("blur-brightness", 1)
@@ -99,6 +98,7 @@ Ui.SectionBody {
       label: Ui.Strings.t("effects.vibrancy")
       description: Ui.Strings.t("effects.vibrancyDescription")
       enabled: page.blurOn
+      held: page.app.isHeld("blur-vibrancy")
       value: page.app.hyprValue("blur-vibrancy", 0.17)
       onCommitted: function(next) { page.app.setHypr("blur-vibrancy", next) }
       changed: page.app.isChanged("blur-vibrancy")
@@ -109,6 +109,7 @@ Ui.SectionBody {
       label: Ui.Strings.t("effects.vibrancyDarkness")
       description: Ui.Strings.t("effects.vibrancyDarknessDescription")
       enabled: page.blurOn
+      held: page.app.isHeld("blur-vibrancy-darkness")
       value: page.app.hyprValue("blur-vibrancy-darkness", 0)
       onCommitted: function(next) { page.app.setHypr("blur-vibrancy-darkness", next) }
       changed: page.app.isChanged("blur-vibrancy-darkness")
@@ -119,6 +120,7 @@ Ui.SectionBody {
       label: Ui.Strings.t("effects.xRay")
       description: Ui.Strings.t("effects.xRayDescription")
       enabled: page.blurOn
+      held: page.app.isHeld("blur-xray")
       checked: page.app.hyprValue("blur-xray", false) === true
       onRequested: function(next) { page.app.setHypr("blur-xray", next ? "true" : "false") }
       changed: page.app.isChanged("blur-xray")
@@ -139,6 +141,7 @@ Ui.SectionBody {
       label: Ui.Strings.t("effects.popups")
       description: Ui.Strings.t("effects.popupsDescription")
       enabled: page.blurOn
+      held: page.app.isHeld("blur-popups")
       checked: page.app.hyprValue("blur-popups", false) === true
       onRequested: function(next) { page.app.setHypr("blur-popups", next ? "true" : "false") }
       changed: page.app.isChanged("blur-popups")
@@ -148,15 +151,14 @@ Ui.SectionBody {
 
   Ui.SettingGroup {
     title: Ui.Strings.t("effects.shadow")
-    note: Ui.Strings.t("effects.shadowNote")
+    note: page.app.isHeld("shadow") ? page.app.heldNote("shadow") : Ui.Strings.t("effects.shadowNote")
 
     // "Enabled", not the effect's own name: the heading above has already
     // said which effect this is, and a row repeating it read as a second,
     // different Blur.
     Ui.SwitchRow {
       label: Ui.Strings.t("common.enabled")
-      description: page.shadowHeld ? Ui.Strings.t("effects.heldOff") : ""
-      enabled: !page.shadowHeld
+      held: page.app.isHeld("shadow")
       checked: page.shadowOn
       onRequested: function(next) { page.app.setHypr("shadow", next ? "true" : "false") }
       changed: page.app.isChanged("shadow")

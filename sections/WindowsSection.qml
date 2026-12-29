@@ -8,10 +8,12 @@ Ui.SectionBody {
   property var app: null
   Ui.SettingGroup {
     title: Ui.Strings.t("windows.gapsAndBorders")
+    note: page.app.heldNote("gaps-in")
 
     Ui.NumberRow {
       label: Ui.Strings.t("windows.innerGaps")
       suffix: "px"
+      held: page.app.isHeld("gaps-in")
       value: page.app.hyprValue("gaps-in", 0)
       from: 0
       to: 40
@@ -23,6 +25,7 @@ Ui.SectionBody {
     Ui.NumberRow {
       label: Ui.Strings.t("windows.outerGaps")
       suffix: "px"
+      held: page.app.isHeld("gaps-out")
       value: page.app.hyprValue("gaps-out", 0)
       from: 0
       to: 60
@@ -34,6 +37,7 @@ Ui.SectionBody {
     Ui.NumberRow {
       label: Ui.Strings.t("windows.borderWidth")
       suffix: "px"
+      held: page.app.isHeld("border-size")
       value: page.app.hyprValue("border-size", 0)
       from: 0
       to: 10
@@ -78,6 +82,7 @@ Ui.SectionBody {
     Ui.NumberRow {
       label: Ui.Strings.t("windows.cornerRounding")
       suffix: "px"
+      held: page.app.isHeld("rounding")
       value: page.app.hyprValue("rounding", 0)
       from: 0
       to: 30
@@ -144,7 +149,9 @@ Ui.SectionBody {
     Ui.SwitchRow {
       label: Ui.Strings.t("windows.fullOpacity")
       description: Ui.Strings.t("windows.fullOpacityDescription")
-      checked: page.app.hyprValue("opaque-windows", false) === true
+      held: page.app.isHeld("opaque-windows")
+      heldNote: page.app.heldNote("opaque-windows")
+      checked: !held && page.app.hyprValue("opaque-windows", false) === true
       onRequested: function(next) { page.app.setHypr("opaque-windows", next ? "true" : "false") }
       changed: page.app.isChanged("opaque-windows")
       onResetRequested: page.app.resetSetting("opaque-windows")

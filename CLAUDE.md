@@ -122,7 +122,7 @@ setting:
 | Disk, Processes | nowhere — readings, plus the two or three things there are to *do* |
 
 **Most of the store is not settings** — `hypr`/`hyprOriginal`, `written`,
-`devices`, `monitors`, `bindings` and `extras` exist to say what changed and
+`corners`, `devices`, `monitors`, `bindings` and `extras` exist to say what changed and
 put it back. The exceptions own themselves and nothing else holds them:
 `windowRules`, `workspaceRules`, `barHidden`, `newsRead`, `newsSeeded`,
 `dismissed`, `monitorsSchema`.

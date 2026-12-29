@@ -1307,7 +1307,7 @@ Item {
       return
     }
     var row = navCurrent()
-    if (row) row.navActivate()
+    if (row && row.held !== true) row.navActivate()
   }
 
   // Backspace on a changed setting is the (reset) beside its name. A setting
@@ -1350,7 +1350,7 @@ Item {
     }
 
     var row = navBlocker !== null ? navBlocker : navCurrent()
-    var own = row && row.navKeys ? row.navKeys : []
+    var own = row && row.navKeys && row.held !== true ? row.navKeys : []
     for (let i = 0; i < own.length; i++) keys.push(navCaps(own[i]))
 
     // Only offered when there is something to hand back.
@@ -1373,7 +1373,7 @@ Item {
   function navStep(delta) {
     if (navInSidebar) return
     var row = navCurrent()
-    if (row) row.navStep(delta)
+    if (row && row.held !== true) row.navStep(delta)
   }
 
   // What Alt walks: every page in sidebar order, an item's own pages included
@@ -1414,6 +1414,26 @@ Item {
   function hyprValue(key, fallback) {
     var value = hypr ? hypr[key] : undefined
     return value === undefined || value === null ? fallback : value
+  }
+
+  // The settings one of Omarchy's own switches decides for now, and the
+  // sentence that says which.
+  readonly property var heldSettings: hyprValue("held", ({}))
+  function isHeld(key) { return heldSettings[key] !== undefined }
+  function heldNote(key) {
+    var by = isHeld(key) ? heldSettings[key] : []
+    var gapsKey = String(hyprValue("gaps-key", ""))
+    return by.map(function(one) {
+      switch (one) {
+        case "animations": return Ui.Strings.t("held.animations")
+        case "window-glassy": return Ui.Strings.t("held.glassyWindows")
+        case "bar-glassy": return Ui.Strings.t("held.glassyBar")
+        case "dock-glassy": return Ui.Strings.t("held.glassyDock")
+        case "no-gaps": return gapsKey !== "" ? Ui.Strings.t("held.noGapsKey").arg(gapsKey)
+          : Ui.Strings.t("held.noGaps")
+      }
+      return ""
+    }).join(" ")
   }
 
   // A refresh asked for while one is already out used to be dropped. The read

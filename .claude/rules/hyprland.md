@@ -35,12 +35,31 @@ which load **after** the managed file, so an override of ours could never turn
 animations back on (#51). `animations_set` sets that flag where it is loaded,
 and writes an override only to get past a `looknfeel.lua` that has them off.
 
-- **The flag takes blur and shadow with it.** While it is there the Effects
-  page's switches for those two are held off and say why.
+- **The flag takes blur and shadow with it.** See the next section.
 - **An override for off is never written.** It would keep animations off after
   Omarchy's own switch turned them on.
 - An old one becomes the flag on the next state read, unless blur or shadow is
   on screen, which the flag would take away.
+
+## What Omarchy's other switches hold
+
+Every choice under Omarchy's Appearance > Windows, and a glassy bar or dock,
+is a file in the same directory, loaded after ours. What it sets cannot be set
+here: the value goes into the store and the screen never moves.
+
+- **`omarchy_held` is the one list** of which of our keys each file holds, and
+  by whom. It reaches a page as `app.isHeld(key)` and `app.heldNote(key)`: the
+  row's control is dead but its own change can still be put back, and the
+  group's note says why, where a search that hides a row cannot take it along.
+  A row held alone says it itself, as `heldNote`.
+- **The dock's is on by default** from 4.6, so on most desktops the Blur rows
+  are held. That is what is true, not a bug in the page.
+- **A value read while its key is held is the switch's**, so it is never kept as
+  the original. `hypr_set` keeps null, which no value equals.
+- **Window corners are lifted, not held.** A preset and a number answer the same
+  question, so setting a rounding takes the preset away and `.corners` in the
+  store keeps which it was and all it set. Back at those values, the preset goes
+  back.
 
 ## Keyboard values that will not compile
 

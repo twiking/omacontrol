@@ -27,15 +27,17 @@ state_monitors() { monitor_state 2>/dev/null || echo '[]'; }
 
 # Speed and full opacity are not keywords, so they ride along with the ones
 # that are: the window asks for them the same way and does not have to know
-# the difference. So do the two facts about Omarchy's animations switch: that
-# it takes blur and shadow with it, and that it has them off now.
+# the difference. So does what Omarchy's own switches say about them: whether
+# the one for animations takes blur and shadow with it, and what is held now.
 state_hypr() {
   jq -c --argjson speed "$(extras_get animation-speed 1)" \
     --argjson opaque "$(extras_get opaque-windows false)" \
     --argjson cover "$(omarchy_keeps_animations && echo true || echo false)" \
-    --argjson held "$(animations_flagged_off && echo true || echo false)" \
+    --argjson held "$(omarchy_held_json)" --arg gapsKey "$(gaps_toggle_key)" \
     '. + { "animation-speed": $speed, "opaque-windows": $opaque,
-           "animations-cover-effects": $cover, "effects-held-off": $held }' <<<"$(hypr_state)"
+           "animations-cover-effects": $cover, "gaps-key": $gapsKey,
+           # A floating workspace puts the shadow back on after the switch.
+           held: (if .shadow == true then $held | del(.shadow) else $held end) }' <<<"$(hypr_state)"
 }
 
 # Everything this window has a hand in: the Hyprland keys it overrides, the
