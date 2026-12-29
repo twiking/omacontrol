@@ -92,7 +92,10 @@ try_take() {
     expired || { flock -u 9; return 1; }
     previous=$(holder .name)
   fi
+  # Whoever has the turn and asks for another tree is not in the queue: behind
+  # somebody who is waiting for them, neither would ever move.
   for place in "$dir/queue"/*; do
+    [ "$(holder .name)" = "$name" ] && break
     [ "$place" = "$ticket" ] && break
     if [ "$(($(now) - $(stat -c %Y "$place" 2>/dev/null || echo 0)))" -gt "$abandoned" ]; then
       rm -f "$place"
