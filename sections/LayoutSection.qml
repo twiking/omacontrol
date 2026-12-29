@@ -7,11 +7,20 @@ import "../ui" as Ui
 // The tiling engine, and the knobs belonging to whichever one is running.
 // Showing all three engines' settings at once would mostly show settings that
 // do nothing, so each group appears only when its engine is the active one.
+//
+// Omarchy keeps the default layout itself from 4.5 on, and what it has saved
+// wins over Hyprland's setting, so there it is asked and told instead.
 Ui.SectionBody {
   id: page
   property var app: null
 
-  readonly property string engine: String(app.hyprValue("layout", "dwindle"))
+  readonly property bool omarchyKeeps: app.layoutDefault !== ""
+  readonly property string engine: omarchyKeeps
+    ? app.layoutDefault : String(app.hyprValue("layout", "dwindle"))
+  // A layout picked in 1.2.0 or earlier is a change to Hyprland's setting, and
+  // goes back as one.
+  readonly property string settingKey: omarchyKeeps && !app.isChanged("layout")
+    ? "workspace-layout" : "layout"
 
   Ui.SettingGroup {
     title: Ui.Strings.t("layout.engine")
@@ -19,15 +28,23 @@ Ui.SectionBody {
     Ui.ChoiceRow {
       label: Ui.Strings.t("common.layout")
       description: Ui.Strings.t("layout.layoutDescription")
+        + (page.omarchyKeeps ? " " + Ui.Strings.t("layout.openWindowsKeep") : "")
       value: page.engine
-      options: [
-        { value: "dwindle", label: Ui.Strings.t("layout.dwindle") },
-        { value: "master", label: Ui.Strings.t("layout.master") },
-        { value: "scrolling", label: Ui.Strings.t("layout.scrolling") }
-      ]
-      onPicked: function(next) { page.app.setHypr("layout", next) }
-      changed: page.app.isChanged("layout")
-      onResetRequested: page.app.resetSetting("layout")
+      options: {
+        var out = [
+          { value: "dwindle", label: Ui.Strings.t("layout.dwindle") },
+          { value: "scrolling", label: Ui.Strings.t("layout.scrolling") }
+        ]
+        // Omarchy's default can be floating and cannot be master, so there
+        // master is offered only to whoever is already on it.
+        if (page.omarchyKeeps) out.push({ value: "floating", label: Ui.Strings.t("layout.floating") })
+        if (!page.omarchyKeeps || page.engine === "master")
+          out.splice(1, 0, { value: "master", label: Ui.Strings.t("layout.master") })
+        return out
+      }
+      onPicked: function(next) { page.app.set(page.omarchyKeeps ? "workspace-layout" : "layout", next) }
+      changed: page.app.isChanged(page.settingKey)
+      onResetRequested: page.app.resetSetting(page.settingKey)
     }
   }
 

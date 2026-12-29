@@ -9,6 +9,9 @@
 # exactly that record and nothing else; so does this page. Recomputing any of
 # it here would be a second answer to a question that already has one.
 
+# Who to ask when the default agent has no collector of its own. Omarchy ships
+# a collector for every service whether or not it is in use, so one being
+# installed says nothing; these are the ones most likely to have an answer.
 USAGE_PROVIDERS=(claude codex fireworks)
 
 # The provider this machine actually sends agent work to, which the menu
@@ -16,14 +19,23 @@ USAGE_PROVIDERS=(claude codex fireworks)
 usage_provider() {
   local current
   current=$(agents_state | jq -r '.current // ""' 2>/dev/null)
+  # A collector goes by its agent's own id, bar the few that are named for the
+  # service behind the agent.
   case ${current:-} in
-    *claude*) printf 'claude' ;;
-    *codex*) printf 'codex' ;;
-    *fireworks*) printf 'fireworks' ;;
+    *claude*) current=claude ;;
+    *codex*) current=codex ;;
+    cursor-agent) current=cursor ;;
+    dsh) current=deepseek ;;
+    mcode) current=minimax ;;
+    ori) current=openrouter ;;
+  esac
+  if [[ $current =~ ^[a-z0-9-]+$ ]] && command -v "omarchy-agent-usage-$current" >/dev/null 2>&1; then
+    printf '%s' "$current"
+  else
     # Whichever one can answer, so a machine whose default agent is something
     # else still gets the page rather than an empty one.
-    *) usage_first_ready ;;
-  esac
+    usage_first_ready
+  fi
 }
 
 usage_first_ready() {

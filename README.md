@@ -86,7 +86,7 @@ widgets sit left, centre and right — moved, added, disabled and spaced out.
 <a href="docs/screenshots/windows.png"><img src="docs/screenshots/windows.png" alt="Windows page, on the general settings"></a><br>
 <b>Windows</b><br>
 Gaps, borders, rounding, snapping, opacity, dimming and animations. The
-tiling layout — dwindle, master or scrolling — and how each one splits. And
+layout — dwindle, master, scrolling or floating — and how each one splits. And
 window groups: the tab bar's height, titles, rounding and gradients.
 </td>
 </tr>

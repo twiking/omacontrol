@@ -215,6 +215,102 @@ workspace_setups_ours() {
   jq -c '.workspaceRules // {}' <<<"$(read_store)"
 }
 
+# From 4.5 Omarchy keeps layouts itself: a small file per workspace, which
+# Super + L writes, and one for the default. They load after our managed file
+# and win over it, and floating exists nowhere else — Hyprland has no such
+# layout. So a layout picked here is written there as well, in Omarchy's own
+# form, and read back from there.
+#
+# A setup still on .conf never loads those files, so for it nothing is kept.
+OMARCHY_LAYOUTS="${XDG_STATE_HOME:-$HOME_DIR/.local/state}/omarchy/workspace-layouts"
+
+omarchy_keeps_layouts() {
+  [[ -f $HYPR_DIR/hyprland.lua ]] \
+    && command -v omarchy-hyprland-workspace-layout-default >/dev/null 2>&1
+}
+
+# { "3": "floating" }: every workspace with a layout of its own.
+workspace_layouts_saved() {
+  local file id mode
+  omarchy_keeps_layouts || { echo '{}'; return; }
+  for file in "$OMARCHY_LAYOUTS"/[0-9]*.lua; do
+    [[ -f $file ]] || continue
+    id=${file##*/}
+    mode=$(read_file "$file" | sed -n 's/.*mode = "\([a-z]*\)".*/\1/p')
+    [[ -n $mode ]] && printf '%s\t%s\n' "${id%.lua}" "$mode"
+  done | jq -R -s -c 'split("\n") | map(select(length > 0) | split("\t") | { key: .[0], value: .[1] })
+    | from_entries'
+}
+
+# Only for the workspace the reader has just set or removed: any other file in
+# there is a Super + L choice, and not this window's to touch.
+workspace_layout_save() {
+  local id=$1 layout=$2
+  case $layout in
+    dwindle|scrolling|floating)
+      printf 'o.workspace_mode({ workspace = "%s", mode = "%s" })\n' "$id" "$layout" \
+        | write_file "$OMARCHY_LAYOUTS/$id.lua" managed \
+        || die "could not save the layout of workspace $id" ;;
+    # Master is Hyprland's alone, and the default is having no file.
+    *) rm -f -- "$OMARCHY_LAYOUTS/$id.lua" ;;
+  esac
+}
+
+# The bar draws the layout in force and the dock follows it; neither watches.
+workspace_layouts_reload() {
+  hyprctl reload >/dev/null 2>&1 || true
+  omarchy_keeps_layouts || return 0
+  omarchy-shell -q omarchy.workspaces refresh >/dev/null 2>&1 || true
+  omarchy-shell -q omarchy.dock refresh >/dev/null 2>&1 || true
+}
+
+# Omarchy's command hands every workspace with no windows on it to the new
+# default by deleting its file. That is right for a passing Super + L and wrong
+# for a workspace set up on the Workspaces page, so those that were in force
+# are put back.
+workspace_layout_default_set() {
+  local value=$1 before id layout restored=false
+  omarchy_keeps_layouts || die "this Omarchy does not keep a default layout"
+  before=$(workspace_layouts_saved)
+
+  case $value in
+    dwindle|scrolling|floating)
+      omarchy-hyprland-workspace-layout-default "$value" >/dev/null 2>&1 \
+        || die "Omarchy could not set the default layout"
+      layout_override_fold ;;
+    # Omarchy's command has no master, so a default of master can only have
+    # been Hyprland's own setting, with nothing saved over it. Having nothing
+    # saved is the way back to it.
+    master)
+      rm -f -- "$OMARCHY_LAYOUTS/default.lua"
+      layout_override_fold
+      workspace_layouts_reload ;;
+    *) die "'$value' is not a layout" ;;
+  esac
+
+  while IFS=$'\t' read -r id layout; do
+    [[ -n $id && ! -f $OMARCHY_LAYOUTS/$id.lua ]] || continue
+    workspace_layout_save "$id" "$layout"
+    restored=true
+  done < <(jq -r --argjson before "$before" 'to_entries[] | . as $e
+    | select(($e.value.layout // "") != "" and $before[$e.key] == $e.value.layout)
+    | "\($e.key)\t\($e.value.layout)"' <<<"$(workspace_setups_ours)")
+  [[ $restored == true ]] && workspace_layouts_reload
+  return 0
+}
+
+# Up to 1.2.0 the default layout was an override of general:layout in our own
+# file. It still counts for as long as Omarchy has nothing saved, so it is left
+# alone until a layout is picked again; then it is one change under one name,
+# with the value from before either.
+layout_override_fold() {
+  jq -e '(.hypr // {}) | has("layout")' <<<"$(read_store)" >/dev/null || return 0
+  edit_store '(.hyprOriginal.layout // "") as $was
+    | (if $was != "" and ((.written // {}) | has("workspace-layout") | not)
+       then .written["workspace-layout"] = $was else . end)
+    | del(.hypr.layout) | del(.hyprOriginal.layout)'
+}
+
 # Their own single-line `hl.workspace_rule({ workspace = "N", ... })` calls,
 # read the way window rules are. A `name:` selector is left alone: the page
 # speaks in numbers.
@@ -247,10 +343,11 @@ workspace_setups_config() {
 
 workspace_setups_state() {
   i18n_load
-  local ours theirs
+  local ours theirs saved
   ours=$(workspace_setups_ours)
   theirs=$(workspace_setups_config)
-  jq -cn --argjson ours "$ours" --argjson theirs "$theirs" --arg workspaceN "$(t common.workspaceN)" '
+  saved=$(workspace_layouts_saved)
+  jq -cn --argjson ours "$ours" --argjson theirs "$theirs" --argjson saved "$saved" --arg workspaceN "$(t common.workspaceN)" '
     (($ours | keys) + ($theirs | keys) | unique | sort_by(tonumber)) as $ids
     | [ $ids[] as $i
         | ($ours[$i] // {}) as $o | ($theirs[$i] // {}) as $t
@@ -260,7 +357,10 @@ workspace_setups_state() {
             default: ($o.default // $t.default // false),
             persistent: ($o.persistent // $t.persistent // false),
             name: ($o.name // $t.name // ""),
-            layout: ($o.layout // $t.layout // ""),
+            # What Omarchy has saved is what the workspace does. Floating with
+            # nothing saved is a choice since cleared from outside.
+            layout: ($saved[$i] // (if $o.layout == "floating" then null else $o.layout end)
+                     // $t.layout // ""),
             minimal: ($o.minimal // $t.minimal // false),
             ours: ($ours | has($i)),
             theirs: ($t != {}) } ]'
@@ -281,6 +381,7 @@ workspace_setup_set() {
       json=$(jq -Rn --arg v "$value" '$v') ;;
     layout)
       [[ -z $value || $value =~ ^[a-z]+$ ]] || die "'$value' is not a layout"
+      [[ $value != floating ]] || omarchy_keeps_layouts || die "this Omarchy has no floating layout"
       json=$(jq -Rn --arg v "$value" '$v') ;;
     default|persistent|minimal)
       [[ $value == true || $value == false ]] || die "'$value' is not true or false"
@@ -292,13 +393,19 @@ workspace_setup_set() {
   edit_store '.workspaceRules = ((.workspaceRules // {})
     | .[$i] = ((.[$i] // {}) | if $v == "" or $v == false then del(.[$f]) else .[$f] = $v end))' \
     --arg i "$id" --arg f "$field" --argjson v "$json"
+  if [[ $field == layout ]] && omarchy_keeps_layouts; then
+    workspace_layout_save "$id" "$value"
+    workspace_layouts_reload
+    return
+  fi
   hyprctl reload >/dev/null 2>&1 || true
 }
 
 # Ours goes; a line they wrote is commented out in place, as a window rule is.
 workspace_setup_remove() {
-  local id=$1 file previous
+  local id=$1 file previous layout
   [[ $id =~ ^[0-9]+$ ]] || die "'$id' is not a workspace number"
+  layout=$(jq -r --arg i "$id" '.[$i].layout // ""' <<<"$(workspace_setups_ours)")
   edit_store '.workspaceRules = ((.workspaceRules // {}) | del(.[$i]))' --arg i "$id"
 
   for file in "$HYPR_DIR"/*.lua; do
@@ -320,6 +427,11 @@ workspace_setup_remove() {
       die "removing that rule would have broken $(basename "$file"), so nothing changed"
     fi
   done
+  if [[ -n $layout ]] && omarchy_keeps_layouts; then
+    workspace_layout_save "$id" ""
+    workspace_layouts_reload
+    return
+  fi
   hyprctl reload >/dev/null 2>&1 || true
 }
 
@@ -335,7 +447,8 @@ render_workspace_setups_lua() {
         (if $r.default == true then "default = true" else empty end),
         (if $r.persistent == true then "persistent = true" else empty end),
         (if ($r.name // "") != "" then "default_name = \"" + $r.name + "\"" else empty end),
-        (if ($r.layout // "") != "" then "layout = \"" + $r.layout + "\"" else empty end),
+        # Hyprland takes an unknown layout in silence and tiles.
+        (if ($r.layout // "") | . != "" and . != "floating" then "layout = \"" + $r.layout + "\"" else empty end),
         (if $r.minimal == true then "gaps_in = 0, gaps_out = 0, no_border = true, no_rounding = true, decorate = false" else empty end)
       ] as $fields
     | select(($fields | length) > 0)

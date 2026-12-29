@@ -31,7 +31,9 @@ Ui.SectionBody {
     var out = []
     var list = app.wallpaperList
     for (let i = 0; i < list.length; i++)
-      out.push({ source: list[i].path, title: list[i].title,
+      out.push({ source: list[i].preview,
+                 title: list[i].video === true
+                   ? Ui.Strings.t("wallpaper.videoTitle").arg(list[i].title) : list[i].title,
                  value: list[i].path, current: list[i].current === true })
     return out
   }

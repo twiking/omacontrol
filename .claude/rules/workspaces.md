@@ -59,6 +59,21 @@ gets a group; the rest wait behind a picker, so ten empty groups do not bury
 the applications. Their single-line `hl.workspace_rule` calls are read and
 commented out on remove, exactly as window rules are.
 
+**A layout is Omarchy's to keep, from 4.5 on.** It holds one file per
+workspace and one for the default under `~/.local/state/omarchy/workspace-layouts`,
+loaded after our managed file and winning over it, and floating exists only
+there. So a layout picked here is written there too, and the page shows what
+is saved there. Three traps:
+
+- **The other files in that folder are Super + L choices.** Write or delete
+  only the file of the workspace the reader just acted on. #45 swept every
+  workspace with a setup, and lost layouts nobody had touched.
+- **Setting the default clears the file of every workspace without windows**,
+  ours included, so `workspace_layout_default_set` puts ours back.
+- **An old `general:layout` override is not dead weight.** It counts for as
+  long as Omarchy has no default saved, which is how it ships. It is folded
+  into the new setting when a layout is next picked, never on a read.
+
 **A rule only governs windows that open after it.** So every write also
 applies the rule in force to the windows of that class already open, through
 `hyprctl eval` and the `hl.dsp.window.*` dispatchers with a `window =

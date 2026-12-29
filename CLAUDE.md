@@ -93,6 +93,7 @@ setting:
 | Page | Lands in |
 | --- | --- |
 | Windows, Layout, Effects, Groups, Keyboard, Mouse & touchpad, Workspaces | `~/.config/hypr/omacontrol.lua`, loaded last (`omacontrol.conf` on a `.conf` setup) |
+| Layout, and a workspace's layout | Omarchy's own saved layouts, `~/.local/state/omarchy/workspace-layouts`, where it keeps them (4.5 on) |
 | Appearance | Omarchy's own config, via `omarchy-theme-set`, `omarchy font set`, `omarchy display text size` |
 | Bar, Idle & Lock, Plugins, Settings | `~/.config/omarchy/shell.json` (Plugins also *reads* plugins.omarchy.org, cached) |
 | Keybindings | a marked block in `~/.config/hypr/bindings.lua` |
@@ -124,7 +125,8 @@ case mismatch".
 `lib/` honours env overrides so writes can be aimed at a sandbox
 (`OMACONTROL_STORE`, `OMACONTROL_HYPR_DIR`, `OMACONTROL_XCOMPOSE`,
 `OMACONTROL_HERDR_CONFIG`, `OMACONTROL_TMUX_CONFIG`, `OMACONTROL_NVIM_OPTIONS`,
-`OMACONTROL_BINDINGS_LUA`, `OMARCHY_SHELL_JSON`) — but **redirecting the file
+`OMACONTROL_BINDINGS_LUA`, `OMARCHY_SHELL_JSON`, and `XDG_STATE_HOME` for the
+saved layouts) — but **redirecting the file
 does not redirect the system**: a sandboxed Hyprland write still reaches the
 running compositor through `hyprctl eval`. To see what a write *produces*
 without performing one, read `render_managed_lua`.

@@ -83,7 +83,7 @@ themes_list() {
 # `omarchy-theme-bg-current` prints a prettified title, which is a string to
 # show a person, not a key to compare paths against.
 themes_backgrounds() {
-  local theme mine theirs current files
+  local theme mine theirs current files stills=""
   theme=$(capture omarchy-theme-current)
   mine="$HOME_DIR/.config/omarchy/backgrounds/$theme"
   theirs="$HOME_DIR/.local/state/omarchy/current/theme/backgrounds"
@@ -91,10 +91,27 @@ themes_backgrounds() {
 
   files=$(find -L "$mine" "$theirs" -maxdepth 1 -type f \
     \( -iname '*.jpg' -o -iname '*.jpeg' -o -iname '*.png' -o -iname '*.gif' \
-       -o -iname '*.bmp' -o -iname '*.webp' \) 2>/dev/null | sort)
+       -o -iname '*.bmp' -o -iname '*.webp' \
+       -o -iname '*.mp4' -o -iname '*.m4v' -o -iname '*.mov' \
+       -o -iname '*.webm' -o -iname '*.mkv' -o -iname '*.avi' \) 2>/dev/null | sort)
 
-  jq -R -s -c --arg current "${current:-}" 'split("\n") | map(select(length > 0))
-    | map({ path: .,
+  # A video has no picture to draw, and Omarchy's own picker already makes and
+  # keeps a still of each. Asked for only when there is a video, and only of a
+  # version that can print: one that cannot takes the flag for a folder and
+  # opens the picker.
+  if grep -qiE '\.(mp4|m4v|mov|webm|mkv|avi)$' <<<"$files" \
+     && capture omarchy-menu-images --help | grep -q -- --print-rows; then
+    stills=$(capture omarchy-menu-images --lazy-thumbnails --print-rows "$mine" "$theirs")
+  fi
+
+  jq -R -s -c --arg current "${current:-}" --arg stills "$stills" '
+    ($stills | split("\n") | map(split("\t") | select(length == 2) | { key: .[0], value: .[1] })
+     | from_entries) as $still
+    | split("\n") | map(select(length > 0))
+    | map(test("\\.(mp4|m4v|mov|webm|mkv|avi)$"; "i") as $video
+          | { path: .,
+            video: $video,
+            preview: (if $video then ($still[.] // "") else . end),
             title: (. | split("/") | last | sub("\\.[^.]+$"; "")
                       | sub("^[0-9]+[-_ ]*"; "") | gsub("[-_]"; " ")
                       | split(" ") | map(select(length > 0)
