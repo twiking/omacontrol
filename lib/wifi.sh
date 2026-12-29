@@ -154,7 +154,7 @@ public_ip_fetch() {
     return
   fi
 
-  report=$(curl -fsS --max-time 4 https://1.1.1.1/cdn-cgi/trace 2>/dev/null)
+  report=$(capture curl -fsS --max-time 4 https://1.1.1.1/cdn-cgi/trace)
   ip=$(awk -F= '$1 == "ip" { print $2; exit }' <<<"$report")
   colo=$(awk -F= '$1 == "colo" { print $2; exit }' <<<"$report")
   # A failed lookup keeps the last good answer rather than blanking the row.
