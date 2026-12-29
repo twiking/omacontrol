@@ -70,7 +70,7 @@ call. The exception is a watcher already running — `audio watch`,
 **3. Follow Omarchy by default.** How Omarchy does a thing is how this window
 does it: its numbering, its names, its defaults, where it keeps a value and
 what it calls it. Read its source for the version installed before designing
-anything, since it moves: the Workspaces page went on offering 1-10 after 4.6
+anything, since it moves: the Workspaces page went on offering 1-10 after 4.5
 gave every display ten of its own. Doing it differently needs a reason, written
 down where the difference is. That starts with its commands, which usually know
 something you don't — `omarchy-bluetooth-power` clears an rfkill soft block
@@ -109,6 +109,7 @@ setting:
 | --- | --- |
 | Windows, Layout, Effects, Groups, Keyboard, Mouse & touchpad, Workspaces | `~/.config/hypr/omacontrol.lua`, loaded last (`omacontrol.conf` on a `.conf` setup) |
 | Layout, and a workspace's layout | Omarchy's own saved layouts, `~/.local/state/omarchy/workspace-layouts`, where it keeps them (4.5 on) |
+| Windows (animations on and off) | Omarchy's own `no-animations` toggle, via `omarchy-toggle-animations` (4.5 on) |
 | Appearance | Omarchy's own config, via `omarchy-theme-set`, `omarchy font set`, `omarchy display text size` |
 | Bar, Idle & Lock, Plugins, Settings | `~/.config/omarchy/shell.json` (Plugins also *reads* plugins.omarchy.org, cached) |
 | Bar (whether it is shown) | Omarchy's own `bar-off` toggle, via `omarchy-toggle-bar` |
@@ -121,7 +122,7 @@ setting:
 | Disk, Processes | nowhere — readings, plus the two or three things there are to *do* |
 
 **Most of the store is not settings** — `hypr`/`hyprOriginal`, `written`,
-`devices`, `monitors`, `bindings` and `extras` exist to say what changed and
+`corners`, `devices`, `monitors`, `bindings` and `extras` exist to say what changed and
 put it back. The exceptions own themselves and nothing else holds them:
 `windowRules`, `workspaceRules`, `barHidden`, `newsRead`, `newsSeeded`,
 `dismissed`, `monitorsSchema`.
@@ -132,6 +133,10 @@ put it back. The exceptions own themselves and nothing else holds them:
 qmllint against a recorded baseline, check the catalogs against the code,
 restart the shell, open the window, check it **drew** rather than merely
 opened, and read the journal from before the restart onwards.
+
+There is one shell and it loads one tree. From a git worktree, or with several
+agents at work, take the desktop with `turn.sh` first: the omacontrol-testing
+skill says how. `verify.sh` refuses to pass a tree the shell is not loading.
 
 QML errors surface **only** in the journal, and the ones that matter here do
 not contain the word "error" — a binding loop, an undefined reaching a

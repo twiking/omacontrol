@@ -19,6 +19,11 @@ Item {
   // nothing, so rows backed by live system state stay unmarked.
   property bool changed: false
   signal resetRequested()
+  // Something else decides the value for now. The control is dead, but unlike
+  // a disabled row it can still be walked to, read, and handed back.
+  property bool held: false
+  // Who decides it, said in place of the description.
+  property string heldNote: ""
 
   // ---------------- keyboard cursor ---------------------------------------
   // The window drives one cursor down the page; a row says what the cursor

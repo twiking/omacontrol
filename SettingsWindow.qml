@@ -245,7 +245,9 @@ Item {
     diskBreakdownAsked = true
     pollInto(breakdownPoll, ["disk", "breakdown"])
   }
-  Poller { id: breakdownPoll; onParsed: function(value) { root.diskBreakdown = value } }
+  // Not one a page waits for: it fills in a card that is already there, and
+  // walking a home directory can take most of a minute.
+  Poller { id: breakdownPoll; answered: true; onParsed: function(value) { root.diskBreakdown = value } }
 
   // Several hundred desktop entries, and what is in force for each. A list
   // this long re-read after every write anywhere in the window would be paid
@@ -454,10 +456,26 @@ Item {
     var command = ["bash", root.helperPath]
     for (let i = 0; i < argv.length; i++) command.push(argv[i])
     if (process.running) { process.owedCommand = command; return }
+    // Counted as it is asked for: `running` only turns once the process is up,
+    // and a frame is drawn in between.
+    if (!process.answered && !process.counted) {
+      process.counted = true
+      root.firstReads++
+    }
     process.command = command
     process.began = process.writes
     process.running = true
   }
+
+  // Readers still out on their first answer. Until they are back, a page with
+  // nothing on it has not been read yet, which is not the same as empty.
+  property int firstReads: 0
+
+  // Whether the page just opened has had its chance to ask. Pages ask from a
+  // timer that fires as it starts, which is a frame after the page is up; this
+  // one is started the same way behind them, so it fires once they have.
+  property bool pageAsked: true
+  Timer { id: askedTimer; triggeredOnStart: true; onTriggered: root.pageAsked = true }
 
   // One reader: run it, parse what it printed, hand it over. A failed read
   // leaves the last good answer on screen rather than blanking the page.
@@ -472,6 +490,10 @@ Item {
     // just clicked back. It is asked for again instead.
     property int writes: 0
     property int began: 0
+
+    // Whether it has been read to the end once, whatever came of it.
+    property bool answered: false
+    property bool counted: false
 
     stdout: StdioCollector {
       waitForEnd: true
@@ -490,6 +512,10 @@ Item {
     }
 
     onRunningChanged: {
+      if (!running && poller.owedCommand === null && poller.counted && !poller.answered) {
+        poller.answered = true
+        root.firstReads--
+      }
       if (running || poller.owedCommand === null) return
       var next = poller.owedCommand
       poller.owedCommand = null
@@ -1160,6 +1186,10 @@ Item {
   // section, Escape to close.
   property var navRows: []
   property int navIndex: -1
+  // The row itself, since its number is only good until a row above it comes or
+  // goes. On the Network page that is every scan: the highlight stayed on one
+  // row while Enter went to another.
+  property var navAt: null
   // Alt puts the cursor on the sidebar; moving in the page takes it back, so
   // Enter always acts on whichever list was last moved.
   property bool navInSidebar: false
@@ -1169,6 +1199,7 @@ Item {
     var rows = navRows.slice()
     rows.push(row)
     navRows = rows
+    Qt.callLater(navRestore)
   }
 
   function unregisterNavRow(row) {
@@ -1177,6 +1208,40 @@ Item {
       if (navRows[i] !== row && navRows[i] !== null) rows.push(navRows[i])
     navRows = rows
     if (navIndex >= rows.length) navIndex = rows.length - 1
+    if (navAt === row) navAt = null
+    Qt.callLater(navRestore)
+  }
+
+  // A list read again is new rows in the same places, so a cursor that was on
+  // one of them is put back where it stood. Only then: a row that is merely
+  // hidden, as a list is behind the thing opened from it, keeps the cursor for
+  // when it comes back, or the next Enter would be on whatever took its place.
+  function navRestore() {
+    if (navIndex < 0) return
+    navLayOut()
+    var ordered = navOrdered()
+    for (let i = 0; i < ordered.length; i++)
+      if (ordered[i].row === navAt) { navIndex = i; return }
+    if (navAt === null && navIndex < ordered.length) navLand(ordered, navIndex)
+  }
+
+  // New rows all sit at the top until something lays them out, which would
+  // otherwise be a frame from now, with the highlight gone until then. Inner
+  // ones first: how tall a group is decides where the next one starts.
+  function navLayOut() {
+    var holders = []
+    for (let i = 0; i < navRows.length; i++) {
+      let chain = []
+      let seen = -1
+      let node = navRows[i] ? navRows[i].parent : null
+      while (node && node !== bodyLoader && (seen = holders.indexOf(node)) === -1) {
+        chain.push(node)
+        node = node.parent
+      }
+      holders.splice(seen === -1 ? holders.length : seen, 0, ...chain)
+    }
+    for (let i = 0; i < holders.length; i++)
+      if (holders[i].forceLayout !== undefined) holders[i].forceLayout()
   }
 
   // Registration order follows construction, which is not reading order once a
@@ -1195,26 +1260,39 @@ Item {
     return out
   }
 
+  // Where the cursor is now, or where it last was when its row has gone.
+  function navPosition(ordered) {
+    for (let i = 0; i < ordered.length; i++)
+      if (ordered[i].row === navAt) return i
+    return Math.min(navIndex, ordered.length - 1)
+  }
+
+  function navLand(ordered, at) {
+    navIndex = at
+    navAt = ordered[at].row
+    navSync()
+  }
+
+  // Only ever the highlighted row: with none on screen, a key has nothing to
+  // act on.
   function navCurrent() {
-    var ordered = navOrdered()
-    if (navIndex < 0 || navIndex >= ordered.length) return null
-    return ordered[navIndex].row
+    return navAt && navAt.visible && navAt.enabled ? navAt : null
   }
 
   function navSync() {
     var ordered = navOrdered()
     for (let i = 0; i < ordered.length; i++)
-      ordered[i].row.current = (!navInSidebar && i === navIndex)
+      ordered[i].row.current = (!navInSidebar && ordered[i].row === navAt)
   }
 
   function navMove(delta) {
     var ordered = navOrdered()
     if (ordered.length === 0) return
     navInSidebar = false
-    navIndex = navIndex < 0
+    var at = navPosition(ordered)
+    navLand(ordered, at < 0
       ? (delta > 0 ? 0 : ordered.length - 1)
-      : Math.max(0, Math.min(ordered.length - 1, navIndex + delta))
-    navSync()
+      : Math.max(0, Math.min(ordered.length - 1, at + delta)))
     navReveal(ordered[navIndex])
   }
 
@@ -1222,8 +1300,7 @@ Item {
     var ordered = navOrdered()
     if (ordered.length === 0) return
     navInSidebar = false
-    navIndex = where < 0 ? 0 : ordered.length - 1
-    navSync()
+    navLand(ordered, where < 0 ? 0 : ordered.length - 1)
     navReveal(ordered[navIndex])
   }
 
@@ -1251,13 +1328,15 @@ Item {
     // else: its rows would be filtered by a word that was never about them.
     var searched = searching
     if (searched && searchInput) searchInput.text = ""
-    var from = searched ? { y: 0, row: -1 } : { y: bodyScroll.contentY, row: navIndex }
+    var from = searched ? { y: 0, row: -1 } : { y: bodyScroll.contentY, row: navPosition(navOrdered()) }
     navIndex = -1
+    navAt = null
     scrollTo(bodyScroll, 0)
     return from
   }
   function leaveView(from) {
     navIndex = from.row
+    navAt = null
     returnTimer.y = from.y
     returnTimer.restart()
   }
@@ -1267,7 +1346,7 @@ Item {
     // The rows coming back have no height until they have been laid out, and
     // there is nowhere to scroll to before that.
     interval: 30
-    onTriggered: { root.scrollTo(bodyScroll, y); root.navSync() }
+    onTriggered: { root.scrollTo(bodyScroll, y); root.navAt = null; root.navRestore() }
   }
 
   // The cursor comes along, or the next arrow key would jump the page back to
@@ -1288,8 +1367,7 @@ Item {
     }
     if (landed < 0) return
     navInSidebar = false
-    navIndex = landed
-    navSync()
+    navLand(ordered, landed)
   }
 
   // The sidebar is taller than the window on most screens, and a page opened
@@ -1314,7 +1392,7 @@ Item {
       return
     }
     var row = navCurrent()
-    if (row) row.navActivate()
+    if (row && row.held !== true) row.navActivate()
   }
 
   // Backspace on a changed setting is the (reset) beside its name. A setting
@@ -1357,7 +1435,7 @@ Item {
     }
 
     var row = navBlocker !== null ? navBlocker : navCurrent()
-    var own = row && row.navKeys ? row.navKeys : []
+    var own = row && row.navKeys && row.held !== true ? row.navKeys : []
     for (let i = 0; i < own.length; i++) keys.push(navCaps(own[i]))
 
     // Only offered when there is something to hand back.
@@ -1380,7 +1458,7 @@ Item {
   function navStep(delta) {
     if (navInSidebar) return
     var row = navCurrent()
-    if (row) row.navStep(delta)
+    if (row && row.held !== true) row.navStep(delta)
   }
 
   // What Alt walks: every page in sidebar order, an item's own pages included
@@ -1421,6 +1499,26 @@ Item {
   function hyprValue(key, fallback) {
     var value = hypr ? hypr[key] : undefined
     return value === undefined || value === null ? fallback : value
+  }
+
+  // The settings one of Omarchy's own switches decides for now, and the
+  // sentence that says which.
+  readonly property var heldSettings: hyprValue("held", ({}))
+  function isHeld(key) { return heldSettings[key] !== undefined }
+  function heldNote(key) {
+    var by = isHeld(key) ? heldSettings[key] : []
+    var gapsKey = String(hyprValue("gaps-key", ""))
+    return by.map(function(one) {
+      switch (one) {
+        case "animations": return Ui.Strings.t("held.animations")
+        case "window-glassy": return Ui.Strings.t("held.glassyWindows")
+        case "bar-glassy": return Ui.Strings.t("held.glassyBar")
+        case "dock-glassy": return Ui.Strings.t("held.glassyDock")
+        case "no-gaps": return gapsKey !== "" ? Ui.Strings.t("held.noGapsKey").arg(gapsKey)
+          : Ui.Strings.t("held.noGaps")
+      }
+      return ""
+    }).join(" ")
   }
 
   // A refresh asked for while one is already out used to be dropped. The read
@@ -1787,8 +1885,11 @@ Item {
   // wherever it happened to be on the page before.
   onPageIdChanged: {
     navIndex = -1
+    navAt = null
     navRows = []
+    pageAsked = false
     bodyLoader.setSource(sectionSource(pageId), { app: root })
+    askedTimer.restart()
   }
 
   // A page may say something truer about itself than its file path — what the
@@ -2828,6 +2929,23 @@ Item {
               // setSource passes `app` in as an initial property, so a page's
               // bindings never evaluate against a null window.
               Component.onCompleted: setSource(root.sectionSource(root.pageId), { app: root })
+            }
+
+            // A page is found by every setting it can have, and this machine
+            // may not have the one that was typed: a drive that keeps its
+            // health to itself has no temperature to show.
+            Text {
+              textFormat: Text.PlainText
+              x: bodyScroll.gutter
+              y: bodyScroll.gutter
+              width: bodyLoader.width
+              visible: root.searching && root.loaded && root.pageAsked && root.firstReads === 0
+                && bodyLoader.implicitHeight === 0
+              text: Ui.Strings.t("window.noMatches")
+              wrapMode: Text.WordWrap
+              color: root.muted
+              font.family: root.fontFamily
+              font.pixelSize: Style.font.caption
             }
           }
 

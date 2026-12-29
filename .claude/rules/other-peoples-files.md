@@ -20,8 +20,13 @@ eats someone's setup. Every file falls into one of three patterns:
    `keyword`, which does nothing there** and says so on stderr while exiting 0;
    `hypr_apply_live` falls back to `keyword` only when there is no
    `hyprland.lua`. They are recorded in the generated file, which is loaded last
-   so the user's own files still say what they wrote. It is created on the first write, not at
-   install, and the `require` line goes into `hyprland.lua` at the same moment —
+   so the user's own files still say what they wrote. It is created with the
+   first setting there is to put in it, not at install and not by opening the
+   window: a state read writes the store, and `render_managed` starts no file
+   that would say nothing. It is written again only when it would say something
+   else, because Hyprland loads its config again on every write and drops the
+   keys another plugin bound while running (#50). The `require` line goes into
+   `hyprland.lua` at the same moment as the file is created —
    **above `require("default.hypr.toggles")`** where their config loads those,
    and moved up there if an older version left it at the end. Omarchy turns the
    laptop panel off by writing a monitor rule into its toggles directory, and a

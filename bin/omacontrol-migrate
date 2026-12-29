@@ -139,11 +139,13 @@ substitute() {
   real=$(target_of "$file")
   tmp=$(mktemp "$real.omacontrol-migrate.XXXXXX") || die "could not write beside $file"
   # Fixed strings, not patterns: these lines contain dots and parentheses.
+  # Bytes, not text: a comment typed in Latin-1 is as good a config to Hyprland,
+  # and reading it as UTF-8 stopped the migration half way.
   python3 - "$real" "$from" "$to" >"$tmp" <<'PY' || { rm -f "$tmp"; die "could not rewrite $file"; }
-import sys
-path, old, new = sys.argv[1], sys.argv[2], sys.argv[3]
-with open(path, encoding='utf-8') as fh:
-    sys.stdout.write(fh.read().replace(old, new))
+import os, sys
+path, old, new = sys.argv[1], os.fsencode(sys.argv[2]), os.fsencode(sys.argv[3])
+with open(path, 'rb') as fh:
+    sys.stdout.buffer.write(fh.read().replace(old, new))
 PY
   chmod --reference="$real" "$tmp" 2>/dev/null
   mv "$tmp" "$real" || die "could not replace $file"
@@ -186,10 +188,18 @@ has_own_settings() {
     "$1" >/dev/null 2>&1
 }
 
+# What an earlier run leaves under the old name when some file still asks for it
+# is a pointer to the new one, not settings to bring across: taken for them, it
+# would be offered for ever, and copied over the file it points at.
+FORWARD_MARKER='omacontrol:forward'
+old_lua_exists() {
+  [[ -e $HYPR_DIR/omasettings.lua ]] && ! grep -qF -e "$FORWARD_MARKER" -- "$HYPR_DIR/omasettings.lua"
+}
+
 LOCK="$HOME_DIR/.local/state/omacontrol/migrate.lock"
 
 if ((PENDING)); then
-  [[ -e $STORE_DIR/omasettings.json || -e $HYPR_DIR/omasettings.lua ]] || exit 1
+  [[ -e $STORE_DIR/omasettings.json ]] || old_lua_exists || exit 1
   # A run in flight is not something to offer again.
   if [[ -e $LOCK ]] && ! flock -n "$LOCK" true 2>/dev/null; then exit 1; fi
   has_own_settings "$STORE_DIR/omacontrol.json" && exit 1
@@ -209,7 +219,7 @@ if has_own_settings "$STORE_DIR/omacontrol.json" && ((!FORCE)); then
 overwrite what it has since written. Pass --force if that is what you mean."
 fi
 
-if [[ ! -e $STORE_DIR/omasettings.json && ! -e $HYPR_DIR/omasettings.lua ]]; then
+if [[ ! -e $STORE_DIR/omasettings.json ]] && ! old_lua_exists; then
   echo "Nothing to migrate: no OmaSettings store or generated config found."
   echo "A fresh OmaControl install needs no migration."
   exit 0
@@ -220,7 +230,7 @@ fi
   "store           omasettings.json -> omacontrol.json ($(jq -r '.hypr // {} | keys | length' "$STORE_DIR/omasettings.json" 2>/dev/null || echo '?') Hyprland settings, and what they were before)"
 [[ -e $STORE_DIR/omasettings.json && -e $STORE_DIR/omacontrol.json ]] && plan \
   "                OmaControl's record of news read and notices dismissed is kept"
-[[ -e $HYPR_DIR/omasettings.lua ]] && plan "generated Lua   omasettings.lua -> omacontrol.lua, header marker rewritten"
+old_lua_exists && plan "generated Lua   omasettings.lua -> omacontrol.lua, header marker rewritten"
 [[ -e $HYPR_DIR/omasettings.conf ]] && plan "generated conf  omasettings.conf -> omacontrol.conf"
 if grep -qF -e 'require("hypr.omasettings")' "$HYPR_DIR/hyprland.lua" 2>/dev/null; then
   if grep -qF -e 'require("hypr.omacontrol")' "$HYPR_DIR/hyprland.lua"; then
@@ -289,11 +299,17 @@ here=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
 # Created first, restored second: an original and the copy made from it can be
 # the same path under two names, and removing after restoring would take the
 # restored file away again.
+#
+# All but the generated Hyprland file. hyprland.lua goes on loading that one until
+# it is itself restored, and Hyprland reloads when a file it loads goes away, so
+# removed first it put up the error bar over a config that was fine a moment later.
+loaded=()
 if [[ -f $here/created ]]; then
   while IFS= read -r rel; do
     [[ -n $rel ]] || continue
     if [[ $rel == /* ]]; then target=$rel; else target="$HOME/$rel"; fi
     [[ -e $target ]] || continue
+    case $target in */omacontrol.lua|*/omacontrol.conf) loaded+=("$target"); continue ;; esac
     rm -rf "$target" && echo "removed $target"
   done <"$here/created"
 fi
@@ -304,11 +320,16 @@ while IFS= read -r rel; do
   if [[ $rel == /* ]]; then target=$rel; else target="$HOME/$rel"; fi
   [[ -e $src ]] || continue
   mkdir -p "$(dirname "$target")"
-  # Into place whole, so a directory comes back as it was rather than nested
-  # inside one the reader has since made.
-  rm -rf "$target"
-  cp -a "$src" "$target" && echo "restored $target"
+  # Copied beside it and then renamed over it, so there is no moment without the
+  # file for a reload to land in. A directory cannot be renamed over: it goes
+  # first, or the copy would end up nested inside it.
+  cp -a "$src" "$target.omacontrol-undo" || continue
+  [[ -d $target && ! -L $target ]] && rm -rf "$target"
+  mv -fT "$target.omacontrol-undo" "$target" && echo "restored $target"
 done <"$here/manifest"
+
+hyprctl reload config-only >/dev/null 2>&1 || true
+for target in "${loaded[@]}"; do rm -f "$target" && echo "removed $target"; done
 
 echo
 echo "Back as it was. If OmaControl is installed, disable it:"
@@ -339,11 +360,11 @@ place_managed() {
   tmp=$(mktemp "$to.omacontrol-migrate.XXXXXX") || die "could not write beside $to"
   python3 - "$from" >"$tmp" <<'PY' || { rm -f "$tmp"; die "could not write $to"; }
 import sys
-text = open(sys.argv[1], encoding='utf-8').read()
-for old, new in (('Generated by OmaSettings (omasettings:managed)', 'Generated by OmaControl (omacontrol:managed)'),
-                 ('set from the OmaSettings window', 'set from the OmaControl window')):
+text = open(sys.argv[1], 'rb').read()
+for old, new in ((b'Generated by OmaSettings (omasettings:managed)', b'Generated by OmaControl (omacontrol:managed)'),
+                 (b'set from the OmaSettings window', b'set from the OmaControl window')):
     text = text.replace(old, new)
-sys.stdout.write(text)
+sys.stdout.buffer.write(text)
 PY
   chmod --reference="$from" "$tmp" 2>/dev/null
   mv "$tmp" "$to" || die "could not replace $to"
@@ -364,22 +385,22 @@ delete_lines() {
   # counts too: a require line someone has indented or annotated is still the
   # line that loads the old file.
   python3 - "$real" "$@" >"$tmp" <<'PY' || { rm -f "$tmp"; die "could not rewrite $file"; }
-import sys
-path, drop = sys.argv[1], {d.strip() for d in sys.argv[2:]}
+import os, sys
+path, drop = sys.argv[1], {os.fsencode(d).strip() for d in sys.argv[2:]}
 def dropped(line):
     text = line.strip()
     if text in drop:
         return True
-    code = text.split('--', 1)[0].split('#', 1)[0].strip()
-    return code != '' and code in drop
-with open(path, encoding='utf-8') as fh:
-    sys.stdout.write(''.join(l for l in fh if not dropped(l)))
+    code = text.split(b'--', 1)[0].split(b'#', 1)[0].strip()
+    return code != b'' and code in drop
+with open(path, 'rb') as fh:
+    sys.stdout.buffer.write(b''.join(l for l in fh if not dropped(l)))
 PY
   chmod --reference="$real" "$tmp" 2>/dev/null
   mv "$tmp" "$real" || die "could not replace $file"
 }
 
-place_managed "$HYPR_DIR/omasettings.lua" "$HYPR_DIR/omacontrol.lua"
+old_lua_exists && place_managed "$HYPR_DIR/omasettings.lua" "$HYPR_DIR/omacontrol.lua"
 place_managed "$HYPR_DIR/omasettings.conf" "$HYPR_DIR/omacontrol.conf"
 
 # OmaControl puts its require line above Omarchy's toggles, with a comment
@@ -395,6 +416,14 @@ else
     '-- Load settings written by OmaControl (omacontrol:managed).'
   substitute "$HYPR_DIR/hyprland.lua" 'require("hypr.omasettings")' 'require("hypr.omacontrol")'
 fi
+# Nothing says the line has to be in hyprland.lua: in a config split over several
+# files it can stand in any of them. In a subshell, because one that cannot be
+# written, a link into a read-only place say, is no reason to stop half way: it
+# goes on naming the old file, and that is looked for below.
+for file in "$HYPR_DIR"/*.lua; do
+  case ${file##*/} in hyprland.lua|omasettings.lua|omacontrol.lua) continue ;; esac
+  ( substitute "$file" 'require("hypr.omasettings")' 'require("hypr.omacontrol")' ) 2>/dev/null
+done
 if grep -qF -e 'omacontrol.conf' -- "$HYPR_DIR/hyprland.conf" 2>/dev/null; then
   mapfile -t old_lines < <(grep -F -e 'omasettings.conf' -- "$HYPR_DIR/hyprland.conf")
   ((${#old_lines[@]})) && delete_lines "$HYPR_DIR/hyprland.conf" "${old_lines[@]}"
@@ -402,12 +431,25 @@ else
   substitute "$HYPR_DIR/hyprland.conf" 'omasettings.conf' 'omacontrol.conf'
 fi
 
-# The last guard on the one mistake that breaks the desktop: if anything still
-# loads the old file — a require line edited by hand into a shape the steps
-# above did not recognise — it stays, and the reader is told. Both files then
-# load the same settings, which is harmless; a missing one fails the config.
+# The module's name in quotes, outside a comment, whatever is around it:
+# pcall(require, "...") and dofile load it as much as require does. Bytes again,
+# or a comment is only taken out up to its first Latin-1 letter. And not a pipe:
+# grep -q stops at the match, and pipefail would call that a miss.
+names_old_lua() {
+  LC_ALL=C grep -qE -e '["'"'"'][^"'"'"']*hypr[./]omasettings(\.lua)?["'"'"']' < <(LC_ALL=C sed 's/--.*//' "$1")
+}
+
+# The last guard on the one mistake that breaks the desktop: if hyprland.lua
+# still loads the old file — a line edited by hand into a shape the steps above
+# did not recognise — it stays, and the reader is told. Both files then load the
+# same settings, which is harmless; a missing one fails the config.
+#
+# Any other file may load it too, or may be a copy nobody has loaded in a year,
+# and nothing here can tell. So that is not a reason to stop: the old name is
+# left pointing at the new file, which is right either way.
+STILL_NAMED=()
 if ((APPLY)); then
-  if grep -qE -e '^[^-]*require[[:space:]]*\(?[[:space:]]*["'"'"']hypr\.omasettings["'"'"']' -- "$HYPR_DIR/hyprland.lua" 2>/dev/null; then
+  if [[ -f $HYPR_DIR/hyprland.lua ]] && names_old_lua "$HYPR_DIR/hyprland.lua"; then
     die "hyprland.lua still loads hypr.omasettings, so omasettings.lua was left in place.
 Remove that line by hand, then delete $HYPR_DIR/omasettings.lua. To put everything back
 instead, run $ROLLBACK/undo.sh"
@@ -417,12 +459,30 @@ instead, run $ROLLBACK/undo.sh"
 Remove that line by hand, then delete $HYPR_DIR/omasettings.conf. To put everything back
 instead, run $ROLLBACK/undo.sh"
   fi
+  if [[ -e $HYPR_DIR/omasettings.lua ]]; then
+    while IFS= read -r -d '' file; do
+      case $file in "$HYPR_DIR"/hyprland.lua|"$HYPR_DIR"/omasettings.lua|"$HYPR_DIR"/omacontrol.lua) continue ;; esac
+      names_old_lua "$file" && STILL_NAMED+=("$file")
+    done < <(find -L "$HYPR_DIR" -maxdepth 5 -type f -name '*.lua' -print0 2>/dev/null | sort -z)
+  fi
+  # A pointer and not the old settings: those would go on overruling whatever is
+  # changed in OmaControl from here on, if the file naming them is loaded last.
+  if ((${#STILL_NAMED[@]})); then
+    keep "$HYPR_DIR/omasettings.lua"
+    tmp=$(mktemp "$HYPR_DIR/omasettings.lua.omacontrol-migrate.XXXXXX") || die "could not write in $HYPR_DIR"
+    printf '%s\n' "-- OmaSettings is OmaControl now ($FORWARD_MARKER). This file only points at the new one," \
+      "-- for a config that still asks for the old name. Delete it once none does." \
+      'require("hypr.omacontrol")' >"$tmp"
+    chmod --reference="$HYPR_DIR/omacontrol.lua" "$tmp" 2>/dev/null
+    mv "$tmp" "$HYPR_DIR/omasettings.lua" || die "could not replace $HYPR_DIR/omasettings.lua"
+  fi
   # Before the old file goes. A compositor still running the previous
   # hyprland.lua — the rename above never woke its watch — reports
   # "module hypr.omasettings not found" once that file is missing, and the
   # error bar stays up. config-only leaves the monitors where they are.
   hyprctl reload config-only >/dev/null 2>&1 || true
-  rm -f "$HYPR_DIR/omasettings.lua" "$HYPR_DIR/omasettings.conf"
+  ((${#STILL_NAMED[@]})) || rm -f "$HYPR_DIR/omasettings.lua"
+  rm -f "$HYPR_DIR/omasettings.conf"
 fi
 
 # Both markers, and the sentence inside the begin marker, have to match what
@@ -562,6 +622,13 @@ fi
 echo "Done. Originals and a way back are in:"
 note "$ROLLBACK"
 note "$ROLLBACK/undo.sh"
+if ((${#STILL_NAMED[@]})); then
+  echo
+  echo "These files still name hypr.omasettings:"
+  for file in "${STILL_NAMED[@]}"; do note "$file"; done
+  echo "Nothing is broken by it: that name now leads to OmaControl's file. To be rid of it, change"
+  echo "it to hypr.omacontrol in each file still in use, then delete $HYPR_DIR/omasettings.lua."
+fi
 echo
 echo "If OmaControl is not installed yet:"
 note "omarchy plugin add https://github.com/twiking/omacontrol.git --enable"

@@ -27,18 +27,25 @@ state_monitors() { monitor_state 2>/dev/null || echo '[]'; }
 
 # Speed and full opacity are not keywords, so they ride along with the ones
 # that are: the window asks for them the same way and does not have to know
-# the difference.
+# the difference. So does what Omarchy's own switches say about them: whether
+# the one for animations takes blur and shadow with it, and what is held now.
 state_hypr() {
   jq -c --argjson speed "$(extras_get animation-speed 1)" \
     --argjson opaque "$(extras_get opaque-windows false)" \
-    '. + { "animation-speed": $speed, "opaque-windows": $opaque }' <<<"$(hypr_state)"
+    --argjson cover "$(omarchy_keeps_animations && echo true || echo false)" \
+    --argjson held "$(omarchy_held_json)" --arg gapsKey "$(gaps_toggle_key)" \
+    '. + { "animation-speed": $speed, "opaque-windows": $opaque,
+           "animations-cover-effects": $cover, "gaps-key": $gapsKey,
+           # A floating workspace puts the shadow back on after the switch.
+           held: (if .shadow == true then $held | del(.shadow) else $held end) }' <<<"$(hypr_state)"
 }
 
 # Everything this window has a hand in: the Hyprland keys it overrides, the
 # values it wrote into other people's config, and the per-device overrides,
 # which are their own kind of override again.
 state_changed() {
-  jq -c -s 'add' <(hypr_changed) <(written_changed) <(devices_changed) <(extras_changed)
+  # Unique, because animations can be both an override and a value to put back.
+  jq -c -s 'add | unique' <(hypr_changed) <(written_changed) <(devices_changed) <(extras_changed)
 }
 
 # Each group asks the system which of its entries is current, by running the
@@ -200,10 +207,11 @@ state() {
   local cfg bar themes fonts theme font nightlight hypr hyprchanged searchindex monitors compose plugins pluginupdates selfupdate agents groups iconfonts datetime herdr textscale layoutdefault workspaces branding
   cfg=$(read_shell_json)
 
-  # Before the block, both of them: this is the one part of a state read that
+  # Before the block, all of them: this is the one part of a state read that
   # writes, and the menu cache is filled here so that every producer inherits
   # it rather than each subshell parsing the menu again and losing it.
   heal_managed_lua
+  heal_animations_override
   menu_entries >/dev/null
   i18n_load
 
@@ -290,7 +298,11 @@ state() {
   # sitting in — and putting them here meant every write anywhere in this
   # window waited on NetworkManager and bluetoothctl to answer. Their pages
   # poll for themselves and nothing else asks.
-  searchindex=$(jq -c -s '.[0] * .[1]' <(printf '%s' "$searchsources") <(jq -cn \
+  #
+  # Joined page by page: a page can be both, and `*` lets the second list take
+  # the place of the first, which lost Volume to the speakers it is set on.
+  searchindex=$(jq -c -s 'map(to_entries) | add | group_by(.key)
+      | map({ key: .[0].key, value: (map(.value) | add) }) | from_entries' <(printf '%s' "$searchsources") <(jq -cn \
     --argjson audio "${audio:-{\}}" \
     --argjson bindings "${bindings:-{\}}" \
     --argjson workspaces "${workspaces:-{\}}" \

@@ -62,6 +62,19 @@ so it joins the rule only once a display has actually been dragged. A display
 that is off reports its mode as `0x0@60`, which is not a resolution and must
 never reach a rule — it reads as `preferred` instead.
 
+**Letting go of a display leaves nothing behind.** The rule goes with the last
+setting on it, whichever way that setting went back: its reset, the control set
+to the old value by hand, or **Undo all**, plugged in or not. Before #50 only
+the reset did it. The control left a whole rule in force with no change mark on
+the page, and a display that was unplugged could not be put back at all.
+**Forget** also puts back a panel scale changed in a line of theirs in
+`monitors.lua`, unless they have edited it since. A rule with no record beside
+it is from a version that kept none, so only Forget and Undo all may drop it.
+
+**What a setting was is read off the rule, not off the screen, once there is a
+rule.** A display that is off has taken nothing yet and answers with what it
+had before.
+
 **The arrangement is a picture because the question is one.** "Is the laptop
 left of the monitor" cannot be answered from two pairs of coordinates. Dragging
 snaps to the neighbours' edges, pushes out of any overlap along the cheapest

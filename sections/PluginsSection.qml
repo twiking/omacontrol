@@ -314,9 +314,12 @@ Ui.SectionBody {
   // which the catalogue does carry, so those are not empty columns — are the
   // one repository's stars on every row and hearts for something nobody
   // chose to install. They go with that list, headings and cells together.
-  readonly property bool builtinList: filter === "builtin"
+  readonly property bool builtinList: filter === "builtin" && !app.searching
 
   readonly property var shown: {
+    // The search counts every plugin, so it looks through every plugin: a
+    // match on the other side of a filter would be a count with no row.
+    if (app.searching) return items
     var out = []
     if (filter === "updates") return waiting
     for (let i = 0; i < items.length; i++) {
@@ -481,7 +484,9 @@ Ui.SectionBody {
   // has to have read — so it is on screen, in the window's own words, above
   // the button that acts on it.
   Ui.SettingGroup {
-    visible: !searchEmpty && page.creating
+    // Not a list to narrow: a form taken away by a search takes what has been
+    // typed into it out of sight.
+    visible: page.creating
     note: Ui.Strings.t("plugins.addingNote")
 
     Column {
@@ -537,6 +542,7 @@ Ui.SectionBody {
       // reason that flow asked at all. Above the button, because a caution
       // under the thing it is about is read after the press.
       Ui.NoticeRow {
+        visible: true
         glyph: "\uf071"
         urgent: true
         label: Ui.Strings.t("plugins.trust")
@@ -606,6 +612,7 @@ Ui.SectionBody {
     }
 
     Row {
+      visible: !page.app.searching
       spacing: Style.space(8)
 
       Repeater {

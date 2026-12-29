@@ -67,6 +67,7 @@ Local.NavRow {
         id: titleText
         textFormat: Text.PlainText
         text: settingRow.label
+        opacity: settingRow.held ? 0.45 : 1
         color: Local.Palette.foreground
         font.family: Local.Palette.fontFamily
         font.pixelSize: Style.font.subtitle
@@ -98,9 +99,9 @@ Local.NavRow {
 
     Text {
       textFormat: Text.PlainText
-      visible: settingRow.description !== ""
+      visible: text !== ""
       width: parent.width
-      text: settingRow.description
+      text: settingRow.held && settingRow.heldNote !== "" ? settingRow.heldNote : settingRow.description
       wrapMode: Text.WordWrap
       color: Local.Palette.muted
       font.family: Local.Palette.fontFamily
@@ -114,6 +115,8 @@ Local.NavRow {
 
   Item {
     id: controlHolder
+    enabled: !settingRow.held
+    opacity: settingRow.held ? 0.45 : 1
     anchors.right: parent.right
     anchors.verticalCenter: parent.verticalCenter
     width: parent.width * 0.46

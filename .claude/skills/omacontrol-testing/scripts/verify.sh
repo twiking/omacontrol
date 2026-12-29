@@ -15,6 +15,15 @@ cd "$root" || exit 1
 fail=0
 step() { printf '\n\033[1m── %s\033[0m\n' "$*"; }
 
+# The shell loads the plugin through one symlink. From a worktree it is not
+# pointing at, everything below passes about some other copy of the code.
+live=$(readlink -f "$HOME/.config/omarchy/plugins/io.github.twiking.omacontrol")
+if [ "$live" != "$(readlink -f "$root")" ]; then
+  echo "the shell loads ${live:-nothing}, not $root — nothing here would be tested." >&2
+  echo "Take the desktop first: turn.sh take NAME $root" >&2
+  exit 1
+fi
+
 step "manifest"
 if command -v omarchy >/dev/null 2>&1; then
   omarchy plugin validate . || fail=1

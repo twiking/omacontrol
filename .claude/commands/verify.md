@@ -10,6 +10,9 @@ about seven seconds, then run:
 .claude/skills/omacontrol-testing/scripts/verify.sh
 ```
 
+If it says the shell loads another tree, this is a worktree: take the desktop
+with `turn.sh`, as the omacontrol-testing skill describes.
+
 Report what it found. If the journal shows a QML error, name the file and line
 — a page that fails to load leaves the window blank with no other sign, so the
 journal is the only place it appears.
