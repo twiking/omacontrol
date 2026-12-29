@@ -30,6 +30,14 @@ that is none of the three patterns; a missing or repeatable `backup_once`;
 validation with no restore on failure; `hyprctl keyword` where a Lua config
 could be in play.
 
+**Following Omarchy** (`CLAUDE.md`, `.claude/rules/omarchy-commands.md`) — a
+model of our own where Omarchy has one: its numbering, names, defaults, or the
+file it keeps a value in; a setting Omarchy's own code undoes; behaviour
+assumed from an older release than the one installed.
+
+**Left behind** (`CLAUDE.md`) — a bug the change found, noted or worked around
+and did not fix, with no reason given.
+
 **Change and reset** (`.claude/rules/changed-and-reset.md`) — the previous
 value read after the write; `//` where `has()` is needed; a new setting with no
 way back, or one that writes `false` where the field should be deleted.

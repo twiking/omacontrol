@@ -38,7 +38,7 @@ Three rules keep the split honest:
 When a page needs something new, the value goes into `lib/state.sh`'s single
 JSON document and a getter goes on the window; the page reads `app.something`.
 
-## The five laws
+## The six laws
 
 These apply to every change. Everything else is in `.claude/rules/`, which
 loads itself when you open a file it covers.
@@ -66,7 +66,12 @@ module at the top of each invocation, so a shell change is live on the next
 call. The exception is a watcher already running — `audio watch`,
 `power watch` — which holds its code until its page is closed and reopened.
 
-**3. Prefer Omarchy's own commands to reimplementing them.** They usually know
+**3. Follow Omarchy by default.** How Omarchy does a thing is how this window
+does it: its numbering, its names, its defaults, where it keeps a value and
+what it calls it. Read its source for the version installed before designing
+anything, since it moves: the Workspaces page went on offering 1-10 after 4.6
+gave every display ten of its own. Doing it differently needs a reason, written
+down where the difference is. That starts with its commands, which usually know
 something you don't — `omarchy-bluetooth-power` clears an rfkill soft block
 rather than setting BlueZ's `Powered`, because BlueZ forgets across reboots
 and rfkill doesn't. Before building a page over something the bar already
@@ -84,6 +89,15 @@ tmux assignment being the one that counts; reading the address from the Wi-Fi
 device because the default route points at a VPN tunnel. User-facing strings
 follow the same discipline in reverse: they say what a setting does for the
 reader, never which command runs underneath.
+
+**6. Fix every issue you find.** A bug met on the way to another one is part of
+the work, whoever wrote it and whether or not anyone has reported it: fix it,
+or it ships again with your change beside it. It goes in the same pull request
+when it is in the code being changed, and in its own when it is not. When the
+cause is in Omarchy, Hyprland or a tool we call, stop this window from setting
+it off, and offer to report it upstream; posting there is the user's to
+approve. "Worth a separate issue" is not an ending. What truly cannot be fixed
+now is named to the user, with what stands in the way.
 
 ## Where each page writes
 
