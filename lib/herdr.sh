@@ -180,6 +180,7 @@ herdr_cmd() {
   case $action in
     state) herdr_state ;;
     set)
+      store_check
       local type
       # Matched as typed, not through `awk -v`, whose escapes would let a
       # backslashed key pass for one it is not.

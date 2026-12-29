@@ -123,6 +123,7 @@ nvim_write() {
 
 app_cmd() {
   local app=${1:-} action=${2:-} key=${3:-} value=${4:-}
+  [[ $action == set ]] && store_check
   case $app/$action in
     tmux/state) tmux_state ;;
     tmux/set)

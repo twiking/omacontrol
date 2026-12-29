@@ -31,31 +31,30 @@ BINDINGS_SCHEMA=1
 #
 # Not idempotent: each run halves the backslashes again, so only the flag
 # stands between a store and a second unescape. A flag that is not a number is
-# taken as already done for the same reason. It runs only before a change,
-# never from bindings_state: the state read runs its producers in parallel,
-# and a store write in there races monitor_migrate's own and undoes it.
+# taken as already done for the same reason, and the flag is asked again once
+# the store is held. It runs only before a change: a read has no need of it.
 bindings_migrate() {
-  local current schema next
-  current=$(read_store)
-  schema=$(jq -r '(.bindingsSchema // 0)' <<<"$current")
+  local schema
+  schema=$(jq -r '(.bindingsSchema // 0)' <<<"$(read_store)")
   [[ $schema =~ ^[0-9]+$ ]] || return 0
   ((schema >= BINDINGS_SCHEMA)) && return 0
 
-  next=$(jq -c '
+  note_store '
     def unescape: if type == "string"
       then gsub("\\\\\""; "\"") | gsub("\\\\\\\\"; "\\") else . end;
+    if (.bindingsSchema // 0) >= $v then . else
     if .bindings then
       .bindings.added = ((.bindings.added // [])
           | map(.keys |= unescape | .description |= unescape | .command |= unescape))
       | .bindings.disabled = ((.bindings.disabled // []) | map(unescape))
     else . end
-    | .bindingsSchema = $v' --argjson v "$BINDINGS_SCHEMA" <<<"$current") \
-    || die "failed to update $STORE"
-  write_file "$STORE" managed <<<"$next" || die "failed to write $STORE"
+    | .bindingsSchema = $v end' --argjson v "$BINDINGS_SCHEMA"
 }
 
 render_bindings() {
   local store target begin_line body
+  # A store that did not answer is not one with no bindings in it.
+  store_check
   store=$(bindings_store)
 
   target=$BINDINGS_LUA
@@ -107,12 +106,7 @@ render_bindings() {
 }
 
 edit_bindings() {
-  local filter=$1
-  shift
-  local current next
-  current=$(read_store)
-  next=$(jq -c "$filter" "$@" <<<"$current") || die "failed to update $STORE"
-  write_file "$STORE" managed <<<"$next" || die "failed to write $STORE"
+  note_store "$@"
   render_bindings
 }
 

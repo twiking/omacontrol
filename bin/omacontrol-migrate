@@ -439,12 +439,14 @@ substitute "$HYPR_DIR/monitors.lua" '-- omasettings' '-- omacontrol'
 # and what has been read or dismissed in either is joined.
 if [[ -e $STORE_DIR/omasettings.json ]] && ((APPLY)); then
   store_new="$STORE_DIR/omacontrol.json"
+  # The window writes here too, and holds the directory while it does.
+  exec 8<"$STORE_DIR" && flock -w 10 8 || die "a change to $store_new has not finished"
   keep "$STORE_DIR/omasettings.json"
   if [[ -e $store_new ]]; then
     keep "$store_new"
     merged=$(jq -c -n --argjson bk "$CARRIED" \
       --slurpfile old "$STORE_DIR/omasettings.json" --slurpfile new "$store_new" '
-      $old[0] as $o | $new[0] as $n
+      ($old[0] // {}) as $o | ($new[0] // {}) as $n
       | reduce ($bk[] | select(. as $k | $n | has($k))) as $k ($o;
           if has($k) and (.[$k] | type) == "array" and ($n[$k] | type) == "array"
           then .[$k] = (.[$k] + $n[$k] | unique)
@@ -454,12 +456,13 @@ if [[ -e $STORE_DIR/omasettings.json ]] && ((APPLY)); then
           else .[$k] = $n[$k] end)') || die "could not merge the two stores"
   else
     created "$store_new"
-    merged=$(jq -c . "$STORE_DIR/omasettings.json") || die "could not read $STORE_DIR/omasettings.json"
+    merged=$(jq -cs '.[0] // {}' "$STORE_DIR/omasettings.json") || die "could not read $STORE_DIR/omasettings.json"
   fi
   tmp=$(mktemp "$store_new.omacontrol-migrate.XXXXXX") || die "could not write beside $store_new"
   printf '%s\n' "$merged" >"$tmp"
   chmod --reference="$STORE_DIR/omasettings.json" "$tmp" 2>/dev/null
   mv "$tmp" "$store_new" || die "could not write $store_new"
+  exec 8<&-
   rm -f "$STORE_DIR/omasettings.json"
 fi
 

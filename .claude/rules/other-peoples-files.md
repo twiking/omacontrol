@@ -36,6 +36,18 @@ eats someone's setup. Every file falls into one of three patterns:
    replaced exactly where it stands (keeping its comment attached) and a new one
    is appended to its table or file.
 
+**The store is written under a lock, by `edit_store` and `note_store` alone.**
+A state read writes to it too, and so does the news, so two writers at once is
+ordinary. Without the lock each put back a store without the other's change,
+and on the very first write one of them could read the empty placeholder
+`write_file` used to put down and save *blank* back: jq makes nothing of
+nothing and exits 0, so a blank store stayed blank, and every setting undid
+itself (#42). Now blank is an empty store, and one that holds something
+unreadable is never taken for empty. `read_store` answers `{}` for showing;
+anything that writes goes through `store_doc`, which fails instead. A command
+that changes something outside the store before noting it calls `store_check`
+first.
+
 Two invariants on top:
 
 - **First-touch backup.** `backup_once` copies any hand-written file to

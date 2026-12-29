@@ -67,6 +67,9 @@ paths:
   A readonly one is no safer beside the property it names: `onAccent` next to
   `accent` was taken for a handler, never got its value, and drew every
   selected label in plain black, unreadable on a dark accent.
+- **An `Item` already has a `state`.** `onStateChanged` in the window was meant
+  for the state document, compiled, and never ran, because it listens to QtQuick's
+  own string of that name. The document's is `onStateDocChanged`.
 - **A property named `<x>Changed` collides with `<x>`'s change signal.**
   `hyprChanged` beside `hypr` is a duplicated name; Qt 6's qmllint catches it,
   Qt 5's does not.

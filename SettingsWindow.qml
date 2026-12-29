@@ -9,6 +9,7 @@ import Quickshell.Wayland
 import qs.Commons
 import qs.Ui
 import "ui" as Ui
+import "writes.js" as Writes
 
 // OmaControl — one window for the settings that otherwise live scattered
 // across ~/.config/omarchy/shell.json, the Hyprland config in ~/.config/hypr,
@@ -73,7 +74,7 @@ Item {
   // ---------------- state --------------------------------------------------
   property var stateDoc: ({})
   property bool loaded: false
-  property bool busy: false
+  readonly property bool busy: writing !== null || wifiConnectProc.running
   property string lastError: ""
 
   readonly property var hypr: stateDoc.hypr !== undefined ? stateDoc.hypr : ({})
@@ -95,6 +96,7 @@ Item {
   }
   Poller {
     id: widgetPoll
+    writes: root.writeCount
     onParsed: function(value) {
       // An answer about the widget before this one can still be on its way.
       // So can one from before a change that is still being written.
@@ -108,6 +110,8 @@ Item {
   function setWidgetOption(key, value) {
     var asked = root.widgetAsked
     if (asked === null) return
+    if (!run(["bar", "option", asked.section, String(asked.index), asked.id, key],
+             JSON.stringify(value === undefined ? {} : { value: value }))) return
     // Shown before it is written: the next switch of a list is thrown on top
     // of this one, and has to know about it. The read after the write is what
     // says whether it took.
@@ -118,17 +122,9 @@ Item {
       })
       root.widgetLive = next
     }
-    var args = ["bar", "option", asked.section, String(asked.index), asked.id, key]
-    var input = JSON.stringify(value === undefined ? {} : { value: value })
-    if (!applyProc.running) { run(args, input); return }
-    // One write at a time, and of several to one option only the last.
-    root.optionsOwed = root.optionsOwed.filter(function(one) {
-      return one.args.join("\n") !== args.join("\n")
-    }).concat([{ args: args, input: input }])
   }
-  property var optionsOwed: []
-  readonly property bool optionWriting: optionsOwed.length > 0
-    || (applyProc.running && lastArgs[0] === "bar" && lastArgs[1] === "option")
+  readonly property bool optionWriting: (writing !== null && Writes.barAction(writing.args) === "option")
+    || writesWaiting.some(function(one) { return Writes.barAction(one.args) === "option" })
   readonly property var idleState: stateDoc.idle !== undefined ? stateDoc.idle : ({})
   readonly property var monitors: stateDoc.monitors !== undefined ? stateDoc.monitors : []
   readonly property var composeEntries: stateDoc.compose !== undefined ? stateDoc.compose : []
@@ -214,26 +210,8 @@ Item {
   property var bluetoothLive: null
   readonly property var bluetooth: bluetoothLive !== null ? bluetoothLive : ({})
 
-  function pollBluetooth() {
-    if (bluetoothPollProcess.running) return
-    bluetoothPollProcess.command = ["bash", root.helperPath, "bluetooth", "poll"]
-    bluetoothPollProcess.running = true
-  }
-
-  Process {
-    id: bluetoothPollProcess
-    stdout: StdioCollector {
-      waitForEnd: true
-      onStreamFinished: {
-        try {
-          let next = JSON.parse(text)
-          if (next && typeof next === "object") root.bluetoothLive = next
-        } catch (e) {
-          // A failed poll leaves the last good list on screen.
-        }
-      }
-    }
-  }
+  function pollBluetooth() { pollInto(bluetoothPoll, ["bluetooth", "poll"]) }
+  Poller { id: bluetoothPoll; writes: root.writeCount; onParsed: function(value) { root.bluetoothLive = value } }
 
   // ---------------- live pages ---------------------------------------------
   //
@@ -250,12 +228,12 @@ Item {
   property var overviewLive: null
   readonly property var overview: overviewLive !== null ? overviewLive : ({})
   function pollOverview() { pollInto(overviewPoll, ["overview", "poll"]) }
-  Poller { id: overviewPoll; onParsed: function(value) { root.overviewLive = value } }
+  Poller { id: overviewPoll; writes: root.writeCount; onParsed: function(value) { root.overviewLive = value } }
 
   property var diskLive: null
   readonly property var disk: diskLive !== null ? diskLive : ({})
   function pollDisk() { pollInto(diskPoll, ["disk", "poll"]) }
-  Poller { id: diskPoll; onParsed: function(value) { root.diskLive = value } }
+  Poller { id: diskPoll; writes: root.writeCount; onParsed: function(value) { root.diskLive = value } }
 
   // Asked once when the page opens, not on the poll: the only way to answer it
   // is to walk directories, and doing that every five seconds would be a
@@ -275,7 +253,7 @@ Item {
   property var appsLive: null
   readonly property var apps: appsLive !== null ? appsLive : []
   function pollApps() { pollInto(appsPoll, ["apps", "poll"]) }
-  Poller { id: appsPoll; onParsed: function(value) { root.appsLive = value } }
+  Poller { id: appsPoll; writes: root.writeCount; onParsed: function(value) { root.appsLive = value } }
 
   // The same asking, for anything a page cannot take back by being clicked
   // again. A page hands over the words and what to do, and the window owns
@@ -297,7 +275,7 @@ Item {
   property var packagesLive: null
   readonly property var packages: packagesLive !== null ? packagesLive : ({})
   function pollPackages() { pollInto(packagesPoll, ["packages", "poll"]) }
-  Poller { id: packagesPoll; onParsed: function(value) { root.packagesLive = value } }
+  Poller { id: packagesPoll; writes: root.writeCount; onParsed: function(value) { root.packagesLive = value } }
 
   // A database sync, so it is asked for and never assumed: the page offers it,
   // and the poll above picks up whatever it wrote.
@@ -355,7 +333,7 @@ Item {
   property var pluginsReportLive: null
   readonly property var pluginsReport: pluginsReportLive !== null ? pluginsReportLive : ({})
   function pollPlugins() { pollInto(pluginsPoll, ["plugin", "poll"]) }
-  Poller { id: pluginsPoll; onParsed: function(value) { root.pluginsReportLive = value } }
+  Poller { id: pluginsPoll; writes: root.writeCount; onParsed: function(value) { root.pluginsReportLive = value } }
 
   // What the update cache says: which plugins have a job in flight, how the
   // last one went, and the verdicts the sweep left behind. Read here rather
@@ -408,7 +386,7 @@ Item {
   // asks while it is the page on screen, exactly as Network and Bluetooth do.
   property var displayBrightness: ({})
   function pollBrightness() { pollInto(brightnessPoll, ["display", "brightness"]) }
-  Poller { id: brightnessPoll; onParsed: function(value) { root.displayBrightness = value } }
+  Poller { id: brightnessPoll; writes: root.writeCount; onParsed: function(value) { root.displayBrightness = value } }
 
   property var usageLive: null
   readonly property var usage: usageLive !== null ? usageLive : ({})
@@ -453,7 +431,7 @@ Item {
   property var processesLive: null
   readonly property var processes: processesLive !== null ? processesLive : ({})
   function pollProcesses() { pollInto(processPoll, ["processes", "poll"]) }
-  Poller { id: processPoll; onParsed: function(value) { root.processesLive = value } }
+  Poller { id: processPoll; writes: root.writeCount; onParsed: function(value) { root.processesLive = value } }
 
   // A poll asked for while one is in flight is *owed*, not dropped. Dropped
   // was the first version, and it cost every action on every live page up to a
@@ -470,6 +448,7 @@ Item {
     for (let i = 0; i < argv.length; i++) command.push(argv[i])
     if (process.running) { process.owedCommand = command; return }
     process.command = command
+    process.began = process.writes
     process.running = true
   }
 
@@ -480,9 +459,20 @@ Item {
     signal parsed(var value)
     property var owedCommand: null
 
+    // For a reader whose answer a change made here can alter: the window's
+    // count of those. An answer asked for before a change and arriving after
+    // it is about how things were, and putting it on screen flips the switch
+    // just clicked back. It is asked for again instead.
+    property int writes: 0
+    property int began: 0
+
     stdout: StdioCollector {
       waitForEnd: true
       onStreamFinished: {
+        if (poller.began !== poller.writes) {
+          if (poller.owedCommand === null) poller.owedCommand = poller.command
+          return
+        }
         try {
           let next = JSON.parse(text)
           if (next !== null && typeof next === "object") poller.parsed(next)
@@ -497,6 +487,7 @@ Item {
       var next = poller.owedCommand
       poller.owedCommand = null
       poller.command = next
+      poller.began = poller.writes
       poller.running = true
     }
   }
@@ -595,26 +586,9 @@ Item {
   property var wifiLive: null
   readonly property var wifi: wifiLive !== null ? wifiLive : ({})
 
-  function pollWifi() {
-    if (wifiPollProcess.running) return
-    wifiPollProcess.command = ["bash", root.helperPath, "wifi", "poll"]
-    wifiPollProcess.running = true
-  }
+  function pollWifi() { pollInto(wifiPoll, ["wifi", "poll"]) }
+  Poller { id: wifiPoll; writes: root.writeCount; onParsed: function(value) { root.wifiLive = value } }
 
-  Process {
-    id: wifiPollProcess
-    stdout: StdioCollector {
-      waitForEnd: true
-      onStreamFinished: {
-        try {
-          let next = JSON.parse(text)
-          if (next && typeof next === "object") root.wifiLive = next
-        } catch (e) {
-          // A failed poll leaves the last good list on screen.
-        }
-      }
-    }
-  }
   // What the connection is doing, asked for by the Network page alone. It is
   // not in the state document for the same reason Disk and Processes are not:
   // it changes by the second, and a state read happens after every write
@@ -680,11 +654,7 @@ Item {
     set("font", name)
   }
 
-  function readThemes() {
-    if (themeProcess.running) return
-    themeProcess.command = ["bash", root.helperPath, "theme", "list"]
-    themeProcess.running = true
-  }
+  function readThemes() { pollInto(themePoll, ["theme", "list"]) }
 
   // Asked again while the claim is unconfirmed. `omarchy-theme-set` returns
   // before everything it started has finished, so the first read back can
@@ -749,52 +719,32 @@ Item {
     }
   }
 
-  function readWallpapers() {
-    if (wallpaperProcess.running) return
-    wallpaperProcess.command = ["bash", root.helperPath, "theme", "backgrounds"]
-    wallpaperProcess.running = true
-  }
+  function readWallpapers() { pollInto(wallpaperPoll, ["theme", "backgrounds"]) }
 
-  Process {
-    id: themeProcess
-    stdout: StdioCollector {
-      waitForEnd: true
-      onStreamFinished: {
-        try {
-          let next = JSON.parse(text)
-          if (!Array.isArray(next)) return
-          root.themeList = next
-          if (root.themePending === "") return
-          for (let i = 0; i < next.length; i++)
-            if (next[i].current === true && next[i].name === root.themePending) {
-              root.themePending = ""
-              root.themeTries = 0
-              return
-            }
-          // Not yet. Ask again — but not forever: a set that failed must not
-          // leave the ring sitting on a theme this machine is not wearing.
-          if (root.themeTries < 12) { root.themeTries++; themeConfirm.restart() }
-          else { root.themePending = ""; root.themeTries = 0 }
-        } catch (e) {
-          // Leaves the last good list on screen.
+  Poller {
+    id: themePoll
+    writes: root.writeCount
+    onParsed: function(next) {
+      if (!Array.isArray(next)) return
+      root.themeList = next
+      if (root.themePending === "") return
+      for (let i = 0; i < next.length; i++)
+        if (next[i].current === true && next[i].name === root.themePending) {
+          root.themePending = ""
+          root.themeTries = 0
+          return
         }
-      }
+      // Not yet. Ask again — but not forever: a set that failed must not
+      // leave the ring sitting on a theme this machine is not wearing.
+      if (root.themeTries < 12) { root.themeTries++; themeConfirm.restart() }
+      else { root.themePending = ""; root.themeTries = 0 }
     }
   }
 
-  Process {
-    id: wallpaperProcess
-    stdout: StdioCollector {
-      waitForEnd: true
-      onStreamFinished: {
-        try {
-          let next = JSON.parse(text)
-          if (Array.isArray(next)) root.wallpaperList = next
-        } catch (e) {
-          // Leaves the last good list on screen.
-        }
-      }
-    }
+  Poller {
+    id: wallpaperPoll
+    writes: root.writeCount
+    onParsed: function(next) { if (Array.isArray(next)) root.wallpaperList = next }
   }
 
   // The address the internet sees. Asked for when the page opens and not on
@@ -907,7 +857,6 @@ Item {
       // The passphrase goes over stdin, never argv: anything on the command
       // line is readable by every process on the machine for as long as the
       // connection takes.
-      root.busy = true
       wifiConnectProc.secret = password
       wifiConnectProc.command = ["bash", root.helperPath, "wifi", "connect", ssid, "--password-stdin"]
       wifiConnectProc.running = true
@@ -930,8 +879,9 @@ Item {
       onStreamFinished: root.lastError = text.trim()
     }
     onRunningChanged: if (!running) {
-      root.busy = false
       root.wifiConnecting = ""
+      root.writeCount++
+      root.pollWifi()
       settleTimer.restart()
     }
   }
@@ -1163,10 +1113,9 @@ Item {
   }
 
   // Everything that has to happen when a fresh state lands. One handler,
-  // because a second `onStateChanged` on the same object is not a second
-  // handler — it is "Property value set multiple times", and the whole file
-  // fails to load.
-  onStateChanged: {
+  // because a second one on the same object is not a second handler — it is
+  // "Property value set multiple times", and the whole file fails to load.
+  onStateDocChanged: {
     // An application removed while its page is open leaves the window on a
     // page that is no longer there; step off it.
     if (!pageAvailable(pageId)) pageId = "overview"
@@ -1479,6 +1428,7 @@ Item {
   function refresh() {
     if (stateProc.running) { refreshOwed = true; return }
     refreshOwed = false
+    stateProc.began = root.writeCount
     stateProc.command = ["bash", root.helperPath, "state"]
     stateProc.running = true
   }
@@ -1510,13 +1460,84 @@ Item {
   //
   // `input` is for what a command line would show to everyone on the machine.
   // The helper reads it as one line.
+  //
+  // One is written at a time and the rest wait their turn. False when it was
+  // not taken: it named a place in the bar, and the bar is moving.
   function run(args, input) {
-    root.busy = true
-    root.lastArgs = args
-    applyProc.input = input !== undefined ? input : ""
-    applyProc.stdinEnabled = input !== undefined
-    applyProc.command = ["bash", root.helperPath].concat(args)
+    var next = { args: args, input: input !== undefined ? input : null }
+    if (barMoving && Writes.usesPlace(args)) return false
+    if (Writes.movesPlaces(args)) barMoving = true
+    if (writing !== null) { writesWaiting = Writes.join(writing, writesWaiting, next); return true }
+    root.lastError = ""
+    startWrite(next)
+    return true
+  }
+
+  // The change being written, the ones after it, and the ones done since the
+  // window last read anything back.
+  property var writing: null
+  property var writesWaiting: []
+  property var writesDone: []
+  // Goes up as each write starts and again as it ends. A read that finds it
+  // moved while it was away has an answer from before.
+  property int writeCount: 0
+  // From a change that moves widgets until the bar has been read again: every
+  // place on screen until then is where something used to be.
+  property bool barMoving: false
+  function barMovePending() {
+    return (writing !== null && Writes.movesPlaces(writing.args))
+      || writesWaiting.some(function(one) { return Writes.movesPlaces(one.args) })
+  }
+
+  function startWrite(next) {
+    root.writing = next
+    root.writeCount++
+    applyProc.input = next.input !== null ? next.input : ""
+    applyProc.stdinEnabled = next.input !== null
+    applyProc.command = ["bash", root.helperPath].concat(next.args)
     applyProc.running = true
+  }
+
+  // Read back once, when the last of them is in. In between, each answer would
+  // be out of date before it was drawn.
+  function writeFinished() {
+    root.writeCount++
+    root.writesDone = root.writesDone.concat([root.writing.args])
+    if (root.writesWaiting.length > 0) {
+      let next = root.writesWaiting[0]
+      root.writesWaiting = root.writesWaiting.slice(1)
+      root.startWrite(next)
+      return
+    }
+    var done = root.writesDone
+    root.writesDone = []
+    root.writing = null
+
+    // What the changes were about, answered now; everything else a beat
+    // later. The wait used to come first, so a click that had already landed
+    // sat there for 400ms before the window even asked what it did.
+    var names = []
+    var polled = []
+    for (let i = 0; i < done.length; i++) {
+      names = names.concat(root.slicesFor(done[i]))
+      let page = done[i].slice(0, done[i][0] === "set" ? 2 : 1).join(" ")
+      if (polled.indexOf(page) === -1) { polled.push(page); root.pollFor(done[i]) }
+    }
+    root.refreshSlices(names)
+    // Theme and font switches ripple through other processes; re-reading a
+    // beat later picks up settled values rather than mid-switch ones — and
+    // catches anything the slices above did not name. A command whose slice
+    // is the whole story skips it: the full read costs seconds under load.
+    if (!done.every(root.slicesSuffice)) settleTimer.restart()
+    else root.readOwed()
+  }
+
+  // What was asked for while it could not be read, or was read too early.
+  // During a write it keeps until the write is in.
+  function readOwed() {
+    if (root.writing !== null) return
+    if (root.refreshOwed) root.refresh()
+    if (root.sliceOwed.length > 0) root.refreshSlices([])
   }
 
   // ---------------- what a change is worth re-reading ----------------------
@@ -1533,8 +1554,6 @@ Item {
   // slices leaves the window a moment late, never wrong. Anything not named
   // here — reset, a menu flow, whatever is added next — waits for that read
   // and is simply as fast as it was before.
-  property var lastArgs: []
-
   // A live page's own reader, re-run once the write it asked for has actually
   // finished. Pages used to call their poller on the line after `run`, which
   // races the write: `news read` marks a headline in the store while the poll
@@ -1652,13 +1671,14 @@ Item {
   }
 
   function refreshSlices(names) {
-    if (!names || names.length === 0) return
-    if (sliceProc.running) {
-      sliceOwed = sliceOwed.concat(names.filter(function(name) { return sliceOwed.indexOf(name) === -1 }))
-      return
-    }
-    sliceOwed = []
-    sliceProc.command = ["bash", root.helperPath, "state"].concat(names)
+    var asked = root.sliceOwed.concat(names || [])
+    asked = asked.filter(function(name, i) { return asked.indexOf(name) === i })
+    root.sliceOwed = asked
+    if (asked.length === 0 || sliceProc.running) return
+    root.sliceOwed = []
+    sliceProc.names = asked
+    sliceProc.began = root.writeCount
+    sliceProc.command = ["bash", root.helperPath, "state"].concat(asked)
     sliceProc.running = true
   }
 
@@ -1666,12 +1686,18 @@ Item {
 
   Process {
     id: sliceProc
+    property var names: []
+    property int began: 0
     stdout: StdioCollector {
       waitForEnd: true
       // The keys that came back replace the ones on the window; everything
       // else stays as it was. A fresh object, because assigning the same one
       // back tells no binding anything.
       onStreamFinished: {
+        if (sliceProc.began !== root.writeCount) {
+          root.sliceOwed = root.sliceOwed.concat(sliceProc.names)
+          return
+        }
         try {
           let part = JSON.parse(text)
           if (!part || typeof part !== "object") return
@@ -1680,6 +1706,7 @@ Item {
           for (let j in part) next[j] = part[j]
           root.stateDoc = next
           root.loaded = true
+          if (part.bar !== undefined) root.barMoving = root.barMovePending()
           // Wi-Fi and Bluetooth are not in the document any more, so nothing
           // here can be newer than what their pages are already polling.
         } catch (e) {
@@ -1687,11 +1714,7 @@ Item {
         }
       }
     }
-    onRunningChanged: if (!running && root.sliceOwed.length > 0) {
-      var owed = root.sliceOwed
-      root.sliceOwed = []
-      root.refreshSlices(owed)
-    }
+    onRunningChanged: if (!running) root.readOwed()
   }
 
   function set(key, value) { run(["set", key, String(value)]) }
@@ -1699,21 +1722,24 @@ Item {
 
   Process {
     id: stateProc
+    property int began: 0
     stdout: StdioCollector {
       waitForEnd: true
       onStreamFinished: {
+        if (stateProc.began !== root.writeCount) { root.refreshOwed = true; return }
         try {
           let next = JSON.parse(text)
           if (next && typeof next === "object") {
             root.stateDoc = next
             root.loaded = true
+            root.barMoving = root.barMovePending()
           }
         } catch (e) {
           // A partial read leaves the last good state on screen.
         }
       }
     }
-    onRunningChanged: if (!running && root.refreshOwed) root.refresh()
+    onRunningChanged: if (!running) root.readOwed()
   }
 
   Process {
@@ -1727,28 +1753,16 @@ Item {
     }
     stderr: StdioCollector {
       waitForEnd: true
-      onStreamFinished: root.lastError = text.trim()
+      // One that went well does not take back what one before it had to say.
+      onStreamFinished: if (text.trim() !== "") root.lastError = text.trim()
     }
-    onRunningChanged: if (!running) {
-      root.busy = false
-      // What the change was about, answered now; everything else a beat
-      // later. The wait used to come first, so a click that had already
-      // landed sat there for 400ms before the window even asked what it did.
-      root.refreshSlices(root.slicesFor(root.lastArgs))
-      root.pollFor(root.lastArgs)
-      // Theme and font switches ripple through other processes; re-reading a
-      // beat later picks up settled values rather than mid-switch ones — and
-      // catches anything the slices above did not name. A command whose slice
-      // is the whole story skips it: the full read costs seconds under load,
-      // and landing after a second click it put the older value back on
-      // screen until its own settle read corrected it.
-      if (!root.slicesSuffice(root.lastArgs)) settleTimer.restart()
-      if (root.optionsOwed.length > 0) {
-        let owed = root.optionsOwed[0]
-        root.optionsOwed = root.optionsOwed.slice(1)
-        root.run(owed.args, owed.input)
-      }
+    // A font that could not be set is not the one to go on showing as chosen.
+    onExited: function(exitCode) {
+      var args = root.writing.args
+      if (exitCode !== 0 && args[0] === "set" && args[1] === "font" && root.fontPending === args[2])
+        root.fontPending = ""
     }
+    onRunningChanged: if (!running) root.writeFinished()
   }
 
   Timer {

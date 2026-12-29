@@ -249,8 +249,9 @@ Ui.SectionBody {
           function setSize(next) {
             var wanted = Math.max(0, Math.min(400, next))
             if (wanted === effective) return
-            pending = wanted
-            page.app.run(["bar", "spacer", "size", section, String(index), String(wanted)])
+            // Not taken while the bar is moving, and then nothing is on its way.
+            if (page.app.run(["bar", "spacer", "size", section, String(index), String(wanted)]))
+              pending = wanted
           }
 
           label: isSpacer ? Ui.Strings.t("bar.spacer") : page.widgetName(modelData)
@@ -284,6 +285,9 @@ Ui.SectionBody {
           leading: Row {
             id: widgetButtons
             spacing: Style.space(6)
+            // Every one of these names the widget by its place, and until the
+            // bar has been read again the places here are the old ones.
+            enabled: !page.app.barMoving
             // Not while it is asking where to: the sections take the name's room
             // for as long as the question stands.
             onImplicitWidthChanged: if (!widgetRow.choosing)
@@ -323,6 +327,7 @@ Ui.SectionBody {
             Button {
               anchors.verticalCenter: parent.verticalCenter
               visible: !widgetRow.choosing
+              opacity: enabled ? 1 : 0.35
               text: Ui.Strings.t("bar.move")
               bordered: true
               foreground: Ui.Palette.foreground
@@ -339,6 +344,7 @@ Ui.SectionBody {
               delegate: Button {
                 required property var modelData
                 anchors.verticalCenter: widgetButtons.verticalCenter
+                opacity: enabled ? 1 : 0.35
                 text: page.sectionTitle(modelData)
                 bordered: true
                 foreground: Ui.Palette.foreground
@@ -381,6 +387,7 @@ Ui.SectionBody {
             Button {
               anchors.verticalCenter: parent.verticalCenter
               visible: widgetRow.isSpacer && !widgetRow.choosing
+              opacity: enabled ? 1 : 0.35
               text: Ui.Strings.t("common.remove")
               bordered: true
               foreground: Ui.Palette.foreground
@@ -393,6 +400,7 @@ Ui.SectionBody {
             Button {
               anchors.verticalCenter: parent.verticalCenter
               visible: !widgetRow.isSpacer && !widgetRow.choosing
+              opacity: enabled ? 1 : 0.35
               text: Ui.Strings.t("bar.disable")
               bordered: true
               foreground: Ui.Palette.foreground
@@ -424,6 +432,8 @@ Ui.SectionBody {
           Row {
             width: parent.width
             visible: widgetRow.isSpacer && !widgetRow.choosing
+            enabled: !page.app.barMoving
+            opacity: enabled ? 1 : 0.35
             spacing: Style.space(10)
 
             // Written when the drag ends, like every other slider here, so

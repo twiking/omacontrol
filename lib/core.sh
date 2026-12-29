@@ -267,18 +267,30 @@ ensure_regular_file() {
 # hand-written version of it worth keeping a backup of.
 write_file() {
   local file=$1 managed=${2:-} tmp target
-  ensure_regular_file "$file" || return 1
-  [[ -n $managed ]] || backup_once "$file" || return 1
+  # Anything there has to be a regular file. Nothing there is left that way
+  # until the real one lands: an empty one to be going on with is what a second
+  # writer reads as the contents, and what a full disk leaves behind.
+  [[ -f $file || ! ( -e $file || -L $file ) ]] || return 1
+  mkdir -p "$(dirname "$file")" || return 1
+  if [[ -z $managed ]]; then
+    backup_once "$file" || return 1
+    # What was there before us was nothing, and that is kept as well, or the
+    # next write would take a copy of our own output for the original.
+    [[ -e $file ]] || ( set -C; : >"$file.omacontrol.bak" ) 2>/dev/null
+  fi
   # A config symlinked into a dotfiles repo is a config, not a redirect to
   # refuse: the rename lands on what the link points at, so the link survives
   # and the repo sees the change. The resolved path has to be a regular file
-  # for that to be true, which ensure_regular_file has already said.
+  # for that to be true, which the check above has already said.
   target=$(readlink -f -- "$file") && [[ -f $target ]] || target=$file
   mkdir -p "$(dirname "$target")"
   tmp=$(mktemp "$target.omacontrol.XXXXXX") || return 1
   cat >"$tmp" || { rm -f "$tmp"; return 1; }
-  chmod --reference="$target" "$tmp" 2>/dev/null
-  mv "$tmp" "$target"
+  if [[ -e $target ]]; then chmod --reference="$target" "$tmp" 2>/dev/null
+  # mktemp makes a file only its owner can read; a new config gets what any
+  # other new file would.
+  else chmod "$(printf '%o' $((0666 & ~$(umask))))" "$tmp" 2>/dev/null; fi
+  mv "$tmp" "$target" || { rm -f "$tmp"; return 1; }
 }
 
 lines_to_array() { jq -Rn '[inputs | select(length > 0)]'; }

@@ -37,7 +37,7 @@ instead of them. See `.claude/rules/bar-and-plugins.md`.
 night light, do not disturb, stay awake, dictation — asked on the poll and
 relayed on the flip, side effects and all. Reading and flipping are not always
 the same command: do not disturb is read with `omarchy-shell notifications
-dndState` and flipped with `omarchy-toggle-notification-silencing`. That is what stops the page disagreeing with the bar,
+isDnd` and flipped with `omarchy-toggle-notification-silencing`. That is what stops the page disagreeing with the bar,
 which shows the same four things. Its "needs attention" list is two sources on
 purpose: what only the shell can answer cheaply (how full `/boot` is, which
 peripheral is nearly flat) comes from the reader, and what the window already
@@ -236,6 +236,19 @@ package being looked at) re-runs with the argument it was asked for.
 
 This is the same shape as `refreshOwed` and `sliceOwed` on the state read, and
 for the same reason.
+
+**An answer from before a change is thrown away.** A read that left before a
+write and lands after it flips the switch just clicked back. `writeCount` goes
+up as each write starts and ends; the state reads compare it themselves, and a
+`Poller` whose answer a change here can alter is given `writes: root.writeCount`.
+Leave it off a long walk, or any click in the window starts the walk again.
+
+**Writes queue, and `writes.js` says which of them fold together.** Quickshell
+keeps only the latest command given to a running process, so a middle click
+never ran. A command that says how one thing *should be* belongs in `settles`,
+where a newer value replaces one still waiting; anything else runs each time.
+So a control sends the state it wants and never "flip": two clicks on a tile
+that has not redrawn would cancel out.
 
 
 ## Three pages that report on the system

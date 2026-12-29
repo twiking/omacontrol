@@ -50,16 +50,21 @@ MONITOR_SCHEMA=3
 # description of whatever is in that connector now — the best guess there is,
 # and the same one the user was making when they set it.
 monitor_migrate() {
-  local schema
-  schema=$(jq -r '(.monitorsSchema // 0)' <<<"$(read_store)")
+  local schema store
+  # A state read comes through here, and a store it cannot use is not one from
+  # an earlier version. The displays are still there to be shown.
+  store=$(store_doc) || return 0
+  schema=$(jq -r '(.monitorsSchema // 0)' <<<"$store")
   [[ $schema =~ ^[0-9]+$ ]] || schema=0
   ((schema >= MONITOR_SCHEMA)) && return 0
 
   # On a .conf setup the keyword worked, so those entries are real settings and
   # not fiction — they are kept, and only the flag is written.
   if ((schema < 2)) && [[ -f $HYPR_DIR/hyprland.lua ]]; then
-    edit_store '.monitors = {}
-      | if .written then .written |= with_entries(select(.key | startswith("monitor:") | not)) else . end'
+    # Asked again with the store held: a second read arriving here late would
+    # drop what has been set since.
+    edit_store 'if (.monitorsSchema // 0) >= 2 then . else .monitors = {}
+      | if .written then .written |= with_entries(select(.key | startswith("monitor:") | not)) else . end end'
   fi
 
   ((schema < 3)) && monitor_rekey_to_description

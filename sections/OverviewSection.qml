@@ -116,8 +116,8 @@ Ui.SectionBody {
           // The command that owns the switch is the one that flips it, side
           // effects and all — starting hyprsunset, telling the bar to redraw.
           // Then the page asks again rather than assuming it worked.
-          onRequested: {
-            page.app.run(["overview", "toggle", modelData.id])
+          onRequested: function(next) {
+            page.app.run(["overview", "toggle", modelData.id, next ? "on" : "off"])
           }
         }
       }

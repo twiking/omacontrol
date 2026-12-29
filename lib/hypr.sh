@@ -206,8 +206,11 @@ lua_value() {
 # Render the store into a generated Lua file (or a conf file on pre-Lua
 # setups), and make sure the user's top-level config loads it.
 render_managed() {
-  local store keys
-  store=$(read_store)
+  local store STORE_DOC=""
+  # Rendered from a store that did not answer, the file would come out with
+  # nothing in it and every setting would be gone from the screen.
+  store=$(store_doc) || return 1
+  STORE_DOC=$store
 
   if [[ -f $HYPR_DIR/hyprland.lua ]]; then
     render_managed_lua "$store"
@@ -232,7 +235,9 @@ heal_managed_lua() {
   if ! command -v luac >/dev/null 2>&1 || luac -p "$MANAGED_LUA" >/dev/null 2>&1; then
     workspace_rules_behind || return 0
   fi
-  render_managed
+  # On its own, because giving up is not this read's to do: what it was asked
+  # for does not depend on the file being put right.
+  ( with_store render_managed ) 2>/dev/null || return 0
   hyprctl reload >/dev/null 2>&1 || true
   workspace_names_live
 }
@@ -494,7 +499,7 @@ hypr_set() {
   # value as a new one: a switch flipped and flipped back is not a change, and
   # should not go on saying it is.
   local store original
-  store=$(read_store)
+  store=$(store_doc) || store_unusable
   if jq -e --arg k "$key" '(.hypr // {}) | has($k)' <<<"$store" >/dev/null; then
     # has() rather than //: jq's alternative operator treats false as empty,
     # so a setting whose original value is false would read back as null and

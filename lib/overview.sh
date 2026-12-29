@@ -59,7 +59,9 @@ overview_dnd() {
   local state
   # The shell owns do-not-disturb, so the shell is asked. There is no file to
   # read: notifications are held in the running process.
-  state=$(capture omarchy-shell notifications dndState)
+  # isDnd, which every version answers; dndState went in 4.5, and the switch
+  # with it.
+  state=$(capture omarchy-shell notifications isDnd)
   case ${state:-} in
     on)  jq -cn --arg note "$(t overview.notificationsHeld)" '{ on: true, note: $note }' ;;
     off) jq -cn --arg note "$(t overview.notificationsShown)" '{ on: false, note: $note }' ;;
@@ -387,6 +389,16 @@ overview_watch() {
       done
 }
 
+# Whether a switch is on, by the page's own reader. Nothing when it cannot say.
+overview_is_on() {
+  case $1 in
+    nightlight) overview_nightlight ;;
+    dnd) overview_dnd ;;
+    awake) overview_stay_awake ;;
+    dictation) overview_dictation ;;
+  esac | jq -r 'if has("on") then .on else empty end' 2>/dev/null
+}
+
 overview_cmd() {
   case ${1:-state} in
     state|poll) overview_state ;;
@@ -394,7 +406,16 @@ overview_cmd() {
     watch) overview_watch ;;
     # The command that owns a switch is the one that flips it, side effects
     # and all: starting hyprsunset, telling the bar to redraw its indicator.
+    # The page asks for on or off, since two quick clicks on a tile that has not
+    # redrawn yet both mean the same. Two of these commands only flip, so what
+    # was asked for is held against what is there first; the others are told.
     toggle) shift
+      case ${2:-} in
+        '') ;;
+        on) [[ $(overview_is_on "${1:-}") != true ]] || return 0 ;;
+        off) [[ $(overview_is_on "${1:-}") != false ]] || return 0 ;;
+        *) die "'$2' is not on or off" ;;
+      esac
       case ${1:-} in
         # Bar off: the toggle's off leaves a filter on the screen, and the
         # setter is where that is put right.
@@ -402,16 +423,24 @@ overview_cmd() {
           if [[ $(nightlight_enabled) == true ]]; then set_key_apply nightlight false
           else omarchy-toggle-nightlight >/dev/null 2>&1; fi ;;
         dnd) capture_err omarchy-toggle-notification-silencing ;;
-        awake) capture_err omarchy-toggle-idle ;;
-        dictation) setsid -f voxtype record toggle >/dev/null 2>&1 ;;
-        *) die "usage: omacontrol overview toggle nightlight|dnd|awake|dictation" ;;
+        awake)
+          case ${2:-} in
+            on) capture_err omarchy-toggle-idle stay-awake ;;
+            off) capture_err omarchy-toggle-idle allow-idle ;;
+            *) capture_err omarchy-toggle-idle ;;
+          esac ;;
+        dictation)
+          local record=toggle
+          case ${2:-} in on) record=start ;; off) record=stop ;; esac
+          setsid -f voxtype record "$record" >/dev/null 2>&1 ;;
+        *) die "usage: omacontrol overview toggle nightlight|dnd|awake|dictation [on|off]" ;;
       esac ;;
     # Waving a notice away is remembered for a day, not for ever: the
     # condition that raised it is still true, and a reader who dismisses it
     # wants it gone now rather than never mentioned again.
     dismiss) shift; [[ -n ${1:-} ]] || die "usage: omacontrol overview dismiss <id>"
       overview_dismiss "$1" ;;
-    *) die "usage: omacontrol overview state|poll|switches|watch|toggle <switch>|dismiss <id>" ;;
+    *) die "usage: omacontrol overview state|poll|switches|watch|toggle <switch> [on|off]|dismiss <id>" ;;
   esac
 }
 

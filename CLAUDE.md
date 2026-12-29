@@ -17,6 +17,7 @@ Service.qml            Owns the window (loaded on first use), the `omacontrol`
                        IPC target, and the launcher entry
 SettingsWindow.qml     Window chrome, sidebar, page routing, and the state
                        every page reads. Pages reach it as `app`.
+writes.js              Which changes wait, and which replace one waiting
 ui/                    Presentational components + the Palette and Strings singletons
                        NavRow is the base: one row the cursor can land on.
                        SettingRow and the table rows are layouts on top of it.

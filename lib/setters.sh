@@ -152,6 +152,7 @@ written_migrate_bar_settings() {
 set_key() {
   local key=${1:-} value=${2:-}
 
+  store_check
   # Before the write, so a background set back to what an old record says it
   # was clears the mark instead of leaving that record behind.
   [[ $key == bar-background ]] && written_migrate_bar_settings
@@ -311,6 +312,7 @@ setting_reset() {
   local key=${1:-}
   [[ -n $key ]] || die "no setting given"
 
+  store_check
   case $key in
     --all|bar-background|bar-transparent|bar-center-anchor) written_migrate_bar_settings ;;
   esac

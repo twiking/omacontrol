@@ -471,7 +471,7 @@ bar_cmd() {
   # Asked before anything is noted in the store, not only at the write.
   case $action in
     widget | hidden) ;;
-    *) shell_json_check ;;
+    *) shell_json_check; store_check ;;
   esac
   case $action in
     move) bar_move "${1:-}" "${2:-}" ;;
