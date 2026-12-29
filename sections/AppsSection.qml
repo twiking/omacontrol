@@ -444,6 +444,8 @@ Ui.SectionBody {
     visible: root.openClass !== ""
     app: root.app
     displays: root.displays
+    workspaces: root.app.workspacePlaces
+    workspacesPerDisplay: root.app.workspacesPerDisplay
     modelData: root.openRule !== null ? root.openRule : ({})
     // The header carries the application's name; a group titled with it again
     // would say it twice, a line apart.
@@ -500,7 +502,7 @@ Ui.SectionBody {
             // would be a column saying nothing sixty times.
             { text: a.kind === "web" ? Ui.Strings.t("apps.webApp") : a.kind === "tui" ? "TUI" : "" },
             { text: a.version !== undefined && a.version !== null ? a.version : "" },
-            { text: a.workspace !== "" ? Ui.Strings.t("common.workspaceN").arg(a.workspace) : "" },
+            { text: a.workspace !== "" ? root.app.workspaceLabel(a.workspace) : "" },
             { text: a.autostart === true ? Ui.Strings.t("apps.starts") : "" },
             { text: (a.roles !== undefined ? a.roles : []).join(", ") }
           ] })

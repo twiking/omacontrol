@@ -59,6 +59,30 @@ gets a group; the rest wait behind a picker, so ten empty groups do not bury
 the applications. Their single-line `hl.workspace_rule` calls are read and
 commented out on remove, exactly as window rules are.
 
+**A workspace is one of a display's ten, from 4.6 on.** Hyprland still numbers
+them in one run, and Omarchy gives each display a block: the second display's
+Super + 3 is Hyprland's 13. Which display has which block is in
+`~/.local/state/omarchy/monitors/workspaces`, and `workspace_places` counts from
+it, so the page says what the keys and the bar say. The store, the rules and
+the layout files keep Hyprland's number. Three things follow:
+
+- **Never list 1 to 10 yourself.** Take `app.workspacePlaces`, and
+  `app.workspaceLabel(id)` for one. Where the file is missing, on an older
+  Omarchy, those are the plain ten.
+- **A workspace is not moved to another display.** Omarchy puts it back, so the
+  Display picker is gone there, and an application sent to a workspace is not
+  asked for a display as well.
+- **A workspace that does not exist yet is made on the focused display**,
+  whatever its number says. So one with a setup, or an application sent to it,
+  also gets a rule naming the display it belongs to.
+
+**A name is for this window.** Omarchy's bar draws numbers and nothing else.
+Hyprland is told the name as well, for a widget that reads it, except where
+`workspace_names_reach_hyprland` says no: up to 4.6.3 Omarchy looks a workspace
+up by its name, which makes Hyprland create a second one and leaves Omarchy's
+own code failing at every reload. Hyprland reads `default_name` only as it makes
+a workspace, so one already open is renamed as well.
+
 **A layout is Omarchy's to keep, from 4.5 on.** It holds one file per
 workspace and one for the default under `~/.local/state/omarchy/workspace-layouts`,
 loaded after our managed file and winning over it, and floating exists only

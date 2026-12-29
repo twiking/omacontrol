@@ -944,6 +944,16 @@ Item {
   readonly property var workspaceApps: workspaces.apps !== undefined ? workspaces.apps : []
   readonly property var workspaceRules: workspaces.rules !== undefined ? workspaces.rules : []
   readonly property var workspaceSetups: workspaces.setups !== undefined ? workspaces.setups : []
+  // Every workspace that can be picked or is already named, and whether each
+  // display has its own, in which case none of them is moved to another.
+  readonly property var workspacePlaces: workspaces.places !== undefined ? workspaces.places : []
+  readonly property bool workspacesPerDisplay: workspaces.perDisplay === true
+
+  function workspaceLabel(id) {
+    if (String(id) === "special") return Ui.Strings.t("ui.appRules.scratchpad")
+    let place = workspacePlaces.find(function(p) { return p.id === String(id) })
+    return place !== undefined ? place.label : Ui.Strings.t("common.workspaceN").arg(id)
+  }
   property string bindingFilter: ""
 
   // Matching on keys and description together is what people actually search
@@ -1480,6 +1490,21 @@ Item {
     function onLanguageChanged() { if (window.visible) root.refresh() }
   }
 
+  // A display that comes or goes takes its workspaces with it. Omarchy decides
+  // which are its own on the same event, so this asks once that has settled.
+  Connections {
+    target: Hyprland
+    function onRawEvent(event) {
+      if (window.visible && /^monitor(added|removed)/.test(String(event.name))) displaysMoved.restart()
+    }
+  }
+
+  Timer {
+    id: displaysMoved
+    interval: 1000
+    onTriggered: root.refreshSlices(["workspaces", "monitors"])
+  }
+
   // Every mutation is the same shape: hand the helper a command, then re-read
   // the world once it settles rather than guessing what changed.
   //
@@ -1628,7 +1653,10 @@ Item {
 
   function refreshSlices(names) {
     if (!names || names.length === 0) return
-    if (sliceProc.running) { sliceOwed = names; return }
+    if (sliceProc.running) {
+      sliceOwed = sliceOwed.concat(names.filter(function(name) { return sliceOwed.indexOf(name) === -1 }))
+      return
+    }
     sliceOwed = []
     sliceProc.command = ["bash", root.helperPath, "state"].concat(names)
     sliceProc.running = true

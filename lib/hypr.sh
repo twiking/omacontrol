@@ -223,12 +223,18 @@ render_managed() {
 # store is the whole truth about that file, so a file that will not parse is
 # simply rendered again. Every write already re-renders; this is for the one
 # that is already on disk when the fix arrives.
+#
+# So is one whose workspace rules have fallen behind. They alone follow from more
+# than the store: which display Omarchy gives a workspace to, the socket that
+# display is in, and whether this Omarchy can take a name.
 heal_managed_lua() {
-  [[ -f $MANAGED_LUA ]] || return 0
-  command -v luac >/dev/null 2>&1 || return 0
-  luac -p "$MANAGED_LUA" >/dev/null 2>&1 && return 0
+  [[ -f $MANAGED_LUA && -f $HYPR_DIR/hyprland.lua ]] || return 0
+  if ! command -v luac >/dev/null 2>&1 || luac -p "$MANAGED_LUA" >/dev/null 2>&1; then
+    workspace_rules_behind || return 0
+  fi
   render_managed
   hyprctl reload >/dev/null 2>&1 || true
+  workspace_names_live
 }
 
 render_managed_lua() {

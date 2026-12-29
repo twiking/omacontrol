@@ -168,9 +168,12 @@ workspaces_state() {
   apps=$(workspace_apps)
   ours=$(workspace_rules_ours)
   theirs=$(workspace_config_rules)
-  local autostart
+  local autostart setups places
+  i18n_load
   autostart=$(workspace_config_autostart)
-  jq -cn --argjson apps "$apps" --argjson ours "$ours" --argjson theirs "$theirs" --argjson autostart "$autostart" '
+  setups=$(workspace_setups_state)
+  places=$(workspace_places "$setups" "$(jq -c -s '[ .[][].workspace // empty ]' <<<"$ours$theirs")")
+  jq -cn --arg workspaceN "$(t common.workspaceN)" --argjson setups "$setups" --argjson places "$places" --argjson apps "$apps" --argjson ours "$ours" --argjson theirs "$theirs" --argjson autostart "$autostart" '
     def name_of($c): ($apps | map(select(.class == $c)) | first | .name) // $c;
     def desktop_of($c): ($apps | map(select(.class == $c)) | first | .desktop) // "";
     # An application they start at login is on the page even with no window
@@ -201,7 +204,12 @@ workspaces_state() {
                      autostart: ((($o.autostart // "") != "") or (desktop_of($c) != "" and ($autostart | index(desktop_of($c))) != null)),
                      ours: ($ours | has($c)),
                      theirs: ($t != {} or (desktop_of($c) != "" and ($autostart | index(desktop_of($c))) != null)) } ],
-        setups: $setups }' --argjson setups "$(workspace_setups_state)"
+        places: $places.list,
+        perDisplay: $places.perDisplay,
+        # Their own rule can spell a number no workspace has, "03" or "0".
+        setups: [ $setups[] | .id as $i
+                  | .label = (($places.list | map(select(.id == $i)) | first | .label)
+                              // ($workspaceN | sub("%1"; $i))) ] }'
 }
 
 # ------------------------------------------------------ the workspaces themselves
@@ -210,6 +218,96 @@ workspaces_state() {
 # display it lives on, whether it is that display's default, whether it stays
 # when empty, what it is called, how it lays windows out. Same store, same
 # managed file, rendered as `hl.workspace_rule` — the second half of the page.
+
+# From 4.6 every display has workspaces 1-10 of its own. Hyprland numbers them
+# in one run, so Omarchy gives each display a block of ten and keeps which is
+# whose in a file, one display ever seen to a line: block, connector while it is
+# plugged in, and what the display says about itself. Its keys and its bar both
+# count from that file, so this does too: Hyprland's 13 is a display's third.
+#
+# Empty where Omarchy keeps no such file, or a .conf setup never loads what does.
+OMARCHY_BLOCKS="${XDG_STATE_HOME:-$HOME_DIR/.local/state}/omarchy/monitors/workspaces"
+
+workspace_blocks() {
+  [[ -f $HYPR_DIR/hyprland.lua && -f $OMARCHY_BLOCKS ]] || { echo '[]'; return; }
+  emit_json "$(read_file "$OMARCHY_BLOCKS" | jq -R -s -c '
+    [ split("\n")[] | split("\t") | select(length >= 3 and (.[0] | test("^[0-9]+$")))
+      | { block: (.[0] | tonumber), output: .[1], identity: (.[2:] | join("\t")) } ]')" '[]'
+}
+
+# Every workspace the page can speak of, called what the bar and the keys call
+# it: `offered` is one of a display that is here, and the rest are what a rule
+# already names. The display is part of the name only when it has to be.
+workspace_places() {
+  i18n_load
+  jq -cn --argjson setups "$1" --argjson used "$2" --argjson blocks "$(workspace_blocks)" \
+    --arg workspaceN "$(t common.workspaceN)" '
+    ($blocks | map(select(.output != ""))) as $here
+    | (if $blocks == [] then [ range(1; 11) ]
+       else [ $here[] | .block as $b | range(1; 11) | $b * 10 + . ] end) as $offered
+    | ($used + ($setups | map(.id)) | map(select(test("^[1-9][0-9]*$")) | tonumber)) as $named
+    | { perDisplay: ($blocks != []),
+        list: [ ($offered + $named | unique)[] as $id
+          | (($blocks | map(select(.block == (($id - 1) / 10 | floor))) | first)) as $own
+          | (if $own == null then $id else ($id - 1) % 10 + 1 end | tostring) as $n
+          | (($setups | map(select(.id == ($id | tostring))) | first | .name) // "") as $name
+          | { id: ($id | tostring),
+              offered: (($offered | index($id)) != null),
+              label: ([ (if $name == "" then ($workspaceN | sub("%1"; $n)) else $n, $name end),
+                        (if $own != null and ($own.output == "" or ($here | length) > 1)
+                         then $own.identity else empty end) ] | join(" · ")) } ] }'
+}
+
+# { "13": "desc:..." }: the display each workspace belongs to, as Hyprland takes
+# one. Omarchy tells displays that describe themselves alike apart by a number on
+# all but the first, which Hyprland cannot see, so every one of those goes by
+# connector.
+workspace_owners() {
+  jq -c 'def described: sub(" #[0-9]+$"; "");
+    (map(.identity | described) | group_by(.) | map(select(length > 1) | .[0])) as $alike
+    | [ .[]
+      | (if .identity == .output or (.identity | described | IN($alike[])) then .output
+         else "desc:" + .identity end) as $display
+      | select($display != "" and ($display | test("[\"\\\\]") | not))
+      | .block as $b | range(1; 11) | { key: ($b * 10 + . | tostring), value: $display } ]
+    | from_entries' <<<"$(workspace_blocks)"
+}
+
+# Omarchy up to 4.6.3 puts a display back on its own workspace by looking that
+# workspace up by name. Hyprland takes a name for a workspace *called* that, not
+# for number 2 wearing it, so it makes a new one, and Omarchy's own code then
+# fails on it at every reload. Until that is gone a name stays in this window.
+workspace_names_reach_hyprland() {
+  ! grep -qs 'set_workspace({ workspace = workspace\.name' \
+    "${OMARCHY_PATH:-/usr/share/omarchy}/default/hypr/monitor-workspaces.lua"
+}
+
+# Hyprland reads a default name once, as it makes the workspace, so one already
+# open has to be told. Where a name must not reach it, one it was given before
+# goes back to the number.
+workspace_rename_live() {
+  local id=$1 name=${2:-$1}
+  [[ -f $HYPR_DIR/hyprland.lua ]] || return 0
+  workspace_names_reach_hyprland || name=$id
+  hyprctl eval "if hl.get_workspace($id) then hl.dispatch(hl.dsp.workspace.rename({ workspace = \"$id\", name = \"$name\" })) end" \
+    >/dev/null 2>&1 </dev/null || true
+}
+
+workspace_names_live() {
+  local id name
+  while IFS=$'\t' read -r id name; do
+    workspace_rename_live "$id" "$name"
+  done < <(jq -r 'to_entries[] | select((.value.name // "") != "") | "\(.key)\t\(.value.name)"' \
+    <<<"$(workspace_setups_ours)")
+}
+
+# Whether the file on disk says something else about workspaces than it would if
+# it were written now.
+workspace_rules_behind() {
+  local pattern='^(o\.window|hl\.workspace_rule)\('
+  [[ $(grep -E "$pattern" "$MANAGED_LUA") \
+    != "$({ render_window_rules_lua; render_workspace_setups_lua; } | grep -E "$pattern")" ]]
+}
 
 workspace_setups_ours() {
   jq -c '.workspaceRules // {}' <<<"$(read_store)"
@@ -342,17 +440,15 @@ workspace_setups_config() {
 }
 
 workspace_setups_state() {
-  i18n_load
   local ours theirs saved
   ours=$(workspace_setups_ours)
   theirs=$(workspace_setups_config)
   saved=$(workspace_layouts_saved)
-  jq -cn --argjson ours "$ours" --argjson theirs "$theirs" --argjson saved "$saved" --arg workspaceN "$(t common.workspaceN)" '
+  jq -cn --argjson ours "$ours" --argjson theirs "$theirs" --argjson saved "$saved" '
     (($ours | keys) + ($theirs | keys) | unique | sort_by(tonumber)) as $ids
     | [ $ids[] as $i
         | ($ours[$i] // {}) as $o | ($theirs[$i] // {}) as $t
         | { id: $i,
-            label: ($workspaceN | sub("%1"; $i; "g")),
             monitor: ($o.monitor // $t.monitor // ""),
             default: ($o.default // $t.default // false),
             persistent: ($o.persistent // $t.persistent // false),
@@ -399,12 +495,14 @@ workspace_setup_set() {
     return
   fi
   hyprctl reload >/dev/null 2>&1 || true
+  if [[ $field == name ]]; then workspace_rename_live "$id" "$value"; fi
 }
 
 # Ours goes; a line they wrote is commented out in place, as a window rule is.
 workspace_setup_remove() {
-  local id=$1 file previous layout
+  local id=$1 file previous layout named
   [[ $id =~ ^[0-9]+$ ]] || die "'$id' is not a workspace number"
+  named=$(jq -r --arg i "$id" 'map(select(.id == $i)) | first | .name // ""' <<<"$(workspace_setups_state)")
   layout=$(jq -r --arg i "$id" '.[$i].layout // ""' <<<"$(workspace_setups_ours)")
   edit_store '.workspaceRules = ((.workspaceRules // {}) | del(.[$i]))' --arg i "$id"
 
@@ -430,23 +528,34 @@ workspace_setup_remove() {
   if [[ -n $layout ]] && omarchy_keeps_layouts; then
     workspace_layout_save "$id" ""
     workspace_layouts_reload
-    return
+  else
+    hyprctl reload >/dev/null 2>&1 || true
   fi
-  hyprctl reload >/dev/null 2>&1 || true
+  if [[ -n $named ]]; then workspace_rename_live "$id"; fi
 }
 
 render_workspace_setups_lua() {
-  local rules
-  rules=$(workspace_setups_ours)
+  local rules owners names=false
+  owners=$(workspace_owners)
+  # A workspace nobody has opened is made on whichever display has focus, so one
+  # an application is sent to has to be tied to its own.
+  rules=$(jq -c --argjson owners "$owners" '
+    ((.workspaceRules // {}) | with_entries(select(.value != {}))) as $set
+    | reduce ((.windowRules // {})[].workspace // empty | select($owners[.] != null)) as $id
+        ($set; .[$id] = (.[$id] // {}))' <<<"$(read_store)")
   [[ $rules == "{}" ]] && return 0
+  if workspace_names_reach_hyprland; then names=true; fi
   echo ""
   echo "-- Workspaces set up from the Workspaces page."
-  jq -r 'to_entries[] | select(.value != {})
+  jq -r --argjson owners "$owners" --argjson names "$names" 'to_entries[]
     | .value as $r
-    | [ (if ($r.monitor // "") != "" then "monitor = \"" + $r.monitor + "\"" else empty end),
+    # Omarchy moves a workspace back to the display it belongs to, so a rule
+    # naming another one would only be undone.
+    | ($owners[.key] // $r.monitor // "") as $display
+    | [ (if $display != "" then "monitor = \"" + $display + "\"" else empty end),
         (if $r.default == true then "default = true" else empty end),
         (if $r.persistent == true then "persistent = true" else empty end),
-        (if ($r.name // "") != "" then "default_name = \"" + $r.name + "\"" else empty end),
+        (if $names and ($r.name // "") != "" then "default_name = \"" + $r.name + "\"" else empty end),
         # Hyprland takes an unknown layout in silence and tiles.
         (if ($r.layout // "") | . != "" and . != "floating" then "layout = \"" + $r.layout + "\"" else empty end),
         (if $r.minimal == true then "gaps_in = 0, gaps_out = 0, no_border = true, no_rounding = true, decorate = false" else empty end)
@@ -525,9 +634,9 @@ workspace_set() {
 workspace_write() {
   local class=$1 filter=$2 before after
   shift 2
-  before=$(md5sum <"$MANAGED_LUA" 2>/dev/null)
+  before=$(md5sum "$MANAGED_LUA" 2>/dev/null)
   edit_store ".windowRules = ((.windowRules // {}) | $filter)" --arg c "$class" "$@"
-  after=$(md5sum <"$MANAGED_LUA" 2>/dev/null)
+  after=$(md5sum "$MANAGED_LUA" 2>/dev/null)
   [[ $before != "$after" ]] && { hyprctl reload >/dev/null 2>&1 || true; }
   workspace_apply_live "$class"
 }
@@ -626,7 +735,7 @@ render_window_rules_lua() {
   [[ $rules == "{}" ]] && return 0
   echo ""
   echo "-- Applications bound to a workspace, from the Workspaces page."
-  jq -r 'to_entries[] | select(.value != {})
+  jq -r --argjson owners "$(workspace_owners)" 'to_entries[] | select(.value != {})
     | .value as $r
     | [ (if ($r.workspace // "") != "" then
            "workspace = \"" + $r.workspace + (if $r.silent == true then " silent" else "" end) + "\""
@@ -634,7 +743,9 @@ render_window_rules_lua() {
         (if $r.float == true then "float = true" else empty end),
         (if $r.fullscreen == true then "fullscreen = true" else empty end),
         (if $r.pin == true then "pin = true" else empty end),
-        (if ($r.monitor // "") != "" then "monitor = \"" + $r.monitor + "\"" else empty end),
+        # The workspace already says which display, where each has its own.
+        (if ($r.monitor // "") != "" and $owners[$r.workspace // ""] == null
+         then "monitor = \"" + $r.monitor + "\"" else empty end),
         # A size needs both halves; one alone falls back to the same share of
         # the other axis. Presets written by an earlier version still render.
         (($r.width // (if $r.placement == "half" then 50 elif $r.placement == "large" then 70 elif $r.placement == "full" then 90 else null end)) as $w

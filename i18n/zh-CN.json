@@ -1054,7 +1054,7 @@
   "workspaces.keepWhenEmpty": "空置时保留",
   "workspaces.keepWhenEmptyDescription": "没有窗口时仍在状态栏中显示。",
   "workspaces.master": "主从",
-  "workspaces.nameDescription": "在状态栏中用名称代替编号。",
+  "workspaces.nameDescription": "在 OmaControl 中显示在编号旁边。Omarchy 的状态栏只显示编号。",
   "workspaces.noRules": "尚无应用绑定到工作区。",
   "workspaces.pickAWorkspace": "选择工作区…",
   "workspaces.rulesCount": {
@@ -1062,7 +1062,7 @@
   },
   "workspaces.scrolling": "滚动",
   "workspaces.setUpAWorkspace": "设置工作区",
-  "workspaces.setUpAWorkspaceDescription": "设置工作区的显示器、名称、布局，以及空置时是否保留。",
+  "workspaces.setUpAWorkspaceDescription": "设置工作区的名称、布局，以及空置时是否保留。",
   "workspaces.whereApplicationsOpen": "应用打开的位置",
   "workspaces.whereApplicationsOpenDescription": "指定应用打开在哪个工作区、以何种方式显示，以及是否随登录启动。",
   "workspaces.workspaceSettings": "工作区设置"

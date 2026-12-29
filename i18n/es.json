@@ -1045,7 +1045,7 @@
   "workspaces.keepWhenEmpty": "Conservar cuando esté vacío",
   "workspaces.keepWhenEmptyDescription": "Se queda en la barra aunque no tenga ventanas.",
   "workspaces.master": "Principal",
-  "workspaces.nameDescription": "Se muestra en la barra en lugar del número.",
+  "workspaces.nameDescription": "Se muestra junto a su número en OmaControl. La barra de Omarchy solo muestra números.",
   "workspaces.noRules": "Todavía no hay aplicaciones asignadas a un espacio de trabajo.",
   "workspaces.pickAWorkspace": "Elige un espacio de trabajo…",
   "workspaces.rulesCount": {
@@ -1054,7 +1054,7 @@
   },
   "workspaces.scrolling": "Desplazamiento",
   "workspaces.setUpAWorkspace": "Configurar un espacio de trabajo",
-  "workspaces.setUpAWorkspaceDescription": "Su pantalla, su nombre, su distribución y si se conserva cuando queda vacío.",
+  "workspaces.setUpAWorkspaceDescription": "Su nombre, su distribución y si se conserva cuando queda vacío.",
   "workspaces.whereApplicationsOpen": "Dónde se abren las aplicaciones",
   "workspaces.whereApplicationsOpenDescription": "En qué espacio de trabajo se abre una aplicación, cómo se muestra y si inicia al entrar a la sesión.",
   "workspaces.workspaceSettings": "Ajustes del espacio de trabajo"

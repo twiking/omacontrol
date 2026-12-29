@@ -13,10 +13,15 @@ Local.SettingGroup {
   id: appRules
   property var app: null
   property var displays: []
+  property var workspaces: []
+  property bool workspacesPerDisplay: false
 
+  // One of a display that is away is offered only where it is already picked.
   function workspaceOptions() {
     var out = [{ value: "", label: Local.Strings.t("ui.appRules.lastWorkspace") }]
-    for (let i = 1; i <= 10; i++) out.push({ value: String(i), label: Local.Strings.t("common.workspaceN").arg(i) })
+    for (let place of workspaces) {
+      if (place.offered || place.id === String(modelData.workspace)) out.push({ value: place.id, label: place.label })
+    }
     out.push({ value: "special", label: Local.Strings.t("ui.appRules.scratchpad") })
     return out
   }
@@ -51,14 +56,16 @@ Local.SettingGroup {
   Local.SwitchRow {
     label: Local.Strings.t("ui.appRules.openInTheBackground")
     description: Local.Strings.t("ui.appRules.openInTheBackgroundDescription")
-    visible: appRules.onWorkspace
+    visible: !searchHidden && appRules.onWorkspace
     checked: appRules.modelData.silent === true
     onRequested: function(next) { appRules.app.run(["workspaces", "set", appRules.cls, "silent", next ? "true" : "false"]) }
   }
 
   Local.PickerRow {
     label: Local.Strings.t("ui.appRules.openOnDisplay")
-    visible: appRules.displays.length > 1
+    // A workspace that belongs to a display has already said which.
+    visible: !searchHidden && appRules.displays.length > 1
+      && !(appRules.workspacesPerDisplay && appRules.onWorkspace && appRules.modelData.workspace !== "special")
     value: String(appRules.modelData.monitor || "")
     options: appRules.displayOptions(Local.Strings.t("ui.appRules.focusedDisplay"))
     onPicked: function(next) { appRules.app.run(["workspaces", "set", appRules.cls, "monitor", next]) }
@@ -86,7 +93,7 @@ Local.SettingGroup {
   Local.TextRow {
     label: Local.Strings.t("common.width")
     description: Local.Strings.t("ui.appRules.widthDescription")
-    visible: appRules.floating
+    visible: !searchHidden && appRules.floating
     value: Number(appRules.modelData.width) > 0 ? String(appRules.modelData.width) : ""
     placeholder: "e.g. 60"
     onCommitted: function(next) { appRules.app.run(["workspaces", "set", appRules.cls, "width", next.trim()]) }
@@ -95,7 +102,7 @@ Local.SettingGroup {
   Local.TextRow {
     label: Local.Strings.t("ui.appRules.height")
     description: Local.Strings.t("ui.appRules.heightDescription")
-    visible: appRules.floating
+    visible: !searchHidden && appRules.floating
     value: Number(appRules.modelData.height) > 0 ? String(appRules.modelData.height) : ""
     placeholder: "e.g. 60"
     onCommitted: function(next) { appRules.app.run(["workspaces", "set", appRules.cls, "height", next.trim()]) }
@@ -104,7 +111,7 @@ Local.SettingGroup {
   Local.SwitchRow {
     label: Local.Strings.t("ui.appRules.centred")
     description: Local.Strings.t("ui.appRules.centredDescription")
-    visible: appRules.floating
+    visible: !searchHidden && appRules.floating
     checked: appRules.modelData.center === true
     onRequested: function(next) { appRules.app.run(["workspaces", "set", appRules.cls, "center", next ? "true" : "false"]) }
   }
@@ -112,7 +119,7 @@ Local.SettingGroup {
   Local.SwitchRow {
     label: Local.Strings.t("ui.appRules.pinned")
     description: Local.Strings.t("ui.appRules.pinnedDescription")
-    visible: appRules.floating
+    visible: !searchHidden && appRules.floating
     checked: appRules.modelData.pin === true
     onRequested: function(next) { appRules.app.run(["workspaces", "set", appRules.cls, "pin", next ? "true" : "false"]) }
   }
@@ -121,7 +128,7 @@ Local.SettingGroup {
   // to launch it. A bare window class has no command to start.
   Local.SwitchRow {
     label: Local.Strings.t("ui.appRules.autostart")
-    visible: String(appRules.modelData.desktop || "") !== ""
+    visible: !searchHidden && String(appRules.modelData.desktop || "") !== ""
     checked: appRules.modelData.autostart === true
     onRequested: function(next) { appRules.app.run(["workspaces", "set", appRules.cls, "autostart", next ? String(appRules.modelData.desktop) : ""]) }
   }

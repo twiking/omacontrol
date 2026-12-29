@@ -1085,7 +1085,7 @@
   "workspaces.keepWhenEmpty": "Keep when empty",
   "workspaces.keepWhenEmptyDescription": "Stays in the bar with no windows on it.",
   "workspaces.master": "Master",
-  "workspaces.nameDescription": "Shown in the bar instead of the number.",
+  "workspaces.nameDescription": "Shown beside its number in OmaControl. Omarchy's bar shows numbers only.",
   "workspaces.noRules": "No application is bound to a workspace yet.",
   "workspaces.pickAWorkspace": "Pick a workspace…",
   "workspaces.rulesCount": {
@@ -1094,7 +1094,7 @@
   },
   "workspaces.scrolling": "Scrolling",
   "workspaces.setUpAWorkspace": "Set up a workspace",
-  "workspaces.setUpAWorkspaceDescription": "Its display, name, layout, and whether it stays when empty.",
+  "workspaces.setUpAWorkspaceDescription": "Its name, layout, and whether it stays when empty.",
   "workspaces.whereApplicationsOpen": "Where applications open",
   "workspaces.whereApplicationsOpenDescription": "Which workspace an application opens on, how it shows, and whether it starts at login.",
   "workspaces.workspaceSettings": "Workspace settings"

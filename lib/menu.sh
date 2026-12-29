@@ -312,6 +312,13 @@ search_index() {
         group = value($0, "title")
         next
       }
+      # A heading only the running window knows, such as a display. Its rows are
+      # still not part of the group above.
+      /^[ \t]*title: / {
+        if (label != "") { print page "\t" group "\t" label "\t" desc; label = "" }
+        group = ""
+        next
+      }
       /^[ \t]*label: ("|Ui\.Strings\.t\(")/ {
         if (label != "") print page "\t" group "\t" label "\t" desc
         label = value($0, "label")

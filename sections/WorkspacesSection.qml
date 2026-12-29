@@ -14,14 +14,9 @@ Ui.SectionBody {
     return m.connected !== false
   })
 
-  readonly property var unsetWorkspaces: {
-    var out = []
-    for (let i = 1; i <= 10; i++) {
-      let id = String(i)
-      if (!setups.some(function(s) { return String(s.id) === id })) out.push(id)
-    }
-    return out
-  }
+  readonly property var unsetWorkspaces: app.workspacePlaces.filter(function(place) {
+    return place.offered && !setups.some(function(s) { return String(s.id) === place.id })
+  })
 
   // Displays are named by what they say about themselves, so a rule follows
   // the screen rather than the socket it happens to be in.
@@ -69,11 +64,11 @@ Ui.SectionBody {
 
     Ui.PickerRow {
       label: Ui.Strings.t("workspaces.setUpAWorkspace")
-      visible: page.unsetWorkspaces.length > 0
+      visible: !searchHidden && page.unsetWorkspaces.length > 0
       description: Ui.Strings.t("workspaces.setUpAWorkspaceDescription")
       value: ""
-      options: [{ value: "", label: Ui.Strings.t("workspaces.pickAWorkspace") }].concat(page.unsetWorkspaces.map(function(id) {
-        return { value: id, label: Ui.Strings.t("common.workspaceN").arg(id) }
+      options: [{ value: "", label: Ui.Strings.t("workspaces.pickAWorkspace") }].concat(page.unsetWorkspaces.map(function(place) {
+        return { value: place.id, label: place.label }
       }))
       onPicked: function(next) { if (next !== "") page.app.run(["workspaces", "setup", "add", next]) }
     }
@@ -92,19 +87,19 @@ Ui.SectionBody {
       readonly property bool ours: modelData.ours === true
       readonly property bool theirs: modelData.theirs === true
 
-      title: Ui.Strings.t("common.workspaceN").arg(id)
+      title: String(modelData.label)
 
       Ui.TextRow {
         label: Ui.Strings.t("common.name")
         description: Ui.Strings.t("workspaces.nameDescription")
         value: String(setupGroup.modelData.name || "")
-        placeholder: setupGroup.id
         onCommitted: function(next) { page.app.run(["workspaces", "setup", "set", setupGroup.id, "name", next]) }
       }
 
       Ui.PickerRow {
         label: Ui.Strings.t("workspaces.display")
-        visible: page.displays.length > 1
+        // Not a choice where every display has workspaces of its own.
+        visible: !searchHidden && page.displays.length > 1 && !page.app.workspacesPerDisplay
         value: String(setupGroup.modelData.monitor || "")
         options: page.displayOptions(Ui.Strings.t("workspaces.anyDisplay"))
         onPicked: function(next) { page.app.run(["workspaces", "setup", "set", setupGroup.id, "monitor", next]) }
@@ -113,7 +108,7 @@ Ui.SectionBody {
       Ui.SwitchRow {
         label: Ui.Strings.t("workspaces.defaultOnItsDisplay")
         description: Ui.Strings.t("workspaces.defaultOnItsDisplayDescription")
-        visible: String(setupGroup.modelData.monitor || "") !== ""
+        visible: !searchHidden && (page.app.workspacesPerDisplay || String(setupGroup.modelData.monitor || "") !== "")
         checked: setupGroup.modelData.default === true
         onRequested: function(next) { page.app.run(["workspaces", "setup", "set", setupGroup.id, "default", next ? "true" : "false"]) }
       }

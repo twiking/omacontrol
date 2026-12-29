@@ -1085,7 +1085,7 @@
   "workspaces.keepWhenEmpty": "Manter quando vazia",
   "workspaces.keepWhenEmptyDescription": "Permanece na barra mesmo sem janelas abertas.",
   "workspaces.master": "Master",
-  "workspaces.nameDescription": "Exibido na barra no lugar do número.",
+  "workspaces.nameDescription": "Exibido ao lado do número no OmaControl. A barra do Omarchy mostra apenas números.",
   "workspaces.noRules": "Nenhum aplicativo vinculado a uma área de trabalho ainda.",
   "workspaces.pickAWorkspace": "Escolher área de trabalho…",
   "workspaces.rulesCount": {
@@ -1094,7 +1094,7 @@
   },
   "workspaces.scrolling": "Rolagem",
   "workspaces.setUpAWorkspace": "Configurar área de trabalho",
-  "workspaces.setUpAWorkspaceDescription": "Monitor, nome, layout e se permanece visível quando vazia.",
+  "workspaces.setUpAWorkspaceDescription": "Nome, layout e se permanece visível quando vazia.",
   "workspaces.whereApplicationsOpen": "Onde os aplicativos abrem",
   "workspaces.whereApplicationsOpenDescription": "Em qual área de trabalho um aplicativo abre, como aparece e se inicia com a sessão.",
   "workspaces.workspaceSettings": "Configurações de área de trabalho"

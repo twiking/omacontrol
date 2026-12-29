@@ -1029,7 +1029,7 @@
   "workspaces.keepWhenEmpty": "Garder quand vide",
   "workspaces.keepWhenEmptyDescription": "Reste dans la barre sans aucune fenêtre dessus.",
   "workspaces.master": "Maître",
-  "workspaces.nameDescription": "Affiché dans la barre au lieu du numéro.",
+  "workspaces.nameDescription": "Affiché à côté de son numéro dans OmaControl. La barre d'Omarchy n'affiche que les numéros.",
   "workspaces.noRules": "Aucune application n'est liée à un espace de travail pour l'instant.",
   "workspaces.pickAWorkspace": "Choisissez un espace de travail…",
   "workspaces.rulesCount": {
@@ -1038,7 +1038,7 @@
   },
   "workspaces.scrolling": "Défilement",
   "workspaces.setUpAWorkspace": "Configurer un espace de travail",
-  "workspaces.setUpAWorkspaceDescription": "Son écran, son nom, sa disposition, et si elle reste quand vide.",
+  "workspaces.setUpAWorkspaceDescription": "Son nom, sa disposition, et s'il reste quand il est vide.",
   "workspaces.whereApplicationsOpen": "Où s'ouvrent les applications",
   "workspaces.whereApplicationsOpenDescription": "Sur quel espace de travail une application s'ouvre, comment elle s'affiche, et si elle démarre à la connexion.",
   "workspaces.workspaceSettings": "Réglages des espaces de travail"

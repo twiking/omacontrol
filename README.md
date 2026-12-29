@@ -98,7 +98,7 @@ window groups: the tab bar's height, titles, rounding and gradients.
 Bind an application to a workspace or a display, open it there in the
 background, floating, pinned or fullscreen, start it when you log in, keep
 the screen awake or hide it from screen sharing. And set up the workspaces
-themselves: name, display, layout, kept when empty, borderless.
+themselves: name, layout, kept when empty, borderless.
 </td>
 <td width="50%" valign="top">
 <a href="docs/screenshots/keyboard.png"><img src="docs/screenshots/keyboard.png" alt="Keyboard page, on the keybindings"></a><br>
