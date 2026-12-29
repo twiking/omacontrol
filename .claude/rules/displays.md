@@ -82,9 +82,13 @@ everything else is DDC.
 
 **A switch is only offered when it can work.** HDR appears only for a display
 whose EDID claims it, and the variable-refresh row shows the range the EDID
-gives. Both come from `di-edid-decode`, which exits non-zero over a warning in
-an EDID most displays ship with, having printed everything asked of it — so
-the output decides whether it worked, not the status.
+gives. Both come from `edid-decode`, and the output decides whether it worked,
+not the status: an EDID with a mistake in it is common and mostly still
+readable. **Not `di-edid-decode`**, which prints the same lines but segfaults on
+a Dolby Vision block of a version it does not know (0.3.0 and 0.4.0 both,
+libdisplay-info #62), with nothing printed and a core dump on every state read.
+It is not a fallback for the same reason. `edid-decode` is in `v4l-utils`, which
+every Omarchy has through `ffmpeg`.
 
 **The laptop panel's scale is not ours to keep.** Omarchy watches the internal
 display: while a laptop is docked, `omarchy-hyprland-monitor-clamshell` runs

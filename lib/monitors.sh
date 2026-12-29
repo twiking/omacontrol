@@ -147,18 +147,20 @@ monitor_live() {
 # does nothing and says nothing about why.
 #
 # Keyed by connector, which is what /sys names, and folded onto displays by the
-# caller. Missing di-edid-decode is not an error: every row it feeds is
-# optional.
+# caller. Missing edid-decode is not an error: every row it feeds is optional.
+#
+# Not di-edid-decode, and not as a fallback either: it crashes on a Dolby Vision
+# block of a version it does not know, before printing any of what it had read,
+# so the display lost its HDR switch and every state read left a core dump.
 monitor_edid() {
-  command -v di-edid-decode >/dev/null 2>&1 || { echo '{}'; return 0; }
+  command -v edid-decode >/dev/null 2>&1 || { echo '{}'; return 0; }
   local out
   out=$(for dir in /sys/class/drm/card*-*/; do
           [[ -r $dir/edid ]] || continue
           local decoded connector
-          # di-edid-decode exits non-zero over a warning in an EDID most
-          # displays ship with, having printed everything asked of it. The
-          # output decides whether it worked, not the status.
-          decoded=$(timeout 2 di-edid-decode "$dir/edid" 2>/dev/null)
+          # An EDID with a mistake in it is common and mostly still readable,
+          # so the output decides whether it worked, not the status.
+          decoded=$(timeout 2 edid-decode "$dir/edid" 2>/dev/null)
           [[ -n $decoded ]] || continue
           connector=${dir%/}; connector=${connector##*/}; connector=${connector#*-}
           local hdr=false range
