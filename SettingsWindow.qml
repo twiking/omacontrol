@@ -1153,6 +1153,10 @@ Item {
   // section, Escape to close.
   property var navRows: []
   property int navIndex: -1
+  // The row itself, since its number is only good until a row above it comes or
+  // goes. On the Network page that is every scan: the highlight stayed on one
+  // row while Enter went to another.
+  property var navAt: null
   // Alt puts the cursor on the sidebar; moving in the page takes it back, so
   // Enter always acts on whichever list was last moved.
   property bool navInSidebar: false
@@ -1162,6 +1166,7 @@ Item {
     var rows = navRows.slice()
     rows.push(row)
     navRows = rows
+    Qt.callLater(navRestore)
   }
 
   function unregisterNavRow(row) {
@@ -1170,6 +1175,40 @@ Item {
       if (navRows[i] !== row && navRows[i] !== null) rows.push(navRows[i])
     navRows = rows
     if (navIndex >= rows.length) navIndex = rows.length - 1
+    if (navAt === row) navAt = null
+    Qt.callLater(navRestore)
+  }
+
+  // A list read again is new rows in the same places, so a cursor that was on
+  // one of them is put back where it stood. Only then: a row that is merely
+  // hidden, as a list is behind the thing opened from it, keeps the cursor for
+  // when it comes back, or the next Enter would be on whatever took its place.
+  function navRestore() {
+    if (navIndex < 0) return
+    navLayOut()
+    var ordered = navOrdered()
+    for (let i = 0; i < ordered.length; i++)
+      if (ordered[i].row === navAt) { navIndex = i; return }
+    if (navAt === null && navIndex < ordered.length) navLand(ordered, navIndex)
+  }
+
+  // New rows all sit at the top until something lays them out, which would
+  // otherwise be a frame from now, with the highlight gone until then. Inner
+  // ones first: how tall a group is decides where the next one starts.
+  function navLayOut() {
+    var holders = []
+    for (let i = 0; i < navRows.length; i++) {
+      let chain = []
+      let seen = -1
+      let node = navRows[i] ? navRows[i].parent : null
+      while (node && node !== bodyLoader && (seen = holders.indexOf(node)) === -1) {
+        chain.push(node)
+        node = node.parent
+      }
+      holders.splice(seen === -1 ? holders.length : seen, 0, ...chain)
+    }
+    for (let i = 0; i < holders.length; i++)
+      if (holders[i].forceLayout !== undefined) holders[i].forceLayout()
   }
 
   // Registration order follows construction, which is not reading order once a
@@ -1188,26 +1227,39 @@ Item {
     return out
   }
 
+  // Where the cursor is now, or where it last was when its row has gone.
+  function navPosition(ordered) {
+    for (let i = 0; i < ordered.length; i++)
+      if (ordered[i].row === navAt) return i
+    return Math.min(navIndex, ordered.length - 1)
+  }
+
+  function navLand(ordered, at) {
+    navIndex = at
+    navAt = ordered[at].row
+    navSync()
+  }
+
+  // Only ever the highlighted row: with none on screen, a key has nothing to
+  // act on.
   function navCurrent() {
-    var ordered = navOrdered()
-    if (navIndex < 0 || navIndex >= ordered.length) return null
-    return ordered[navIndex].row
+    return navAt && navAt.visible && navAt.enabled ? navAt : null
   }
 
   function navSync() {
     var ordered = navOrdered()
     for (let i = 0; i < ordered.length; i++)
-      ordered[i].row.current = (!navInSidebar && i === navIndex)
+      ordered[i].row.current = (!navInSidebar && ordered[i].row === navAt)
   }
 
   function navMove(delta) {
     var ordered = navOrdered()
     if (ordered.length === 0) return
     navInSidebar = false
-    navIndex = navIndex < 0
+    var at = navPosition(ordered)
+    navLand(ordered, at < 0
       ? (delta > 0 ? 0 : ordered.length - 1)
-      : Math.max(0, Math.min(ordered.length - 1, navIndex + delta))
-    navSync()
+      : Math.max(0, Math.min(ordered.length - 1, at + delta)))
     navReveal(ordered[navIndex])
   }
 
@@ -1215,8 +1267,7 @@ Item {
     var ordered = navOrdered()
     if (ordered.length === 0) return
     navInSidebar = false
-    navIndex = where < 0 ? 0 : ordered.length - 1
-    navSync()
+    navLand(ordered, where < 0 ? 0 : ordered.length - 1)
     navReveal(ordered[navIndex])
   }
 
@@ -1244,13 +1295,15 @@ Item {
     // else: its rows would be filtered by a word that was never about them.
     var searched = searching
     if (searched && searchInput) searchInput.text = ""
-    var from = searched ? { y: 0, row: -1 } : { y: bodyScroll.contentY, row: navIndex }
+    var from = searched ? { y: 0, row: -1 } : { y: bodyScroll.contentY, row: navPosition(navOrdered()) }
     navIndex = -1
+    navAt = null
     scrollTo(bodyScroll, 0)
     return from
   }
   function leaveView(from) {
     navIndex = from.row
+    navAt = null
     returnTimer.y = from.y
     returnTimer.restart()
   }
@@ -1260,7 +1313,7 @@ Item {
     // The rows coming back have no height until they have been laid out, and
     // there is nowhere to scroll to before that.
     interval: 30
-    onTriggered: { root.scrollTo(bodyScroll, y); root.navSync() }
+    onTriggered: { root.scrollTo(bodyScroll, y); root.navAt = null; root.navRestore() }
   }
 
   // The cursor comes along, or the next arrow key would jump the page back to
@@ -1281,8 +1334,7 @@ Item {
     }
     if (landed < 0) return
     navInSidebar = false
-    navIndex = landed
-    navSync()
+    navLand(ordered, landed)
   }
 
   // The sidebar is taller than the window on most screens, and a page opened
@@ -1779,6 +1831,7 @@ Item {
   // wherever it happened to be on the page before.
   onPageIdChanged: {
     navIndex = -1
+    navAt = null
     navRows = []
     bodyLoader.setSource(sectionSource(pageId), { app: root })
   }
