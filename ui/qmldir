@@ -31,6 +31,7 @@ NavIcon NavIcon.qml
 NavRow NavRow.qml
 NoticeRow NoticeRow.qml
 NumberRow NumberRow.qml
+PageScrollBar PageScrollBar.qml
 PercentRow PercentRow.qml
 PickableRow PickableRow.qml
 PickerRow PickerRow.qml
@@ -47,5 +48,6 @@ SwitchRow SwitchRow.qml
 Tag Tag.qml
 TextRow TextRow.qml
 ToggleTile ToggleTile.qml
+WheelScroll WheelScroll.qml
 WidgetRow WidgetRow.qml
 WifiRow WifiRow.qml

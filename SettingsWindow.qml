@@ -1,6 +1,7 @@
 pragma ComponentBehavior: Bound
 import QtQuick
 import QtQuick.Layouts
+import QtQuick.Templates as T
 import Quickshell
 import Quickshell.Io
 import Quickshell.Hyprland
@@ -1212,21 +1213,51 @@ Item {
   // Keep the cursor on screen, with a margin so it never sits flush against
   // the edge it just arrived from.
   function navReveal(entry) {
-    if (!entry) return
-    var margin = Style.space(24)
-    var top = entry.y - margin
-    var bottom = entry.y + entry.row.height + margin
-    if (top < bodyScroll.contentY) bodyScroll.contentY = Math.max(0, top)
-    else if (bottom > bodyScroll.contentY + bodyScroll.height)
-      bodyScroll.contentY = Math.min(Math.max(0, bodyScroll.contentHeight - bodyScroll.height),
-                                     bottom - bodyScroll.height)
+    if (entry) scrollIntoView(bodyScroll, entry.y, entry.row.height)
   }
 
-  // The list column holds one rail's pages — six at most, and Apps' seven
-  // under two headings — so it fits without scrolling, and the arithmetic that
-  // used to scroll a twenty-six row rail to the cursor went with it.
-  readonly property real listRowHeight: Style.spacing.controlHeight + Style.space(4)
-  readonly property real listRowGap: Style.space(2)
+  function scrollIntoView(flick, y, height) {
+    var margin = Style.space(24)
+    if (y - margin < flick.contentY) scrollTo(flick, y - margin)
+    else if (y + height + margin > flick.contentY + flick.height)
+      scrollTo(flick, y + height + margin - flick.height)
+  }
+
+  function scrollTo(flick, y) {
+    flick.contentY = Math.max(0, Math.min(Math.max(0, flick.contentHeight - flick.height), y))
+  }
+
+  // The cursor comes along, or the next arrow key would jump the page back to
+  // the row it was left on. A page with no rows on screen, all readings, just
+  // scrolls.
+  function navPage(direction) {
+    var before = bodyScroll.contentY
+    scrollTo(bodyScroll, before + direction * bodyScroll.height * 0.85)
+    if (bodyScroll.contentY === before) { navJump(direction); return }
+
+    var ordered = navOrdered()
+    var landed = -1
+    for (let i = 0; i < ordered.length; i++) {
+      if (ordered[i].y < bodyScroll.contentY
+          || ordered[i].y + ordered[i].row.height > bodyScroll.contentY + bodyScroll.height) continue
+      landed = i
+      if (direction > 0) break
+    }
+    if (landed < 0) return
+    navInSidebar = false
+    navIndex = landed
+    navSync()
+  }
+
+  // The sidebar is taller than the window on most screens, and a page opened
+  // with Alt+Down, a search or the IPC can sit below its edge. The whole item
+  // is brought in, so its sub-pages are on screen with it.
+  property Item sidebarOpen: null
+
+  function revealInSidebar() {
+    if (sidebarOpen)
+      scrollIntoView(sidebarScroll, sidebarOpen.mapToItem(sidebarColumn, 0, 0).y, sidebarOpen.height)
+  }
 
   function navActivate() {
     if (navInSidebar) {
@@ -2071,6 +2102,8 @@ Item {
         }
         if (event.key === Qt.Key_Home) { root.navJump(-1); event.accepted = true; return }
         if (event.key === Qt.Key_End) { root.navJump(1); event.accepted = true; return }
+        if (event.key === Qt.Key_PageUp) { root.navPage(-1); event.accepted = true; return }
+        if (event.key === Qt.Key_PageDown) { root.navPage(1); event.accepted = true; return }
         // Tab moves between the two lists rather than through every control,
         // which is what the sidebar and a page of settings actually are.
         if (event.key === Qt.Key_Tab || event.key === Qt.Key_Backtab) {
@@ -2280,12 +2313,19 @@ Item {
             }
 
             Flickable {
+              id: sidebarScroll
               Layout.fillWidth: true
               Layout.fillHeight: true
               clip: true
               contentWidth: width
               contentHeight: sidebarColumn.implicitHeight
               boundsBehavior: Flickable.StopAtBounds
+              // An item's sub-pages arrive a moment after it opens, and the
+              // window has no height until it is shown.
+              onContentHeightChanged: Qt.callLater(root.revealInSidebar)
+              onHeightChanged: Qt.callLater(root.revealInSidebar)
+
+              Ui.WheelScroll { flickable: sidebarScroll }
 
               Column {
                 id: sidebarColumn
@@ -2323,6 +2363,13 @@ Item {
                         id: entry
                         required property var modelData
                         readonly property bool current: modelData.id === root.openItem.id
+                        onCurrentChanged: entry.markOpen()
+                        Component.onCompleted: entry.markOpen()
+                        function markOpen() {
+                          if (!entry.current) return
+                          root.sidebarOpen = entry
+                          Qt.callLater(root.revealInSidebar)
+                        }
                         width: block.width
                         spacing: Style.space(1)
 
@@ -2620,6 +2667,9 @@ Item {
             contentHeight: bodyLoader.implicitHeight + gutter * 2
             boundsBehavior: Flickable.StopAtBounds
             flickableDirection: Flickable.VerticalFlick
+
+            Ui.WheelScroll { flickable: bodyScroll }
+            T.ScrollBar.vertical: Ui.PageScrollBar {}
 
             Loader {
               id: bodyLoader

@@ -10,7 +10,7 @@
 1	Warning	Service.qml	Member "shown" not found on type "QObject" [missing-property]
 2	Warning	SettingsWindow.qml	Member "body" not found on type "QObject" [missing-property]
 11	Warning	SettingsWindow.qml	Member "caption" not found on type "QObject" [missing-property]
-5	Warning	SettingsWindow.qml	Member "controlHeight" not found on type "QObject" [missing-property]
+4	Warning	SettingsWindow.qml	Member "controlHeight" not found on type "QObject" [missing-property]
 2	Warning	SettingsWindow.qml	Member "display" not found on type "QObject" [missing-property]
 1	Warning	SettingsWindow.qml	Member "family" not found on type "QObject" [missing-property]
 5	Warning	SettingsWindow.qml	Member "hairline" not found on type "QObject" [missing-property]
