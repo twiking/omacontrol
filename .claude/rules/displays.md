@@ -62,6 +62,69 @@ so it joins the rule only once a display has actually been dragged. A display
 that is off reports its mode as `0x0@60`, which is not a resolution and must
 never reach a rule — it reads as `preferred` instead.
 
+**Resolution, position, scale and rotation are saved in Omarchy's own record.**
+Omarchy applies `~/.local/state/omarchy/monitors/settings` after our file, as a
+rule named for the connector. Hyprland adds a rule to an earlier one only when
+the two have the *same* name, and otherwise the last one that matches a display
+is all it gets. Ours says `desc:`, so one scale saved from Omarchy's panel took
+our resolution, HDR and variable refresh with it at the next reload.
+
+- The four go through `omarchy-hyprland-monitor-persist`, and the page shows the
+  record over our own rule. What it holds is what is in force.
+- **Nothing of ours goes into a rule named for a connector.** Hyprland keeps
+  such a rule when the display is unplugged, so the next one in that socket got
+  the HDR of the last. "Off" is the worst: Hyprland never announces a display
+  whose rule says off, so no handler can clean up after it. Instead
+  `render_monitor_takeover_lua` wraps `hl.monitor`, as Omarchy's own
+  `wide-gamut.lua` does for the same leak: a rule sent to a socket with one of
+  our displays in it is added to that display's `desc:` rule. That is also what
+  keeps HDR and variable refresh when Omarchy's panel changes a scale. At login
+  no display is listed while the config is read, so such a rule is kept for the
+  display that turns up. Without that, Omarchy's mirroring stopped at every login.
+- `false`, `""` and `0` are rendered only when somebody chose them. A rule adds
+  to an earlier one of the same name, so a display their config turned off stays
+  off unless ours says `disabled = false`. A `vrr = 0` nobody chose would
+  overrule `misc.vrr`.
+- **A new size moves the neighbours**, through Omarchy's own
+  `omarchy-hyprland-monitor-layout`, in the same step. A display dragged on its
+  own takes everybody's place with it: Hyprland puts the ones without a place to
+  the right of the ones with. A neighbour with nothing set here is treated as
+  Omarchy's own panel treats it, and gets no rule of ours: one made from what it
+  was doing lost the fields nobody reads back, and stopped later edits to
+  `monitors.lua` from counting. The cost is Omarchy's too. One set up by hand
+  under `desc:` loses its HDR and variable refresh to the connector's rule. And
+  one that is off is not moved, so it can overlap when it comes back on.
+- Our own rule still says everything. It is what counts when the record is not
+  read: an older Omarchy, a config without the toggles, or
+  `omarchy_monitor_panel_settings = false`, which can be added at any time.
+  `monitor_records_ask` asks Hyprland, which has just run that config, instead
+  of reading their Lua. **Silence is not a no**: with no answer, or a config that
+  broke on the way, the four are refused and nothing is written. Whether to
+  render the wrapper is read off the disk, so an unrelated setting saved at such
+  a moment does not strip it.
+- Settings from before this are converted when the display is next changed, never
+  by opening the window. The values come from the record or the screen, not from
+  the store, which may be the older word.
+- `monitorRecords` is kept by the record's own name for a display. Two alike are
+  told apart there by a number that can change hands, and the way back has to
+  stay with the line it belongs to. It holds the line from before this window
+  (`before`), the one it last left (`saved`), and the scale it ran at then: a
+  line that has to stay is never left without one, or Hyprland guesses.
+- **Whose a value is, is decided field by field.** Omarchy saves every display's
+  line again whenever it moves one, so a changed line says nothing. A field that
+  differs from `saved` is theirs: it loses its mark, and a reset of it says so
+  and fails. Places go together, since half an old arrangement overlaps.
+- A display that is not plugged in has no connector to save by. Without a record
+  its settings wait in our rule. With one, a change is refused. It can go back
+  while away unless other displays have been moved for ones still changed;
+  Undo all always works.
+- Two displays alike share one `desc:` rule, which cannot say which is where, so
+  Omarchy's rules for them are passed through and HDR and variable refresh do
+  not outlive a record. Turning one of them off is refused. Omarchy's command also breaks a name with a backslash in
+  it, so such a display stays in our own rule.
+- Saving a scale makes Omarchy set `GDK_SCALE` from the lowest one, as its own
+  panel does.
+
 **Letting go of a display leaves nothing behind.** The rule goes with the last
 setting on it, whichever way that setting went back: its reset, the control set
 to the old value by hand, or **Undo all**, plugged in or not. Before #50 only
@@ -103,7 +166,9 @@ libdisplay-info #62), with nothing printed and a core dump on every state read.
 It is not a fallback for the same reason. `edid-decode` is in `v4l-utils`, which
 every Omarchy has through `ffmpeg`.
 
-**The laptop panel's scale is not ours to keep.** Omarchy watches the internal
+**The laptop panel's scale is not ours to keep.** This is for an Omarchy that
+keeps no record; where it does, the watcher reads that first and nothing goes
+into `monitors.lua`. Omarchy watches the internal
 display: while a laptop is docked, `omarchy-hyprland-monitor-clamshell` runs
 every couple of seconds, reads the scale out of `monitors.lua`, and puts the
 panel back to it. A scale set from this page survived about a second, silently.

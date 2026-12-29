@@ -116,13 +116,13 @@ setting:
 | Keybindings | a marked block in `~/.config/hypr/bindings.lua` |
 | Compose Keys | `~/.XCompose` |
 | Herdr, Tmux, Neovim | their own configs, edited in place |
-| Displays | `~/.config/hypr/omacontrol.lua`, applied with `hyprctl eval` — plus `monitors.lua` for the laptop panel's scale, and Omarchy's own toggle for turning that panel off |
+| Displays | `~/.config/hypr/omacontrol.lua`, applied with `hyprctl eval` — and, where Omarchy keeps them, resolution, position, scale and rotation in its own record, `~/.local/state/omarchy/monitors/settings`, via `omarchy-hyprland-monitor-persist`, and `omarchy-hyprland-monitor-layout` for the displays beside it (without that record, `monitors.lua` for the laptop panel's scale). Omarchy's own toggle turns that panel off |
 | Audio, Network, Bluetooth, Power | nowhere — live system state, owned by PipeWire, NetworkManager, BlueZ and power-profiles-daemon |
 | Overview | nowhere — every switch is Omarchy's own command, asked and relayed |
 | Disk, Processes | nowhere — readings, plus the two or three things there are to *do* |
 
 **Most of the store is not settings** — `hypr`/`hyprOriginal`, `written`,
-`corners`, `devices`, `monitors`, `bindings` and `extras` exist to say what changed and
+`corners`, `devices`, `monitors`, `monitorRecords`, `bindings` and `extras` exist to say what changed and
 put it back. The exceptions own themselves and nothing else holds them:
 `windowRules`, `workspaceRules`, `barHidden`, `newsRead`, `newsSeeded`,
 `dismissed`, `monitorsSchema`.

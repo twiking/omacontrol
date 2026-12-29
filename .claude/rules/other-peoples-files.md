@@ -41,6 +41,20 @@ eats someone's setup. Every file falls into one of three patterns:
    replaced exactly where it stands (keeping its comment attached) and a new one
    is appended to its table or file.
 
+**One file is written by its owner's command, and by us only to go back.**
+`~/.local/state/omarchy/monitors/settings` is Omarchy's: one line for each
+display, saved by its display panel, by Station and by the Displays page alike.
+A value is always set with `omarchy-hyprland-monitor-persist`. That command can
+only add a line or replace one, so letting go of a display that had none would
+leave a line behind that wins over everything the user later writes in
+`monitors.lua`. `monitor_record_swap` therefore takes the line out, or puts back
+the exact one that was there. Within a line only the fields that still say what
+this window last saved go back; one that says anything else was saved by somebody
+since and is theirs. The line is replaced only while it is, byte for byte, the
+one just read. Every other line is copied as it stands, the file is read as late
+as possible because the command takes no lock, and one that cannot be read is
+not written.
+
 **The store is written under a lock, by `edit_store` and `note_store` alone.**
 A state read writes to it too, and so does the news, so two writers at once is
 ordinary. Without the lock each put back a store without the other's change,

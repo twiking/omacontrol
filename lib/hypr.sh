@@ -320,8 +320,9 @@ render_managed_lua() {
     local display
     while read -r display; do
       [[ -n $display ]] || continue
-      monitor_lua_block "$display" "$(jq -c --arg n "$display" '.monitors[$n]' <<<"$store")"
+      monitor_lua_block "$display" "$store"
     done < <(jq -r '(.monitors // {}) | to_entries[] | select(.value != {}) | .key' <<<"$store")
+    render_monitor_takeover_lua "$store"
   }
 }
 

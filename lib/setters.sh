@@ -167,6 +167,11 @@ set_key() {
   local key=${1:-} value=${2:-}
 
   store_check
+  if [[ $key == monitor:*:* ]]; then
+    key=$(monitor_setting_key "$key")
+    [[ ${key##*:} =~ $MONITOR_SAVED_FIELDS ]] && monitor_records_answered
+    monitor_records_handover
+  fi
   # Before the write, so a background set back to what an old record says it
   # was clears the mark instead of leaving that record behind.
   [[ $key == bar-background ]] && written_migrate_bar_settings
@@ -182,7 +187,9 @@ set_key() {
       local kept
       kept=$(monitor_value_kept "${key#monitor:}")
       [[ $value == "$before" && ${kept:-$value} == "$value" ]] && ! setting_written "$key" && return 0
-      monitor_rule_unrecorded "${key#monitor:}" || ours=true
+      local display=${key#monitor:}
+      display=${display%:*}
+      { monitor_tracked "$display" || ! monitor_rule_unrecorded "$display:"; } && ours=true
     fi
     setting_write "$key" "$value"
     # What took, not what was asked for: Hyprland snaps a scale it cannot do
@@ -193,10 +200,15 @@ set_key() {
     # and would answer with what it had before.
     [[ $key == monitor:*:* ]] && after=$(monitor_value_kept "${key#monitor:}")
     [[ -n $after ]] || after=$(setting_value_now "$key")
+    # Hyprland reports 1.6666666 for the 1.66667 that is saved.
+    if [[ $key == monitor:*:scale ]]; then
+      local was
+      was=$(jq -r --arg k "$key" --arg b "$before" '(.written // {})[$k] // $b' <<<"$(read_store)")
+      awk -v a="$after" -v b="$was" 'BEGIN { exit !(a > 0 && (a - b) ^ 2 < 0.000001) }' && after=$was
+    fi
     track_write "$key" "${after:-$value}" "$before"
     if [[ $ours == true ]] && ! setting_written "$key"; then
-      local display=${key#monitor:}
-      monitor_settle "${display%:*}" "${display##*:}"
+      monitor_settle "$display" "${key##*:}"
     fi
     return
   fi
@@ -274,7 +286,7 @@ set_key_apply() {
     monitor-scale|monitor-mode)
       local output=${value%%=*} setting=${value#*=}
       [[ -n $output && $output != "$value" ]] || die "expected <output>=<value>"
-      monitor_set "$output" "${key#monitor-}" "$setting" ;;
+      set_key "monitor:$output:${key#monitor-}" "$setting" ;;
     monitor-forget) monitor_forget "$value" ;;
     *)
       hypr_set "$key" "$value" || die "unknown key '$key'" ;;
@@ -363,12 +375,12 @@ setting_reset() {
     # daemon a setting starts.
     while read -r k; do
       [[ -n $k ]] || continue
+      # Turning the laptop panel back on is Omarchy's to do. Everything else
+      # about the displays goes back in one, further down.
+      [[ $k == monitor:*:* && $k != monitor:*:disabled ]] && continue
       ( setting_reset "$k" ) </dev/null 2>>"$said" || failed=true
     done < <(jq -r '(.written // {}) | keys[]' <<<"$(read_store)"; devices_changed | jq -r '.[]')
-    while read -r k; do
-      [[ -n $k ]] && monitor_rule_unrecorded "$k:" || continue
-      ( monitor_forget "$k" ) </dev/null 2>>"$said" || failed=true
-    done < <(jq -r '(.monitors // {}) | keys[]' <<<"$(read_store)")
+    ( monitor_forget_all ) </dev/null 2>>"$said" || failed=true
     ( hypr_reset --all ) 2>>"$said" || failed=true
     # Several settings in one broken file have one thing to say between them.
     awk '!seen[$0]++' "$said" >&2
@@ -390,6 +402,8 @@ setting_reset() {
     return
   fi
 
+  if [[ $key == monitor:*:* ]]; then monitor_setting_reset "$key"; return; fi
+
   if setting_tracked "$key"; then
     [[ $key == animations ]] && animations_override_fold
     local original
@@ -399,14 +413,9 @@ setting_reset() {
       idle-screensaver:) original=150 ;;
       idle-lock:) original=300 ;;
     esac
-    # Mirroring nothing is an answer, and it is written as nothing.
-    [[ -n $original || $key == monitor:*:mirror ]] && setting_written "$key" || return 0
+    [[ -n $original ]] && setting_written "$key" || return 0
     setting_write "$key" "$original"
     note_store 'if .written then .written |= del(.[$k]) else . end' --arg k "$key"
-    if [[ $key == monitor:*:* ]]; then
-      local rest=${key#monitor:}
-      monitor_settle "${rest%:*}" "${rest##*:}"
-    fi
     return
   fi
 

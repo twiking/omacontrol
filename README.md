@@ -352,6 +352,11 @@ app eats someone's setup. Instead:
   `require` line appended to your `hyprland.lua`. Your own files keep saying
   exactly what you wrote. Turning animations on and off goes through Omarchy's
   own switch, where it has one, so the two always agree.
+- **A display's resolution, position, scale and rotation** are saved where
+  Omarchy's own display panel saves them, with Omarchy's own command, so the two
+  never disagree. The displays beside it move along when one changes size. Putting
+  a display back takes out what was saved for it, and leaves what you have chosen
+  in Omarchy's panel since.
 - **Keybindings** live in a marked block in `bindings.lua`. Everything outside
   the markers is copied through untouched.
 - **Everything else**, meaning Herdr, tmux and Neovim, is edited one value at a
