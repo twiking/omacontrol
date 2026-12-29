@@ -59,7 +59,7 @@ gets a group; the rest wait behind a picker, so ten empty groups do not bury
 the applications. Their single-line `hl.workspace_rule` calls are read and
 commented out on remove, exactly as window rules are.
 
-**A workspace is one of a display's ten, from 4.6 on.** Hyprland still numbers
+**A workspace is one of a display's ten, from 4.5 on.** Hyprland still numbers
 them in one run, and Omarchy gives each display a block: the second display's
 Super + 3 is Hyprland's 13. Which display has which block is in
 `~/.local/state/omarchy/monitors/workspaces`, and `workspace_places` counts from

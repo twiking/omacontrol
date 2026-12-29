@@ -69,7 +69,7 @@ setting_current_prefixed() {
 setting_tracked() {
   setting_current "$1" >/dev/null 2>&1 && return 0
   case ${1:-} in
-    monitor:*) [[ -n $(setting_current_prefixed "$1" 2>/dev/null) ]] && return 0 || return 1 ;;
+    monitor:*) setting_current_prefixed "$1" >/dev/null 2>&1; return ;;
     tmux:*|nvim:*|herdr:*|bar-widget:*) return 0 ;;
   esac
   return 1
@@ -120,6 +120,19 @@ track_write() {
   fi
 }
 
+setting_written() {
+  jq -e --arg k "$1" '(.written // {}) | has($k)' <<<"$(read_store)" >/dev/null
+}
+
+# A rule with no record of what it changed: one from a version that kept none.
+# Nothing says which of its values were asked for, so only Forget and Undo all
+# may drop it.
+monitor_rule_unrecorded() {
+  jq -e --arg n "${1%:*}" '((.monitors // {}) | has($n))
+    and ((.written // {}) | keys | any(startswith("monitor:" + $n + ":")) | not)' \
+    <<<"$(read_store)" >/dev/null
+}
+
 # The keys this window has written and what they were before it did. A
 # bar-transparent record is a background changed before the background had
 # three values, and the page shows it as one; a bar-center-anchor record is
@@ -161,14 +174,30 @@ set_key() {
   if setting_tracked "$key"; then
     # Unlike a Hyprland key there is nothing to delete — the value has to be
     # written either way. What goes is only the record that it differs.
-    local before after
+    local before after="" ours=false
     before=$(setting_value_now "$key")
+    if [[ $key == monitor:*:* ]]; then
+      # A rule says everything about a display, so writing down a value it has
+      # already would pin all the others.
+      local kept
+      kept=$(monitor_value_kept "${key#monitor:}")
+      [[ $value == "$before" && ${kept:-$value} == "$value" ]] && ! setting_written "$key" && return 0
+      monitor_rule_unrecorded "${key#monitor:}" || ours=true
+    fi
     setting_write "$key" "$value"
     # What took, not what was asked for: Hyprland snaps a scale it cannot do
     # exactly, and a mark saying "changed" beside the value it already had is
     # a mark that cannot be cleared.
-    after=$(setting_value_now "$key")
+    #
+    # A display answers from its rule: one that is off has taken nothing yet,
+    # and would answer with what it had before.
+    [[ $key == monitor:*:* ]] && after=$(monitor_value_kept "${key#monitor:}")
+    [[ -n $after ]] || after=$(setting_value_now "$key")
     track_write "$key" "${after:-$value}" "$before"
+    if [[ $ours == true ]] && ! setting_written "$key"; then
+      local display=${key#monitor:}
+      monitor_settle "${display%:*}" "${display##*:}"
+    fi
     return
   fi
 
@@ -336,6 +365,10 @@ setting_reset() {
       [[ -n $k ]] || continue
       ( setting_reset "$k" ) </dev/null 2>>"$said" || failed=true
     done < <(jq -r '(.written // {}) | keys[]' <<<"$(read_store)"; devices_changed | jq -r '.[]')
+    while read -r k; do
+      [[ -n $k ]] && monitor_rule_unrecorded "$k:" || continue
+      ( monitor_forget "$k" ) </dev/null 2>>"$said" || failed=true
+    done < <(jq -r '(.monitors // {}) | keys[]' <<<"$(read_store)")
     ( hypr_reset --all ) 2>>"$said" || failed=true
     # Several settings in one broken file have one thing to say between them.
     awk '!seen[$0]++' "$said" >&2
@@ -366,22 +399,13 @@ setting_reset() {
       idle-screensaver:) original=150 ;;
       idle-lock:) original=300 ;;
     esac
-    [[ -n $original ]] || return 0
+    # Mirroring nothing is an answer, and it is written as nothing.
+    [[ -n $original || $key == monitor:*:mirror ]] && setting_written "$key" || return 0
     setting_write "$key" "$original"
     note_store 'if .written then .written |= del(.[$k]) else . end' --arg k "$key"
-    # A display keeps no record of its own once it is back to what it was. The
-    # rule goes with the last setting on it, and not before: what is left in
-    # there is the mode or scale filled in to keep the rule complete, which
-    # nobody asked for and which would go on overriding their config.
     if [[ $key == monitor:*:* ]]; then
-      local rest=${key#monitor:} display
-      display=${rest%:*}
-      if jq -e --arg n "$display" '(.written // {}) | keys | any(startswith("monitor:" + $n + ":"))' \
-           <<<"$(read_store)" >/dev/null; then
-        monitor_unset "$display" "${rest##*:}"
-      else
-        monitor_forget "$display"
-      fi
+      local rest=${key#monitor:}
+      monitor_settle "${rest%:*}" "${rest##*:}"
     fi
     return
   fi

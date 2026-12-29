@@ -11,6 +11,14 @@ power_battery_device() {
   capture upower -e | grep -m1 'BAT'
 }
 
+# upower writes its numbers the reader's way: under hr_HR a battery holds
+# "52,276 Wh", which reads as 52 to one parser here and as nothing to the rest.
+# LC_ALL, since a reader who sets that has overruled LC_NUMERIC, and C.UTF-8
+# rather than C, which would take the accents out of a device's name.
+upower_report() {
+  capture env LC_ALL=C.UTF-8 upower -i "$1"
+}
+
 # upower's own report, reduced to the handful of facts worth showing.
 power_battery_reading() {
   local device=$1
@@ -18,7 +26,7 @@ power_battery_reading() {
 
   # `energy-full-design` also matches /energy-full:/ and `energy-empty` matches
   # /energy:/, so every one of these is anchored on the whole field name.
-  capture upower -i "$device" | awk -F': +' '
+  upower_report "$device" | awk -F': +' '
     function trim(v) { gsub(/^[ \t]+|[ \t]+$/, "", v); return v }
     function number(v) { gsub(/[^0-9.].*$/, "", v); return v }
     /state:/ { state = trim($2) }

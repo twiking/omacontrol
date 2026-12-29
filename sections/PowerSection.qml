@@ -130,7 +130,7 @@ Ui.SectionBody {
         ? Number(reading.energy).toFixed(1) + " / " + Number(reading.energyFull).toFixed(1) + " Wh"
         : "—",
       health: reading.health !== null && reading.health !== undefined
-        ? Ui.Strings.t("power.ofRated").arg(reading.health) : "—",
+        ? Ui.Strings.t("power.ofRated").arg(Math.round(Number(reading.health))) : "—",
       // Manufacturers specify conservatively and the gauge recalibrates as it
       // learns the pack, so a healthy battery measures a little above this.
       rated: reading.energyDesign > 0 ? Number(reading.energyDesign).toFixed(1) + " Wh" : "—",

@@ -26,7 +26,9 @@ Item {
     onNavActivate: widgetRow.triggered()
   }
 
-  visible: !nav.searchHidden
+  // The group asks its rows, not their cursors, whether the search left any.
+  readonly property bool searchHidden: nav.searchHidden
+  visible: !searchHidden
   width: parent ? parent.width : 0
   implicitHeight: Style.spacing.controlHeight + Style.space(4)
 

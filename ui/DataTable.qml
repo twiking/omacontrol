@@ -4,6 +4,7 @@ import Quickshell
 import qs.Commons
 import qs.Ui
 import "." as Local
+import "walk.js" as Walk
 
 // The design's one table, used for mounts, for processes and for snapshots.
 //
@@ -113,7 +114,43 @@ Column {
   }
 
   onRowsChanged: syncSlots()
-  Component.onCompleted: syncSlots()
+  Component.onCompleted: {
+    syncSlots()
+    table.groupTitle = Walk.groupTitle(table)
+    table.nav = Walk.controller(table)
+  }
+
+  property var nav: null
+  property string groupTitle: ""
+
+  // The rows a search leaves, or null when it leaves the table whole: no
+  // search, or one that names the table rather than something in it.
+  //
+  // A table whose rows open into something is also left whole when none of
+  // them match. What the search found is then a setting inside one of them,
+  // and the table is the only way in.
+  readonly property var searchRows: {
+    if (table.nav === null || table.nav.searching !== true) return null
+    var titles = []
+    for (let i = 0; i < columns.length; i++) titles.push(columns[i].title)
+    if (table.nav.rowMatches(titles.join(" "), "", table.groupTitle)) return null
+    var found = []
+    for (let i = 0; i < rows.length; i++) {
+      let words = []
+      let cells = rows[i].cells || []
+      for (let c = 0; c < cells.length; c++)
+        if (cells[c]) words.push(cells[c].text, cells[c].tag, cells[c].action)
+      if (table.nav.rowMatches(words.join(" "), "", "")) found.push(i)
+    }
+    return found.length === 0 && navigable ? null : found
+  }
+
+  readonly property bool searchHidden: searchRows !== null && searchRows.length === 0
+  visible: !searchHidden
+
+  readonly property int firstRow: searchRows !== null && searchRows.length > 0 ? searchRows[0] : 0
+  readonly property int lastRow: searchRows !== null && searchRows.length > 0
+    ? searchRows[searchRows.length - 1] : rows.length - 1
 
   readonly property real totalWeight: {
     var total = 0
@@ -262,12 +299,13 @@ Column {
 
           readonly property bool current: index === table.currentRow
 
+          visible: table.searchRows === null || table.searchRows.indexOf(index) !== -1
           width: body.width
           implicitHeight: Style.space(30)
           height: implicitHeight
           // The last row carries the bottom of the card, so its band is
           // rounded there and nowhere else.
-          radius: index === table.rows.length - 1 ? Local.Palette.cardRadius : 0
+          radius: index === table.lastRow ? Local.Palette.cardRadius : 0
           color: current ? table.rowFill(0.16)
                          : (rowMouse.containsMouse ? table.rowFill(0.08) : "transparent")
 
@@ -286,7 +324,7 @@ Column {
           // a line above the first one, immediately under the header's own
           // edge, and the two together read as a double rule.
           Rectangle {
-            visible: tableRow.index > 0
+            visible: tableRow.index > table.firstRow
             width: parent.width
             height: Style.spacing.hairline
             color: Local.Palette.divider
@@ -320,7 +358,10 @@ Column {
 
                 readonly property var column: table.columns[index] !== undefined
                   ? table.columns[index] : ({})
-                readonly property var tree: cellData.tree !== undefined && cellData.tree !== null
+                // Its guides run to rows a search has taken away, so what is
+                // left is a plain list.
+                readonly property var tree: table.searchRows === null
+                    && cellData.tree !== undefined && cellData.tree !== null
                   ? cellData.tree : null
 
                 width: table.columnWidth(index)
@@ -632,10 +673,6 @@ Column {
             active: table.navigable
             sourceComponent: Local.NavCursor {
               navKeys: [{ key: "⏎", label: table.rowActionLabel }]
-              searchText: {
-                var cells = tableRow.rowData.cells || []
-                return cells.length > 0 ? String(cells[0].text || "") : ""
-              }
               // The window sets `current` on a registered row itself, so this
               // follows the cursor rather than declaring where it is: a
               // binding here would be overwritten the first time the keyboard

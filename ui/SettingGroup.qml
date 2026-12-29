@@ -35,6 +35,7 @@ Column {
 
   readonly property bool searchEmpty: {
     if (!group.nav || group.nav.searching !== true) return false
+    var titled = group.nav.rowMatches("", "", group.title)
     var kids = groupContent.children
     for (let i = 0; i < kids.length; i++) {
       // Asked of the row itself, never of its `visible`. QML's `visible` is
@@ -46,8 +47,9 @@ Column {
       // it had.
       //
       // `searchHidden` is the row's own verdict on the search term and depends
-      // on nothing above it. A child that is not a row does not have one,
-      // which is the right answer for a table or a button: they are content.
+      // on nothing above it. What has none — a drawing, a filter box, a line
+      // of buttons — belongs to whatever it sits with, and keeps a group on
+      // the page only by saying the word itself.
       //
       // `implicitHeight` and not `height` for the same reason: a laid-out
       // height is zero while the group is hidden. A Repeater asks for no
@@ -56,9 +58,19 @@ Column {
       // state an `implicitHeight` to be counted. Everything that computes its
       // own size does (Row, Column, Grid, a Layout); a bare Item given only a
       // `height` does not, and is read as nothing.
-      if (kids[i].searchHidden !== true && kids[i].implicitHeight > 0) return false
+      if (kids[i].implicitHeight > 0 && (titled || searchFound(kids[i]))) return false
     }
     return true
+  }
+
+  // Rows laid out side by side sit a level down, in the layout that places
+  // them, and so do the words of a card drawn by hand.
+  function searchFound(item) {
+    if (item.searchHidden !== undefined) return item.searchHidden !== true
+    if (typeof item.text === "string" && group.nav.rowMatches(item.text, "", "")) return true
+    for (let i = 0; i < item.children.length; i++)
+      if (searchFound(item.children[i])) return true
+    return false
   }
 
   visible: !searchEmpty
