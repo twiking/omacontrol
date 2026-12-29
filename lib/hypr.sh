@@ -561,6 +561,83 @@ hypr_reset() {
   hyprctl reload >/dev/null 2>&1 || true
 }
 
+# ------------------------------------------------- animations, on and off
+#
+# From 4.5 Omarchy has a switch of its own, and its flag is loaded after our
+# file, so an override of ours cannot turn on what that flag has off (#51).
+# Where the flag is loaded, it is what gets set.
+omarchy_keeps_animations() {
+  command -v omarchy-toggle-animations >/dev/null 2>&1 \
+    && [[ -f $HYPR_DIR/hyprland.lua ]] \
+    && grep -qE "$HYPR_TOGGLES_RE" "$HYPR_DIR/hyprland.lua"
+}
+
+# The flag and not the state of the animations: only the flag is loaded late
+# enough to overrule the blur and shadow set here as well.
+animations_flagged_off() {
+  omarchy_keeps_animations && omarchy-hyprland-toggle-enabled no-animations 2>/dev/null
+}
+
+animations_set() {
+  local value=$1
+  [[ $value == true || $value == false ]] || die "'$value' is not true or false"
+  omarchy_keeps_animations || { hypr_set animations "$value"; return; }
+
+  animations_override_fold
+  [[ $(hypr_read animations) == "$value" ]] && return 0
+
+  if [[ $value == false ]]; then
+    omarchy-toggle-animations off >/dev/null 2>&1
+    [[ $(hypr_read animations) == false ]] || die "Omarchy could not turn animations off"
+    return 0
+  fi
+
+  omarchy-toggle-animations on >/dev/null 2>&1
+  [[ $(hypr_read animations) == true ]] && return 0
+  # Lifting the flag leaves whatever their own looknfeel.lua says, and an
+  # override is the way past that. Only ever for on: an override for off would
+  # keep them off after Omarchy's switch says otherwise.
+  edit_store '.hypr = ((.hypr // {}) | .animations = true)'
+  hyprctl reload >/dev/null 2>&1 || true
+}
+
+# Up to 1.2.0 this was an override like any other. Taken out, it leaves behind
+# what animations were before it, so the change can still be put back.
+animations_override_fold() {
+  jq -e '(.hypr // {}) | has("animations")' <<<"$(read_store)" >/dev/null || return 0
+  edit_store '(.hyprOriginal.animations | tostring) as $was
+    | (if $was != "null" and ((.written // {}) | has("animations") | not)
+       then .written.animations = $was else . end)
+    | del(.hypr.animations) | del(.hyprOriginal.animations)'
+  hyprctl reload >/dev/null 2>&1 || true
+}
+
+# An old override for off holds animations off whatever Omarchy's switch is
+# set to, so it becomes that switch. Not while there is blur or shadow on
+# screen: the flag takes those too, and nobody asked for that. Then it stays
+# until animations are next set, here or in Omarchy.
+#
+# omarchy-hyprland-toggle and not the command above it, which announces a
+# change, and nothing changes here.
+heal_animations_override() {
+  jq -e '.hypr.animations == false' <<<"$(read_store)" >/dev/null || return 0
+  omarchy_keeps_animations || return 0
+  # Held from the look to the write: a click on the switch in between would
+  # turn animations on, and this would turn them off again.
+  ( with_store animations_override_to_flag ) 2>/dev/null
+  return 0
+}
+
+animations_override_to_flag() {
+  jq -e '.hypr.animations == false' <<<"$(read_store)" >/dev/null || return 0
+  if ! animations_flagged_off; then
+    [[ $(hypr_read blur) == false && $(hypr_read shadow) == false ]] || return 0
+    omarchy-hyprland-toggle no-animations on >/dev/null 2>&1
+    animations_flagged_off || return 0
+  fi
+  animations_override_fold
+}
+
 # ------------------------------------------------- the two that are not keys
 #
 # Speed and full opacity are not Hyprland keywords, so they cannot be set or

@@ -28,6 +28,20 @@ window inside `state.hypr` so a page asks for them like anything else.
   sliders, so without this 100% renders at 98.5%. The managed file loads last,
   so the rule lands after the one it is undoing.
 
+## Animations are Omarchy's switch
+
+From 4.5 `omarchy-toggle-animations` drops a flag file into Omarchy's toggles,
+which load **after** the managed file, so an override of ours could never turn
+animations back on (#51). `animations_set` sets that flag where it is loaded,
+and writes an override only to get past a `looknfeel.lua` that has them off.
+
+- **The flag takes blur and shadow with it.** While it is there the Effects
+  page's switches for those two are held off and say why.
+- **An override for off is never written.** It would keep animations off after
+  Omarchy's own switch turned them on.
+- An old one becomes the flag on the next state read, unless blur or shadow is
+  on screen, which the flag would take away.
+
 ## Keyboard values that will not compile
 
 Hyprland accepts a layout or variant xkb cannot build and says nothing: it

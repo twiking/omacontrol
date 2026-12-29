@@ -32,6 +32,7 @@ setting_current() {
     text-scale) omarchy display text size 2>/dev/null | grep -oE '[0-9]+(\.[0-9]+)?' | head -n1 ;;
     workspace-layout) omarchy_keeps_layouts && omarchy-hyprland-workspace-layout-default 2>/dev/null | head -n1 ;;
     nightlight) nightlight_enabled ;;
+    animations) omarchy_keeps_animations && hypr_read animations ;;
     bar-position) jq -r '.bar.position // "top"' <<<"$(read_shell_json)" ;;
     bar-background) bar_background ;;
     bar-visible) bar_visible ;;
@@ -181,6 +182,7 @@ set_key_apply() {
     animation-speed)
       [[ $value =~ ^[0-9]+(\.[0-9]+)?$ ]] || die "'$value' is not a speed"
       extras_set animation-speed "$value" 1 ;;
+    animations) animations_set "$value" ;;
     opaque-windows)
       [[ $value == true || $value == false ]] || die "'$value' is not true or false"
       extras_set opaque-windows "$value" false ;;
@@ -354,6 +356,7 @@ setting_reset() {
   fi
 
   if setting_tracked "$key"; then
+    [[ $key == animations ]] && animations_override_fold
     local original
     original=$(jq -r --arg k "$key" '(.written // {}) | if has($k) then .[$k] else empty end' <<<"$(read_store)")
     # Up to 1.2.0 an idle time that was not in the file was recorded as nothing.

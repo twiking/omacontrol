@@ -13,6 +13,11 @@ Ui.SectionBody {
 
   readonly property bool blurOn: app.hyprValue("blur", false) === true
   readonly property bool shadowOn: app.hyprValue("shadow", false) === true
+  // Omarchy's animations switch turns these two off with it, and is read after
+  // anything set here, so until it is on again they have nothing to answer to.
+  // A floating workspace puts the shadow back on after that.
+  readonly property bool heldOff: app.hyprValue("effects-held-off", false) === true
+  readonly property bool shadowHeld: heldOff && !shadowOn
   readonly property bool glowOn: app.hyprValue("glow", false) === true
 
   Ui.SettingGroup {
@@ -24,6 +29,8 @@ Ui.SectionBody {
     // different Blur.
     Ui.SwitchRow {
       label: Ui.Strings.t("common.enabled")
+      description: page.heldOff ? Ui.Strings.t("effects.heldOff") : ""
+      enabled: !page.heldOff
       checked: page.blurOn
       onRequested: function(next) { page.app.setHypr("blur", next ? "true" : "false") }
       changed: page.app.isChanged("blur")
@@ -148,6 +155,8 @@ Ui.SectionBody {
     // different Blur.
     Ui.SwitchRow {
       label: Ui.Strings.t("common.enabled")
+      description: page.shadowHeld ? Ui.Strings.t("effects.heldOff") : ""
+      enabled: !page.shadowHeld
       checked: page.shadowOn
       onRequested: function(next) { page.app.setHypr("shadow", next ? "true" : "false") }
       changed: page.app.isChanged("shadow")

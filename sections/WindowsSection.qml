@@ -225,6 +225,7 @@ Ui.SectionBody {
 
     Ui.SwitchRow {
       label: Ui.Strings.t("common.enabled")
+      description: page.app.hyprValue("animations-cover-effects", false) === true ? Ui.Strings.t("windows.animationsDescription") : ""
       checked: page.app.hyprValue("animations", true) === true
       onRequested: function(next) { page.app.setHypr("animations", next ? "true" : "false") }
       changed: page.app.isChanged("animations")
