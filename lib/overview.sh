@@ -148,7 +148,7 @@ overview_low_peripherals() {
   local out=() device info model name percent
   while read -r device; do
     [[ -n $device ]] || continue
-    info=$(capture upower -i "$device")
+    info=$(upower_report "$device")
     percent=$(awk '/percentage:/ { gsub(/%/, "", $2); print $2; exit }' <<<"$info")
     [[ -n ${percent:-} ]] || continue
     [[ ${percent%%.*} -lt $OVERVIEW_PERIPHERAL_LOW ]] 2>/dev/null || continue

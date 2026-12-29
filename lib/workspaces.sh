@@ -219,14 +219,19 @@ workspaces_state() {
 # when empty, what it is called, how it lays windows out. Same store, same
 # managed file, rendered as `hl.workspace_rule` — the second half of the page.
 
-# From 4.6 every display has workspaces 1-10 of its own. Hyprland numbers them
+# From 4.5 every display has workspaces 1-10 of its own. Hyprland numbers them
 # in one run, so Omarchy gives each display a block of ten and keeps which is
 # whose in a file, one display ever seen to a line: block, connector while it is
 # plugged in, and what the display says about itself. Its keys and its bar both
 # count from that file, so this does too: Hyprland's 13 is a display's third.
 #
 # Empty where Omarchy keeps no such file, or a .conf setup never loads what does.
+#
+# 4.5 kept it one folder up, and 4.6 moved it. A machine that has been through
+# both can still have the old file, written by a session that outlived the update,
+# so that one counts only where the new one is missing.
 OMARCHY_BLOCKS="${XDG_STATE_HOME:-$HOME_DIR/.local/state}/omarchy/monitors/workspaces"
+[[ -f $OMARCHY_BLOCKS ]] || OMARCHY_BLOCKS="${OMARCHY_BLOCKS%/monitors/workspaces}/monitor-workspaces"
 
 workspace_blocks() {
   [[ -f $HYPR_DIR/hyprland.lua && -f $OMARCHY_BLOCKS ]] || { echo '[]'; return; }

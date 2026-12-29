@@ -70,7 +70,7 @@ call. The exception is a watcher already running — `audio watch`,
 **3. Follow Omarchy by default.** How Omarchy does a thing is how this window
 does it: its numbering, its names, its defaults, where it keeps a value and
 what it calls it. Read its source for the version installed before designing
-anything, since it moves: the Workspaces page went on offering 1-10 after 4.6
+anything, since it moves: the Workspaces page went on offering 1-10 after 4.5
 gave every display ten of its own. Doing it differently needs a reason, written
 down where the difference is. That starts with its commands, which usually know
 something you don't — `omarchy-bluetooth-power` clears an rfkill soft block
