@@ -233,7 +233,7 @@ overview_state() {
        uptime: $uptime, updates: $updates, news: $news }'
 }
 
-# The three switches the bar's gear counts, from the same readers the page
+# The three switches the bar's gear shows, from the same readers the page
 # uses, so the badge and the page cannot disagree.
 overview_switches() {
   i18n_load
@@ -277,10 +277,14 @@ overview_compose() {
 # once kept the load near 7 on a laptop.
 #
 # Stay awake and do not disturb are files under Omarchy's state directory, and
-# NetworkManager reports its own changes, so those are asked at once and never
-# on a clock. Night light is a temperature held by hyprsunset with no file
-# behind it, so the switches are asked again every minute: a badge that is a
-# minute late about a choice the reader made costs nothing.
+# NetworkManager reports its own changes, so those are asked at once. Night
+# light is a temperature held by hyprsunset, with no file and no signal, so
+# that one number is asked for every two seconds: an icon that stays on the
+# gear after the click that switched it off reads as stuck.
+#
+# The switches are asked again every minute besides, because a file can move:
+# do not disturb did, and the badge was up to a minute late without a word in
+# the journal.
 #
 # UPower signals a Bluetooth device's battery moving, but it also signals the
 # laptop's own battery and its DisplayDevice roughly every second, plugged in
@@ -306,9 +310,11 @@ overview_watch() {
   overview_wanted_by() {
     case $1 in
       # The state directory is shared with the clipboard history and a dozen
-      # others, so only these two names are worth a read.
-      file:stay-awake|file:notifications.json) want_switches=1 ;;
+      # others, so only these names are worth a read.
+      # Do not disturb is quiet.json, and was notifications.json before that.
+      file:stay-awake|file:quiet.json|file:notifications.json) want_switches=1 ;;
       file:*) ;;
+      nightlight:*) want_switches=1 ;;
       /org/freedesktop/UPower/devices/*)
         [[ $1 =~ ^/org/freedesktop/UPower/devices/($OVERVIEW_PERIPHERAL_KINDS)_ ]] \
           && want_low=1 ;;
@@ -322,20 +328,33 @@ overview_watch() {
 
   local reader=$$
   {
-    local pids=()
+    local pids=() temperature seen=unread watched=("$state/indicators" "$state")
+    # inotifywait watches nothing at all when one of its paths is missing.
+    [[ -d $state/notifications ]] && watched+=("$state/notifications")
     trap 'kill "${pids[@]}" 2>/dev/null' EXIT
-    # Files arrive tagged, so anything untagged is NetworkManager or UPower.
-    inotifywait -q -m -e create,delete,close_write,moved_to --format 'file:%f' \
-      "$state/indicators" "$state" 2>/dev/null & pids+=($!)
+    # A shell killed outright runs no trap, and these ignore a reader that has
+    # gone, so each is told to go when this subshell does.
+    local with_us=(setpriv --pdeathsig TERM --)
+    # Files and the temperature arrive tagged, so anything untagged is
+    # NetworkManager or UPower.
+    "${with_us[@]}" inotifywait -q -m -e create,delete,close_write,moved_to --format 'file:%f' \
+      "${watched[@]}" 2>/dev/null & pids+=($!)
     # nmcli holds its output in a block buffer when it is writing to a pipe,
     # exactly as head did.
     command -v nmcli >/dev/null 2>&1 \
-      && { stdbuf -oL nmcli monitor 2>/dev/null & pids+=($!); }
+      && { "${with_us[@]}" stdbuf -oL nmcli monitor 2>/dev/null & pids+=($!); }
     command -v gdbus >/dev/null 2>&1 \
-      && { gdbus monitor --system --dest org.freedesktop.UPower 2>/dev/null & pids+=($!); }
+      && { "${with_us[@]}" gdbus monitor --system --dest org.freedesktop.UPower 2>/dev/null & pids+=($!); }
     # Nothing here notices the bar going away until the next event, which may
     # be hours off, so the reader is watched instead.
-    while kill -0 "$reader" 2>/dev/null; do sleep 2; done
+    while kill -0 "$reader" 2>/dev/null; do
+      # Not through capture: that is half a dozen processes, and this runs all
+      # day.
+      temperature=$(timeout 2 hyprctl hyprsunset temperature 2>/dev/null)
+      [[ $temperature == "$seen" ]] || printf 'nightlight:%s\n' "${temperature//$'\n'/ }"
+      seen=$temperature
+      sleep 2
+    done
   } | while :; do
         wait_for=$(( switches_at + OVERVIEW_SWITCHES_RECHECK - SECONDS ))
         (( low_at + OVERVIEW_PERIPHERALS_RECHECK - SECONDS < wait_for )) \

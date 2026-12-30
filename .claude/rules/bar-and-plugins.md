@@ -61,9 +61,14 @@ the whole bar or declares itself a clone of `omarchy.indicators`;
 clone would be untrue, so `Service.qml` runs `overview watch`
 instead: one watcher however many bars there are, running only while a gear
 has said it is there. Stay awake and do not disturb are files under
-`~/.local/state/omarchy`, `nmcli monitor` reports the connection and UPower
-the batteries, so those wake it at once; night light has no file behind it, so
-the switches are asked again every minute.
+`~/.local/state/omarchy` (`indicators/stay-awake`, `notifications/quiet.json`),
+`nmcli monitor` reports the connection and UPower the batteries, so those wake
+it at once. Night light has no file behind it, so its temperature alone is
+asked for every two seconds, and the switches are read when it moves. Everything
+is asked again every minute as well, which is what hid it when Omarchy moved
+the do-not-disturb file: the badge still followed, up to a minute late. Time
+each switch on its own after an Omarchy update, since one that does wake the
+watcher brings the others with it.
 
 **Each part is asked only for its own reason.** The watcher runs for as long
 as the bar does, and a read of everything is some fifty processes. It once
