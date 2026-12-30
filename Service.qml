@@ -123,6 +123,10 @@ Scope {
     }
   }
 
+  // ---------------- sleep after --------------------------------------------
+
+  IdleSleep { helperPath: root.helperPath }
+
   // ---------------- launcher entry -----------------------------------------
 
   // Where this plugin's own files are, from this file's URL rather than the

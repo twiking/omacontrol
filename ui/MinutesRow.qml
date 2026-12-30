@@ -9,7 +9,9 @@ Local.SettingRow {
   property int seconds: 0
   signal committed(int mins)
 
-  readonly property int currentMinutes: Math.max(1, Math.round(seconds / 60))
+  // A timeout someone wrote as nought is off, and saying "1 min" of it would be
+  // untrue even though this row does not offer it.
+  readonly property int currentMinutes: seconds > 0 ? Math.max(1, Math.round(seconds / 60)) : 0
   readonly property int shownMinutes: minutesSlider.dragging ? Math.round(minutesSlider.liveValue) : effective
 
   // The slider runs 1..60 whole minutes, so a key press is a minute, and each
@@ -54,7 +56,7 @@ Local.SettingRow {
       anchors.verticalCenter: parent.verticalCenter
       integer: true
       step: 1
-      minimum: 1
+      minimum: Math.min(1, minutesRow.currentMinutes)
       maximum: 60
       value: minutesRow.effective
       onReleased: function(v) { minutesRow.commit(v) }
@@ -66,7 +68,9 @@ Local.SettingRow {
       anchors.verticalCenter: parent.verticalCenter
       width: Style.space(76)
       horizontalAlignment: Text.AlignRight
-      text: Local.Strings.tn("ui.minutesRow.minutes", minutesRow.shownMinutes).arg(minutesRow.shownMinutes)
+      text: minutesRow.shownMinutes === 0
+        ? Local.Strings.t("common.off")
+        : Local.Strings.tn("ui.minutesRow.minutes", minutesRow.shownMinutes).arg(minutesRow.shownMinutes)
       color: Local.Palette.muted
       font.family: Local.Palette.fontFamily
       font.pixelSize: Style.font.caption
