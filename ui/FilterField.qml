@@ -42,8 +42,10 @@ Item {
   }
 
   // A row clicked while the box has the keyboard opens over the list, and the
-  // box would go on taking keys from behind it.
-  onVisibleChanged: if (!visible && input.focus && field.nav) field.nav.navTakeFocus()
+  // box would go on taking keys from behind it. Not when the window's search
+  // is what hid it: that is being typed into, and `focus` here still says yes
+  // long after the box was left, because the page is a focus scope of its own.
+  onVisibleChanged: if (!visible && !field.searchHidden && input.focus && field.nav) field.nav.navTakeFocus()
 
   Component.onCompleted: {
     field.nav = Walk.controller(field)
