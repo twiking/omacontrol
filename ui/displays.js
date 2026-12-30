@@ -142,57 +142,80 @@ function normalize(rects) {
 // ---------------------------------------------------------------- scale
 //
 // Hyprland only accepts a scale where the mode divides into whole logical
-// pixels in 1/120 steps; anything else it silently rounds, and the page then
-// shows a number the screen is not using. So the choices offered are computed
-// from the mode rather than typed in, which is the same rule
-// omarchy-hyprland-monitor-scaling follows.
+// pixels; anything else it moves to the nearest that does, with a warning on
+// screen. So the choices are worked out from the mode. Omarchy's own command
+// steps through six presets instead, which leaves out scales the display can do
+// and somebody wants (#89).
+//
+// Only 1/120 steps, though Hyprland also takes the odd one between them, like
+// 1.5625 at 3000x2000: Omarchy's command moves that to a step of its own.
+var SCALE_STEPS = 120
 
-function normalizeScale(scale) {
-  var n = parseFloat(String(scale || ""))
-  if (!isFinite(n)) return ""
-  return String(Math.round(n * 100) / 100)
+// Omarchy's command takes 1 to 4. Below 640x360 there is no desktop left to
+// change the setting back on.
+var SCALE_MIN = 1
+var SCALE_MAX = 4
+var SMALLEST_LONG_SIDE = 640
+var SMALLEST_SHORT_SIDE = 360
+
+// Until 0.56.2 Hyprland reported two decimals, and older settings were saved
+// that way. Half of the last one, and room for the float.
+var SCALE_TOLERANCE = 0.0051
+
+// Six decimals reach the same step in Hyprland's float. lib/monitors.sh writes
+// a scale the same way, so the two compare as text.
+function scaleText(scale) {
+  var n = Number(scale)
+  if (!isFinite(n) || n <= 0) return ""
+  return String(Math.round(n * 1e6) / 1e6)
 }
 
-function gcd(a, b) {
-  while (b) {
-    var remainder = a % b
-    a = b
-    b = remainder
+function scaleLabel(scale) {
+  return String(Math.round(Number(scale) * 100) / 100) + "\u00d7"
+}
+
+// The division is Hyprland's own, in the same doubles: a remainder it sees is
+// a scale it refuses.
+function dividesEvenly(size, steps) {
+  var logical = size / (steps / SCALE_STEPS)
+  return logical === Math.round(logical)
+}
+
+// Every scale worth offering for a mode, as text, smallest first. `reported` is
+// Hyprland's own list for that mode, which it gives from the version after
+// 0.57.2 on; empty where there is none.
+function availableScales(width, height, reported) {
+  var w = Number(width), h = Number(height)
+  if (!(w > 0) || !(h > 0)) return []
+
+  var known = null
+  if (reported && reported.length) {
+    known = {}
+    for (var i = 0; i < reported.length; i++) {
+      var step = Number(reported[i]) * SCALE_STEPS
+      if (Math.abs(step - Math.round(step)) < 0.001) known[Math.round(step)] = true
+    }
   }
-  return a
-}
 
-// The requested scale rounded up to the nearest one this mode can actually do.
-function cleanScale(scale, width, height) {
-  var requested = Number(scale)
-  var modeWidth = Number(width)
-  var modeHeight = Number(height)
-  if (!isFinite(requested) || !isFinite(modeWidth) || !isFinite(modeHeight)
-      || requested <= 0 || modeWidth <= 0 || modeHeight <= 0) return ""
-
-  var divisor = gcd(Math.round(modeWidth * 120), Math.round(modeHeight * 120))
-  var units = Math.round(requested * 120)
-  if (units > divisor) units = divisor
-  while (divisor % units !== 0) units++
-  return normalizeScale(units / 120)
-}
-
-// The presets collapsed to the distinct scales this mode can do, each kept
-// under the preset closest to it — two presets that round to the same number
-// are one choice, not two that look different and are not.
-function availableScales(presets, width, height) {
-  var byEffective = {}
-  for (var i = 0; i < presets.length; i++) {
-    var requested = Number(presets[i])
-    var effective = cleanScale(requested, width, height)
-    if (effective === "") continue
-    var distance = Math.abs(requested - Number(effective))
-    var existing = byEffective[effective]
-    if (!existing || distance < existing.distance)
-      byEffective[effective] = { value: effective, index: i, distance: distance }
+  var out = []
+  for (var steps = SCALE_MIN * SCALE_STEPS; steps <= SCALE_MAX * SCALE_STEPS; steps++) {
+    if (known ? !known[steps] : !(dividesEvenly(w, steps) && dividesEvenly(h, steps))) continue
+    var scale = steps / SCALE_STEPS
+    if (Math.max(w, h) / scale < SMALLEST_LONG_SIDE
+        || Math.min(w, h) / scale < SMALLEST_SHORT_SIDE) continue
+    out.push(scaleText(scale))
   }
-  return Object.keys(byEffective)
-    .map(function(key) { return byEffective[key] })
-    .sort(function(a, b) { return a.index - b.index })
-    .map(function(candidate) { return candidate.value })
+  return out
+}
+
+// The choice a scale is, however many decimals it was written with, or the
+// scale itself where it is none of them.
+function matchScale(scale, choices) {
+  var best = scaleText(scale)
+  var bestDistance = SCALE_TOLERANCE
+  for (var i = 0; i < choices.length; i++) {
+    var distance = Math.abs(Number(choices[i]) - Number(scale))
+    if (distance < bestDistance) { best = choices[i]; bestDistance = distance }
+  }
+  return best
 }

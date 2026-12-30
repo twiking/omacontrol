@@ -103,6 +103,19 @@ libdisplay-info #62), with nothing printed and a core dump on every state read.
 It is not a fallback for the same reason. `edid-decode` is in `v4l-utils`, which
 every Omarchy has through `ffmpeg`.
 
+**The scales offered are all the ones the display can do.** Six presets, as in
+Omarchy's own command, left out ones somebody wants (#89). Hyprland's own list
+(`availableScales`, from the version after 0.57.2) is used for the mode the
+display is running, and worked out the same way everywhere else. From 1 to 4,
+in 1/120 steps, and never a desktop smaller than 640×360.
+
+**A scale is a number of 1/120 steps, never two decimals.** Until 0.56.2
+Hyprland reported two, and 1.875 saved as the 1.88 it said is a scale it refuses
+on a 4K display, with a warning at every reload. `monitor_live` turns what is
+reported back into the step, both halves write six decimals, and two are only
+for the label. Older settings and marks still say two, so scales are compared
+within half a hundredth and not as text.
+
 **The laptop panel's scale is not ours to keep.** Omarchy watches the internal
 display: while a laptop is docked, `omarchy-hyprland-monitor-clamshell` runs
 every couple of seconds, reads the scale out of `monitors.lua`, and puts the

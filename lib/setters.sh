@@ -111,6 +111,13 @@ track_write() {
   else
     original=$before
   fi
+  # An original kept while Hyprland said two decimals is the same scale as the
+  # exact one it is set back to: 1.07 and 1.066667.
+  if [[ $key == monitor:*:scale ]] \
+     && jq -en --arg a "$value" --arg b "$original" \
+          '[$a, $b | tonumber?] | length == 2 and (.[0] - .[1] | fabs) < 0.0051' >/dev/null; then
+    value=$original
+  fi
 
   if [[ $value == "$original" ]]; then
     note_store 'if .written then .written |= del(.[$k]) else . end' --arg k "$key"

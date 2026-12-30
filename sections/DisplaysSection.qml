@@ -203,32 +203,36 @@ Ui.SectionBody {
         onPicked: function(next) { page.app.set("monitor:" + displayGroup.name + ":mode", displayGroup.resolution + "@" + next) }
       }
 
-      // Hyprland only takes a scale where the mode divides into whole logical
-      // pixels, and silently rounds anything else — so a slider offered a
-      // hundred numbers of which a handful were real, and showed the one that
-      // was asked for rather than the one in force. The choices are computed
-      // from the resolution instead, and there are few enough to sit side by
-      // side.
-      readonly property var scaleOptions: {
+      // Worked out from the resolution, since a scale the display cannot do is
+      // moved to another one by Hyprland. A dozen or more on most displays,
+      // which is a list and not a row of buttons.
+      readonly property var scales: {
         var size = resolution.split("x")
         var width = Number(size[0]) || Number(modelData.width) || 0
         var height = Number(size[1]) || Number(modelData.height) || 0
-        var presets = ["1", "1.25", "1.5", "1.6", "2", "3"]
-        var clean = width > 0 && height > 0
-          ? Geometry.availableScales(presets, width, height) : presets
+        // A display that is not here and was given no resolution.
+        if (width <= 0 || height <= 0) return ["1", "1.25", "1.5", "1.6", "2", "2.5", "3"]
+        // Hyprland's list is about the mode the display is running, which is
+        // not the one written down for a display that is off.
+        var running = width === Number(modelData.width) && height === Number(modelData.height)
+        return Geometry.availableScales(width, height, running ? modelData.scales : [])
+      }
+      readonly property string currentScale: Geometry.matchScale(modelData.scale, scales)
+
+      readonly property var scaleOptions: {
         // Whatever the display is actually on belongs among the choices even
-        // when no preset lands there — a row that cannot show its own value
-        // reads as a setting that is off.
-        var current = Geometry.normalizeScale(modelData.scale)
-        if (current !== "" && clean.indexOf(current) < 0)
-          clean = clean.concat([current]).sort(function(a, b) { return Number(a) - Number(b) })
-        return clean.map(function(value) { return { value: value, label: value + "\u00d7" } })
+        // when it is not one we would offer — a row that cannot show its own
+        // value reads as a setting that is off.
+        var listed = scales
+        if (currentScale !== "" && listed.indexOf(currentScale) < 0)
+          listed = listed.concat([currentScale]).sort(function(a, b) { return Number(a) - Number(b) })
+        return listed.map(function(value) { return { value: value, label: Geometry.scaleLabel(value) } })
       }
 
-      Ui.ChoiceRow {
+      Ui.PickerRow {
         label: Ui.Strings.t("displays.scale")
         visible: !searchHidden
-        value: Geometry.normalizeScale(displayGroup.modelData.scale)
+        value: displayGroup.currentScale
         options: displayGroup.scaleOptions
         onPicked: function(next) { page.app.set("monitor:" + displayGroup.name + ":scale", next) }
         changed: page.app.isChanged("monitor:" + displayGroup.name + ":scale")

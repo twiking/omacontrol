@@ -104,8 +104,26 @@ monitor_rekey_to_description() {
 # `mode` is the entry from that same list the display is running, not a string
 # built from its width and height: the picker compares what it is set to
 # against the options it offers, and 59.99700 matches none of them.
+#
+# `scale` is the whole number of 1/120 steps Hyprland is really using. Until
+# 0.56.2 it reported two decimals, and 1.875 written back as the 1.88 it said is
+# a scale it refuses, with a warning on screen. Six decimals reach the same step
+# in its float, and ui/displays.js writes a scale the same way.
+#
+# `scales` is its own list of what the mode can do, which it gives from the
+# version after 0.57.2 on.
 monitor_live() {
   capture hyprctl -j monitors all | jq -c '
+    def gcd($a; $b): if $b == 0 then $a else gcd($b; $a % $b) end;
+    def exact_scale($w; $h):
+      . as $said
+      | if ($said | type) != "number" or $w <= 0 or $h <= 0 then . else
+          (gcd($w; $h) * 120) as $whole
+          | ([ (($said * 120 | round) + (-1, 0, 1)) | select(. > 0 and $whole % . == 0) / 120
+               | select((. - $said | fabs) < 0.0051) ]
+             | min_by(. - $said | fabs)) // $said
+          | . * 1000000 | round / 1000000
+        end;
     (map({ key: (.id | tostring), value: .name }) | from_entries) as $names
     | [ .[] | . as $m
       | ([$m.availableModes[]? | sub("Hz$"; "")]
@@ -116,7 +134,8 @@ monitor_live() {
           description: $desc,
           disabled: ($m.disabled // false),
           focused: ($m.focused // false),
-          scale: $m.scale,
+          scale: ($m.scale | exact_scale($m.width // 0; $m.height // 0)),
+          scales: ($m.availableScales // []),
           width: $m.width,
           height: $m.height,
           refreshRate: ($m.refreshRate | floor),
@@ -286,6 +305,7 @@ monitor_state() {
           connected: ($live != null),
           disabled: ($live.disabled // false),
           modes: ($live.modes // []),
+          scales: ($live.scales // []),
           width: $live.width,
           height: $live.height,
           refreshRate: $live.refreshRate,
