@@ -54,15 +54,31 @@ Item {
     }
   }
 
-  // Closing a native toplevel sets visible to false directly and breaks a
-  // declarative binding, so restore it whenever the window opens or switches
-  // host, and return keyboard focus to the scope after reparenting.
+  // A surface closed from outside, by SUPER+W or by its display going away,
+  // sets visible to false directly and breaks a declarative binding, so both
+  // are restored whenever the window opens or switches host, and keyboard
+  // focus returns to the scope after reparenting.
   function syncWindowVisibility() {
+    window.visible = Qt.binding(function() { return root.opened && !root.openAsWindow })
     floatingWindow.visible = Qt.binding(function() { return root.opened && root.openAsWindow })
     Qt.callLater(root.navTakeFocus)
   }
 
   onOpenAsWindowChanged: if (opened) syncWindowVisibility()
+
+  // Unlike the popup, a window can be open and out of sight: on another
+  // workspace, or behind something. Asking for it then has to bring it here,
+  // and only one already in front is there to be closed. Without a handle on
+  // it nothing can be brought anywhere, so it counts as in front and the gear
+  // still closes it.
+  readonly property var toplevel: {
+    if (!opened || !openAsWindow) return null
+    var all = ToplevelManager.toplevels.values
+    for (let i = 0; i < all.length; i++)
+      if (all[i].appId === "org.quickshell" && all[i].title === floatingWindow.title) return all[i]
+    return null
+  }
+  readonly property bool inFront: shown && (toplevel === null || toplevel.activated)
 
   // While the search box is being typed into it owns the keyboard, the same
   // way an open dropdown or a field being edited does.
@@ -88,6 +104,7 @@ Item {
     openAs = readStoredOpenAs()
     opened = true
     syncWindowVisibility()
+    if (toplevel) toplevel.activate()
     refresh()
     if (!selfCheckProcess.running) selfCheckProcess.running = true
   }
@@ -1583,7 +1600,7 @@ Item {
   // that came with the state were written in the language of that read.
   Connections {
     target: Ui.Strings
-    function onLanguageChanged() { if (window.visible) root.refresh() }
+    function onLanguageChanged() { if (root.shown) root.refresh() }
   }
 
   // A display that comes or goes takes its workspaces with it. Omarchy decides
@@ -1591,7 +1608,7 @@ Item {
   Connections {
     target: Hyprland
     function onRawEvent(event) {
-      if (window.visible && /^monitor(added|removed)/.test(String(event.name))) displaysMoved.restart()
+      if (root.shown && /^monitor(added|removed)/.test(String(event.name))) displaysMoved.restart()
     }
   }
 
@@ -1854,7 +1871,7 @@ Item {
           for (let j in part) next[j] = part[j]
           root.stateDoc = next
           if (part.openAs !== undefined)
-            root.openAs = part.openAs === "window" ? "window" : "popup"
+            root.openAs = String(part.openAs)
           root.loaded = true
           if (part.bar !== undefined) root.barMoving = root.barMovePending()
           // Wi-Fi and Bluetooth are not in the document any more, so nothing
@@ -1882,7 +1899,7 @@ Item {
           if (next && typeof next === "object") {
             root.stateDoc = next
             if (next.openAs !== undefined)
-              root.openAs = next.openAs === "window" ? "window" : "popup"
+              root.openAs = String(next.openAs)
             root.loaded = true
             root.barMoving = root.barMovePending()
           }
@@ -2204,6 +2221,10 @@ Item {
   // default, or a regular toplevel window when the user opts into one. The
   // card is declared once below and reparented into whichever host is active,
   // so switching modes keeps the current page and every internal reference.
+  //
+  // The popup is the default because a toplevel is the tiler's to place. On
+  // the overlay layer the settings open above the current windows on any
+  // machine, the same way the Omarchy menu and the bar panels do it.
   PanelWindow {
     id: window
     visible: root.opened && !root.openAsWindow
@@ -2219,6 +2240,9 @@ Item {
     WlrLayershell.layer: WlrLayer.Overlay
     WlrLayershell.keyboardFocus: WlrKeyboardFocus.Exclusive
     exclusionMode: ExclusionMode.Ignore
+    // The compositor closes a layer whose display goes away. Left unsaid, the
+    // window still counts as open and the next click on the gear only hides it.
+    onClosed: if (root.opened && !root.openAsWindow) root.hide()
 
     // Dimming what is behind says the settings are in front of it, and gives
     // the click-outside-to-close target somewhere to live.

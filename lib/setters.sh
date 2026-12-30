@@ -279,7 +279,10 @@ set_key_apply() {
         --arg field "$field" --arg seconds "$value" ;;
     open-as)
       case $value in
-        popup|window) note_store '.openAs = $v' --arg v "$value" ;;
+        window) note_store '.openAs = "window"' ;;
+        # The default is what an unset key means, so it is left unset and a
+        # reset puts the store back exactly as it was.
+        popup) note_store 'del(.openAs)' ;;
         *) die "bad open mode '$value'" ;;
       esac ;;
     # "<output>=<value>": both are per display, and the window sends the one

@@ -56,7 +56,7 @@ Scope {
   function open() { show() }
   function close() { hide() }
   function toggle() {
-    if (opened) hide()
+    if (windowLoader.item && windowLoader.item.inFront) hide()
     else show()
   }
 

@@ -302,7 +302,8 @@ $P/bin/omacontrol-migrate --apply    # carries it out
 ## Usage
 
 Click the gear in the bar to open the window, or find it in the launcher as
-OmaControl.
+OmaControl. It opens as a popup that closes when you click outside. To keep it
+open beside your other windows, set **Open as** to Window under Settings.
 
 ### The badge on the gear
 

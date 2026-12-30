@@ -29,14 +29,14 @@ Ui.SectionBody {
   readonly property var gear: app.barState.gear !== undefined ? app.barState.gear : ({})
 
   Ui.SettingGroup {
-    title: "Window"
+    title: Ui.Strings.t("omaControl.window")
 
     Ui.ChoiceRow {
-      label: "Open as"
-      description: "Popup floats over the desktop and closes when you click outside. Window stays open beside your other windows."
+      label: Ui.Strings.t("omaControl.openAs")
+      description: Ui.Strings.t("omaControl.openAsDescription")
       options: [
-        { value: "popup", label: "Popup" },
-        { value: "window", label: "Window" }
+        { value: "popup", label: Ui.Strings.t("omaControl.openAsPopup") },
+        { value: "window", label: Ui.Strings.t("omaControl.openAsWindow") }
       ]
       value: page.app.openAs
       onPicked: function(next) { page.app.set("open-as", next) }

@@ -128,6 +128,14 @@ paths:
   Even so, the authoritative check is the shell loading the file.
 
 
+## Two hosts, one card
+
+`card` is declared once and reparented into a `PanelWindow` (popup) or a
+`FloatingWindow` (window), by the **Open as** setting. Ask `root.shown` whether
+the window is open, never `window.visible`: `window` is only the popup, so that
+test is false for as long as the other host is in use, and nothing says so.
+
+
 ## Which screen it opens on
 
 A layer surface goes to the screen it is given, and given none it goes to the

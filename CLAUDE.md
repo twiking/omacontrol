@@ -113,6 +113,7 @@ setting:
 | Appearance | Omarchy's own config, via `omarchy-theme-set`, `omarchy font set`, `omarchy display text size` |
 | Bar, Idle & Lock, Plugins, Settings | `~/.config/omarchy/shell.json` (Plugins also *reads* plugins.omarchy.org, cached) |
 | Bar (whether it is shown) | Omarchy's own `bar-off` toggle, via `omarchy-toggle-bar` |
+| Settings (open as) | `openAs` in our own store, so it works with the gear out of the bar |
 | Keybindings | a marked block in `~/.config/hypr/bindings.lua` |
 | Compose Keys | `~/.XCompose` |
 | Herdr, Tmux, Neovim | their own configs, edited in place |
@@ -125,7 +126,7 @@ setting:
 `corners`, `devices`, `monitors`, `bindings` and `extras` exist to say what changed and
 put it back. The exceptions own themselves and nothing else holds them:
 `windowRules`, `workspaceRules`, `barHidden`, `newsRead`, `newsSeeded`,
-`dismissed`, `monitorsSchema`.
+`dismissed`, `monitorsSchema`, `openAs`.
 
 ## The loop
 

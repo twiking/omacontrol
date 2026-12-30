@@ -5,6 +5,7 @@
 3	Warning	Panel.qml	Member "shell" not found on type "QObject" [missing-property]
 1	Warning	Panel.qml	Type not found in namespace [unresolved-type]
 1	Warning	Service.qml	Member "hide" not found on type "QObject" [missing-property]
+1	Warning	Service.qml	Member "inFront" not found on type "QObject" [missing-property]
 1	Warning	Service.qml	Member "pageId" not found on type QQuickLoader::item with type QObject [missing-property]
 2	Warning	Service.qml	Member "show" not found on type "QObject" [missing-property]
 1	Warning	Service.qml	Member "shown" not found on type "QObject" [missing-property]

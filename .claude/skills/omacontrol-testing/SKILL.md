@@ -97,8 +97,9 @@ nearly everything regardless of merit.
 
 ## Driving it from the keyboard
 
-`wtype` types into whatever holds keyboard focus, and the window takes focus
-exclusively while it is open — so check it is open before every burst:
+`wtype` types into whatever holds keyboard focus, and the popup takes focus
+exclusively while it is open (with **Open as** set to Window it does not, so
+test the keyboard in popup mode or check `hyprctl activewindow`) — so check it is open before every burst:
 
 ```bash
 hyprctl layers -j | jq -e '..|objects|select(.namespace?=="omacontrol")' >/dev/null \
@@ -113,16 +114,17 @@ Skip that check and the keystrokes go to the terminal you are working in.
 .claude/skills/omacontrol-testing/scripts/shot.sh [out.png]
 ```
 
-The window is a **layer surface, not a client**, so its geometry comes from
-`hyprctl layers` — `hyprctl clients` has no entry titled "OmaControl" and the
-crop comes out empty. `grim -g` takes logical coordinates while a full `grim`
+By default the window is a **layer surface, not a client**, so its geometry
+comes from `hyprctl layers`. With **Open as** set to Window it is a client
+titled "OmaControl" instead, and the script falls back to `hyprctl clients`;
+it has to be on the workspace being shown. `grim -g` takes logical coordinates while a full `grim`
 capture is physical pixels, so the script captures the window's monitor and
 crops from that, with the scale read out of `hyprctl monitors` rather than
 assumed. The layer's position is in the global layout and is taken relative
 to its monitor first: on a monitor that is not at 0,0 the crop otherwise falls
 outside the capture and the image comes out empty.
 
-The layer covers its whole monitor, so the shot is the whole screen — the
+The layer covers its whole monitor, so in popup mode the shot is the whole screen — the
 card and whatever is behind it. The card's width comes from the theme's
 spacing scale, which the script cannot see.
 

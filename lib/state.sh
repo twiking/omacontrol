@@ -126,7 +126,7 @@ state_slice() {
     idle) jq -cn --argjson cfg "$(read_shell_json)" \
       '{ idle: { screensaver: (($cfg.idle.screensaver // 150) | tonumber? // 150),
                  lock: (($cfg.idle.lock // 300) | tonumber? // 300) } }' ;;
-    openAs) jq -cn --arg v "$(jq -r 'if .openAs == "window" then "window" else "popup" end' <<<"$(read_store)")" \
+    openAs) jq -cn --arg v "$(setting_current open-as)" \
       '{ openAs: $v }' ;;
 
     # Words rather than documents, so they are quoted as words.
@@ -208,7 +208,7 @@ state() {
 
   local cfg openas bar themes fonts theme font nightlight hypr hyprchanged searchindex monitors compose plugins pluginupdates selfupdate agents groups iconfonts datetime herdr textscale layoutdefault workspaces branding
   cfg=$(read_shell_json)
-  openas=$(jq -r 'if .openAs == "window" then "window" else "popup" end' <<<"$(read_store)")
+  openas=$(setting_current open-as)
 
   # Before the block, all of them: this is the one part of a state read that
   # writes, and the menu cache is filled here so that every producer inherits

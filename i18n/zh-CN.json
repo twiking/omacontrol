@@ -498,12 +498,17 @@
   "nvim.wrapLongLines": "长行自动换行",
   "omaControl.addToBar": "将 OmaControl 添加到状态栏后即可使用这些设置。",
   "omaControl.barButton": "状态栏按钮",
+  "omaControl.openAs": "打开方式",
+  "omaControl.openAsDescription": "弹出窗口浮于桌面之上，点击外部即关闭。普通窗口会与其他窗口一起保持打开。",
+  "omaControl.openAsPopup": "弹出窗口",
+  "omaControl.openAsWindow": "普通窗口",
   "omaControl.showActiveSwitchCount": "显示已开启的开关数",
   "omaControl.showActiveSwitchCountDescription": "在齿轮图标上显示夜间模式、勿扰和保持唤醒中已开启的项数。",
   "omaControl.showBatteryWarnings": "显示电量警告",
   "omaControl.showBatteryWarningsDescription": "笔记本电脑或蓝牙设备的电量降至 10% 或以下时，在齿轮图标上显示警告。点击图标可打开电源页或蓝牙页。",
   "omaControl.showNetworkWarning": "显示网络警告",
   "omaControl.showNetworkWarningDescription": "完全断网时在齿轮图标上显示警告。点击图标可打开网络页。",
+  "omaControl.window": "窗口",
   "overview.aBluetoothDevice": "蓝牙设备",
   "overview.attentionCount": {
     "other": "%1 项需要处理"
