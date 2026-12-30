@@ -2,6 +2,7 @@ pragma ComponentBehavior: Bound
 import QtQuick
 import qs.Commons
 import "../ui" as Ui
+import "../ui/switches.js" as Switches
 
 // Injected by the window when the page is loaded: the state every
 // row reads, and the calls every control makes.
@@ -18,12 +19,6 @@ Ui.SectionBody {
   property var app: null
 
   readonly property var toggles: app.overview.toggles !== undefined ? app.overview.toggles : []
-
-  readonly property var toggleGlyphs: ({
-    "nightlight": "\uf186",
-    "dnd": "\uf1f6",
-    "awake": "\uf0f4"
-  })
 
   // Mostly the reader's, plus the one thing the window already knows about
   // itself. Nothing here re-reads what it is already holding.
@@ -108,7 +103,7 @@ Ui.SectionBody {
           // share of the row.
           width: (toggleGrid.width - (toggleGrid.columns - 1) * toggleGrid.spacing)
             / toggleGrid.columns
-          glyph: page.toggleGlyphs[modelData.id] !== undefined ? page.toggleGlyphs[modelData.id] : ""
+          glyph: Switches.glyphs[modelData.id] !== undefined ? Switches.glyphs[modelData.id] : ""
           label: modelData.label
           note: modelData.note !== undefined ? modelData.note : ""
           checked: modelData.on === true

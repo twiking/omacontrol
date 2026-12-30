@@ -1,3 +1,4 @@
+pragma ComponentBehavior: Bound
 import QtQuick
 import Quickshell
 import Quickshell.Services.UPower
@@ -6,6 +7,7 @@ import qs.Commons
 import qs.Commons as Commons
 import qs.Ui
 import "ui" as Ui
+import "ui/switches.js" as Switches
 
 // The bar's way into OmaControl: a gear that opens the window.
 //
@@ -47,21 +49,23 @@ BarWidget {
   readonly property var switches: service && service.switches ? service.switches : ({})
   readonly property var switchedOn: {
     var on = []
-    if (switches.nightlight === true) on.push(Ui.Strings.t("gear.nightLight"))
-    if (switches.dnd === true) on.push(Ui.Strings.t("gear.doNotDisturb"))
-    if (switches.awake === true) on.push(Ui.Strings.t("gear.stayAwake"))
+    if (switches.nightlight === true) on.push({ id: "nightlight", label: Ui.Strings.t("gear.nightLight") })
+    if (switches.dnd === true) on.push({ id: "dnd", label: Ui.Strings.t("gear.doNotDisturb") })
+    if (switches.awake === true) on.push({ id: "awake", label: Ui.Strings.t("gear.stayAwake") })
     return on
   }
 
   // Each part of the badge can be turned off, because the bar may already say
   // it — Omarchy's indicators, its battery and network widgets. The tooltip
   // stays complete either way: hovering is asking.
-  readonly property int badgeCount: setting("showActiveSwitchCount", true) !== false
-    ? switchedOn.length : 0
+  // The key still says "count" from when the badge was a number: renaming it
+  // would turn the badge back on for everyone who had turned it off.
+  readonly property var badgeSwitches: setting("showActiveSwitchCount", true) !== false
+    ? switchedOn : []
   readonly property bool warnNetwork: setting("showNetworkWarning", true) !== false
   readonly property bool warnBattery: setting("showBatteryWarnings", true) !== false
 
-  // Offline outranks the count: it is the one thing on the badge that is a
+  // Offline outranks the switches: it is the one thing on the badge that is a
   // problem rather than a choice. Null means NetworkManager could not be
   // asked, which says nothing about the connection, so it marks nothing.
   readonly property bool offline: switches.online === false
@@ -79,7 +83,7 @@ BarWidget {
 
   // Bluetooth devices about to run flat, from the same list the Overview page
   // warns from. After the laptop's own battery, which takes the whole machine
-  // down with it; before the count, since a choice is never as urgent as a
+  // down with it; before the switches, since a choice is never as urgent as a
   // keyboard about to drop off.
   readonly property var lowDevices: Array.isArray(switches.lowDevices) ? switches.lowDevices : []
 
@@ -116,7 +120,7 @@ BarWidget {
       if (root.batteryLow) parts.push(Ui.Strings.t("gear.batteryAt").arg(root.batteryLevel))
       for (let i = 0; i < root.lowDevices.length; i++)
         parts.push(Ui.Strings.t("gear.deviceAt").arg(root.lowDevices[i].name).arg(root.lowDevices[i].percent))
-      if (root.switchedOn.length > 0) parts.push(Ui.Strings.t("gear.switchedOn").arg(root.switchedOn.join(", ")))
+      if (root.switchedOn.length > 0) parts.push(Ui.Strings.t("gear.switchedOn").arg(root.switchedOn.map(function(s) { return s.label }).join(", ")))
       return parts.length > 0 ? "OmaControl — " + parts.join(" · ") : "OmaControl"
     }
     active: root.opened
@@ -130,22 +134,24 @@ BarWidget {
     }
   }
 
-  // How many are on, in the shape OmaIndicators uses beside it so the bar has
-  // one kind of badge. Over the glyph's top edge rather than beside it: the
+  readonly property bool markProblem: markOffline || markBattery || markDevices
+
+  // In the shape OmaIndicators uses beside it so the bar has one kind of
+  // badge. Over the glyph's top edge rather than beside it: the
   // bar gives a widget one icon slot, and widening it for a badge would shove
   // the whole section sideways every time one came on.
   Rectangle {
-    visible: root.markOffline || root.markBattery || root.markDevices || root.badgeCount > 0
+    visible: root.markProblem
     anchors.top: button.top
     anchors.left: button.horizontalCenter
     anchors.leftMargin: Style.space(1)
-    width: Math.max(height, count.implicitWidth + Style.space(8))
+    width: Math.max(height, problem.implicitWidth + Style.space(8))
     height: Style.space(16)
     radius: height / 2
     color: root.theme.bar.active
 
     Text {
-      id: count
+      id: problem
       anchors.centerIn: parent
       // nf-md-wifi_off, U+F05AA, as its surrogate pair: the solid one, since
       // the outlined Wi-Fi-off thins to nothing at a badge's size.
@@ -153,8 +159,7 @@ BarWidget {
       // variant (U+F094B) for a device, so the two read apart at a glance.
       text: root.markOffline ? "\udb81\uddaa"
         : root.markBattery ? "\udb80\udc83"
-        : root.markDevices ? "\udb82\udd4b"
-        : String(root.badgeCount)
+        : "\udb82\udd4b"
       textFormat: Text.PlainText
       color: root.theme.bar.background
       font.family: Style.font.family
@@ -162,5 +167,45 @@ BarWidget {
       font.bold: true
     }
   }
-}
 
+  // One disc for each switch that is on. The stack grows back across the gear
+  // rather than onwards, because the next widget starts where the slot ends.
+  Repeater {
+    model: root.markProblem ? [] : root.badgeSwitches
+
+    Rectangle {
+      id: disc
+      required property var modelData
+      required property int index
+      readonly property int behind: root.badgeSwitches.length - 1 - index
+
+      anchors.top: button.top
+      anchors.left: button.horizontalCenter
+      anchors.leftMargin: Style.space(4) - behind * Style.space(9)
+      // Smaller than the warning's pill, and stepped by most of a disc, so that
+      // the icons underneath can still be told apart and the gear still seen.
+      width: Style.space(12)
+      height: width
+      radius: height / 2
+      color: root.theme.bar.active
+
+      // The discs share one colour, so without an edge in the bar's own a
+      // stack of them reads as a single blob.
+      Rectangle {
+        z: -1
+        visible: root.badgeSwitches.length > 1
+        anchors.fill: parent
+        anchors.margins: -Style.space(1)
+        radius: height / 2
+        color: root.theme.bar.background
+      }
+
+      Ui.GlyphIcon {
+        anchors.fill: parent
+        glyph: Switches.glyphs[disc.modelData.id]
+        color: root.theme.bar.background
+        size: Style.space(8)
+      }
+    }
+  }
+}

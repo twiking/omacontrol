@@ -312,7 +312,8 @@ By default the gear shows a badge for three things:
 - **No network:** a click opens Network.
 - **Battery at 10 % or under**, for the laptop or a Bluetooth device: a click
   opens Power or Bluetooth.
-- **How many of Night light, Do not disturb and Stay awake are on.**
+- **Night light, Do not disturb and Stay awake:** the icon of each one that is
+  on, layered when there are several.
 
 If your bar already shows any of these, turn that part off in
 **OmaControl → Settings**, or from a terminal:

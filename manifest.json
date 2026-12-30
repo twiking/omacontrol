@@ -30,8 +30,8 @@
       {
         "key": "showActiveSwitchCount",
         "type": "boolean",
-        "label": "Show active-switch count",
-        "description": "Counts Night light, Do not disturb and Stay awake on the gear.",
+        "label": "Show active switches",
+        "description": "Shows an icon on the gear for each of Night light, Do not disturb and Stay awake that is on.",
         "defaultValue": true
       },
       {
