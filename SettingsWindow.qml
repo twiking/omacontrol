@@ -2476,13 +2476,16 @@ Item {
 
           Ui.GearIcon {
             anchors.verticalCenter: parent.verticalCenter
-            size: Style.space(24)
+            size: Style.space(18)
             color: root.foreground
           }
 
           Text {
             textFormat: Text.PlainText
             anchors.verticalCenter: parent.verticalCenter
+            // The mark is a picture and not a letter, so it stands further off
+            // the name than the version does.
+            leftPadding: Style.space(4)
             text: "OmaControl"
             color: root.foreground
             font.family: root.fontFamily
