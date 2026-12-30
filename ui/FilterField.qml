@@ -2,13 +2,16 @@ import QtQuick
 import qs.Commons
 import qs.Ui
 import "." as Local
+import "walk.js" as Walk
 
 // The box over a list that narrows it by what the reader types. It owns the
-// look and reports the words; which fields of a row they are asked of, and how
-// loosely, is the page's and `fuzzy.js`'s.
+// look and reports the words; which fields of a row they are asked of is the
+// page's to say.
 //
 // A box of its own, and not the window's: that one searches *settings* and a
-// term no page answers to takes the reader off the page being filtered.
+// term no page answers to takes the reader off the page being filtered. While
+// that one is in use this one steps aside, words and all, or a match it hides
+// would be a page the search opened with nothing on it.
 //
 // It tells the window it is there, the way a row does, so the window can give
 // it the keyboard on `f` and say so in the legend. While it holds the keyboard
@@ -17,47 +20,40 @@ import "." as Local
 Item {
   id: field
 
-  property string placeholderText: "Filter"
-  readonly property string query: input.text.trim()
+  property string placeholderText: ""
+  readonly property bool searchHidden: field.nav !== null && field.nav.searching === true
+  readonly property string query: field.searchHidden ? "" : input.text.trim()
 
   // What the legend says while the box holds the keyboard.
   readonly property var navKeys: [
-    { key: "↵", label: "To list" },
-    { key: "esc", label: "Clear" }
+    { key: "↵", label: Local.Strings.t("ui.filterField.toList") },
+    { key: "esc", label: Local.Strings.t("ui.filterField.clear") }
   ]
 
-  width: parent ? parent.width : Style.space(360)
+  width: parent ? parent.width : 0
   implicitHeight: input.implicitHeight
+  visible: !field.searchHidden
 
   property var nav: null
 
-  function controller() {
-    var node = field.parent
-    while (node) {
-      if (node.registerFilter !== undefined) return node
-      if (node.app !== undefined && node.app !== null
-          && node.app.registerFilter !== undefined) return node.app
-      node = node.parent
-    }
-    return null
-  }
-
-  function focusField() {
+  function takeFocus() {
     input.forceActiveFocus()
     input.selectAll()
   }
 
+  // A row clicked while the box has the keyboard opens over the list, and the
+  // box would go on taking keys from behind it.
+  onVisibleChanged: if (!visible && input.focus && field.nav) field.nav.navTakeFocus()
+
   Component.onCompleted: {
-    nav = controller()
-    if (nav) nav.registerFilter(field)
+    field.nav = Walk.controller(field)
+    if (field.nav) field.nav.registerFilter(field)
   }
 
   Component.onDestruction: {
-    var owner = controller()
-    if (owner) {
-      owner.setNavBlocked(field, false)
-      owner.unregisterFilter(field)
-    }
+    if (!field.nav) return
+    field.nav.setNavBlocked(field, false)
+    field.nav.unregisterFilter(field)
   }
 
   TextField {
@@ -73,12 +69,12 @@ Item {
     // never reaches the window's own Escape, which would close it.
     Keys.onPressed: function(event) {
       if (event.key === Qt.Key_Escape) {
-        if (text !== "") text = ""
+        input.text = ""
         if (field.nav) field.nav.navTakeFocus()
         event.accepted = true
       } else if (event.key === Qt.Key_Return || event.key === Qt.Key_Enter
                  || event.key === Qt.Key_Down) {
-        if (field.nav) { field.nav.navTakeFocus(); field.nav.navMove(1) }
+        if (field.nav) field.nav.navEnterBelow(field)
         event.accepted = true
       }
     }

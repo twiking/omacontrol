@@ -1,8 +1,8 @@
 .pragma library
 
 // A filter that forgives a slip of the fingers. Every word the reader typed
-// has to be found in at least one of the fields, and "found" means a plain
-// substring first and, failing that, a word that is a typo away from it.
+// has to be in at least one of the fields, as it stands or, when nothing in
+// the list has it as it stands, a typo away.
 //
 // How many typos a word is allowed grows with its length: "vlc" is too short
 // to tell from "vim" and "var" by edit distance alone, "firefx" is not. A
@@ -14,63 +14,70 @@ function tolerance(length) {
   return 2
 }
 
-// Optimal string alignment distance, bailing out once it passes `limit`.
-function distance(a, b, limit) {
-  var n = a.length, m = b.length
-  if (Math.abs(n - m) > limit) return limit + 1
-  var prev2 = null
+// Slips between a typed word and the start of a real one, however much of it
+// has been typed: "chrmi" is on its way to Chromium, not a mistake for a word
+// of five letters. Optimal string alignment, giving up once past `limit`.
+function slips(token, word, limit) {
+  var n = token.length, m = Math.min(word.length, n + limit)
+  if (n - m > limit) return limit + 1
+  var before = null
   var prev = []
-  for (var j = 0; j <= m; j++) prev.push(j)
-  for (var i = 1; i <= n; i++) {
-    var row = [i]
-    var best = i
-    for (j = 1; j <= m; j++) {
-      var cost = a.charCodeAt(i - 1) === b.charCodeAt(j - 1) ? 0 : 1
-      var d = Math.min(prev[j] + 1, row[j - 1] + 1, prev[j - 1] + cost)
-      if (prev2 !== null && i > 1 && j > 1
-          && a.charCodeAt(i - 1) === b.charCodeAt(j - 2)
-          && a.charCodeAt(i - 2) === b.charCodeAt(j - 1))
-        d = Math.min(d, prev2[j - 2] + 1)
+  for (let j = 0; j <= m; j++) prev.push(j)
+  for (let i = 1; i <= n; i++) {
+    let row = [i]
+    for (let j = 1; j <= m; j++) {
+      let cost = token[i - 1] === word[j - 1] ? 0 : 1
+      let d = Math.min(prev[j] + 1, row[j - 1] + 1, prev[j - 1] + cost)
+      if (before !== null && j > 1 && token[i - 1] === word[j - 2] && token[i - 2] === word[j - 1])
+        d = Math.min(d, before[j - 2] + 1)
       row.push(d)
-      if (d < best) best = d
     }
-    if (best > limit) return limit + 1
-    prev2 = prev
+    if (Math.min.apply(null, row) > limit) return limit + 1
+    before = prev
     prev = row
   }
-  return prev[m]
+  return Math.min.apply(null, prev)
 }
 
-// A word is near enough when it is a typo away from the typed one, or from
-// the start of it: typing "chromi" is not a mistake, it is not finished.
-function near(token, word, limit) {
-  if (distance(token, word, limit) <= limit) return true
-  return word.length > token.length
-    && distance(token, word.slice(0, token.length), limit) <= limit
+function has(token, fields) {
+  for (let i = 0; i < fields.length; i++)
+    if (fields[i].indexOf(token) !== -1) return true
+  return false
 }
 
-function matchesToken(token, fields) {
+function nearly(token, fields) {
+  if (has(token, fields)) return true
   var limit = tolerance(token.length)
-  for (var i = 0; i < fields.length; i++)
-    if (fields[i].indexOf(token) >= 0) return true
   if (limit === 0) return false
-  for (i = 0; i < fields.length; i++) {
-    var words = fields[i].split(/[^a-z0-9]+/)
-    for (var w = 0; w < words.length; w++)
-      if (words[w] !== "" && near(token, words[w], limit)) return true
+  for (let i = 0; i < fields.length; i++) {
+    let words = fields[i].split(/[\s\-_.,:;\/()+@]+/)
+    for (let w = 0; w < words.length; w++)
+      if (words[w] !== "" && slips(token, words[w], limit) <= limit) return true
   }
   return false
 }
 
-// `values` is whatever the row can be found by — name, id, version. Anything
-// that is not text is skipped rather than read as the word "undefined".
-function matches(query, values) {
-  var tokens = String(query).toLowerCase().split(/\s+/)
-  var fields = []
-  for (var i = 0; i < values.length; i++)
-    if (values[i] !== undefined && values[i] !== null && String(values[i]) !== "")
-      fields.push(String(values[i]).toLowerCase())
-  for (i = 0; i < tokens.length; i++)
-    if (tokens[i] !== "" && !matchesToken(tokens[i], fields)) return false
-  return true
+// The items the reader's words leave, in the order they came. `fieldsOf` says
+// what an item can be found by; a field it has no value for is passed over
+// rather than read as the word "undefined".
+//
+// Near misses only when there is no hit: among thirteen hundred packages
+// "code" is a letter from "core", "node" and "mode", and the reader who
+// spelled it right did not ask for those.
+function filter(query, items, fieldsOf) {
+  var tokens = String(query).toLowerCase().split(/\s+/).filter(function(t) { return t !== "" })
+  if (tokens.length === 0) return items
+
+  var fields = items.map(function(item) {
+    return fieldsOf(item)
+      .filter(function(v) { return v !== undefined && v !== null })
+      .map(function(v) { return String(v).toLowerCase() })
+  })
+  function found(test) {
+    return items.filter(function(item, i) {
+      return tokens.every(function(token) { return test(token, fields[i]) })
+    })
+  }
+  var exact = found(has)
+  return exact.length > 0 ? exact : found(nearly)
 }

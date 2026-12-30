@@ -1269,6 +1269,27 @@ Item {
   function registerFilter(field) { filterField = field }
   function unregisterFilter(field) { if (filterField === field) filterField = null }
 
+  function focusFilter() {
+    scrollIntoView(bodyScroll, filterField.mapToItem(bodyLoader, 0, 0).y, filterField.height)
+    filterField.takeFocus()
+  }
+
+  // From the box over a list into the list, past whatever the page has above
+  // it: the first row down from the top of Packages is a button.
+  function navEnterBelow(item) {
+    navTakeFocus()
+    navLayOut()
+    var ordered = navOrdered()
+    var y = item.mapToItem(bodyLoader, 0, 0).y
+    for (let i = 0; i < ordered.length; i++) {
+      if (ordered[i].y <= y) continue
+      navInSidebar = false
+      navLand(ordered, i)
+      navReveal(ordered[i])
+      return
+    }
+  }
+
   function unregisterNavRow(row) {
     var rows = []
     for (let i = 0; i < navRows.length; i++)
@@ -1518,7 +1539,7 @@ Item {
     keys.push({ keys: ["\u2191", "\u2193"], label: Ui.Strings.t("window.move") })
     if (orderedPages.length > 1) keys.push({ keys: ["alt", "\u2191", "\u2193"], label: Ui.Strings.t("window.changePage") })
     keys.push({ keys: ["/"], label: Ui.Strings.t("window.search") })
-    if (filterAvailable) keys.push({ keys: ["f"], label: "Filter" })
+    if (filterAvailable) keys.push({ keys: ["f"], label: Ui.Strings.t("window.filter") })
     keys.push({ keys: ["esc"], label: Ui.Strings.t("window.close") })
     return keys
   }
@@ -2435,7 +2456,7 @@ Item {
           // Accepted first: the field takes the focus, and an event still open
           // when that happens is delivered to it, so the key would be typed.
           event.accepted = true
-          root.filterField.focusField()
+          root.focusFilter()
           return
         }
 

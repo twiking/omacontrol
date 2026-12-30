@@ -18,8 +18,8 @@ DeviceRow DeviceRow.qml
 DisplayCanvas DisplayCanvas.qml
 Divider Divider.qml
 FactGrid FactGrid.qml
-FilterField FilterField.qml
 FactorRow FactorRow.qml
+FilterField FilterField.qml
 FormField FormField.qml
 GlyphIcon GlyphIcon.qml
 HeroCard HeroCard.qml

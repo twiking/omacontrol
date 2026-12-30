@@ -16,7 +16,8 @@ Left/Right and h/l change a value, Enter and Space act, Tab changes section,
 Escape closes. Alt+Up/Down for the next and previous page, Home/End, Page Up/Down
 (which bring the cursor along, so the next arrow carries on from there), and Backspace **or Delete**
 for the (reset) beside a changed setting are the additions a window with pages
-needs.
+needs. So is `f`, on a page with a list long enough to have a `FilterField`
+over it: `/` searches the settings of every page, `f` narrows this one's list.
 
 The cursor lives in `SettingsWindow`, but a row says what it means: **`NavRow`**
 carries `current`, `navActivate()`, `navStep(delta)`, `navKeys`, `navBlocking`

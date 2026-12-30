@@ -322,16 +322,15 @@ Ui.SectionBody {
     // match on the other side of a filter would be a count with no row.
     if (app.searching) return items
     var out = []
-    var query = pluginFilter.query
     var source = filter === "updates" ? waiting : items
     for (let i = 0; i < source.length; i++) {
       let p = source[i]
       if (filter === "yours" && p.firstParty === true) continue
       if (filter === "builtin" && p.firstParty !== true) continue
-      if (query !== "" && !Fuzzy.matches(query, [p.name, p.id, p.author, p.version])) continue
       out.push(p)
     }
-    return out
+    return Fuzzy.filter(pluginFilter.query, out,
+                        function(p) { return [p.name, p.id, p.author, p.version] })
   }
 
   readonly property int yoursCount: {
@@ -616,7 +615,7 @@ Ui.SectionBody {
 
     Ui.FilterField {
       id: pluginFilter
-      placeholderText: "Filter by name, id, author or version"
+      placeholderText: Ui.Strings.t("plugins.filterPlaceholder")
     }
 
     Row {
@@ -664,8 +663,8 @@ Ui.SectionBody {
         cols.push({ title: Ui.Strings.t("plugins.state"), weight: 0.9, align: "right" })
         return cols
       }
-      emptyNote: page.items.length === 0 ? "Looking for plugins…"
-        : pluginFilter.query !== "" ? "No plugin matches that." : "Nothing here."
+      emptyNote: page.items.length === 0 ? Ui.Strings.t("plugins.looking")
+        : pluginFilter.query !== "" ? Ui.Strings.t("plugins.noneMatch") : Ui.Strings.t("packages.nothingHere")
       rows: {
         var out = []
         for (let i = 0; i < page.shown.length; i++) {

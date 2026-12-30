@@ -82,14 +82,6 @@ Ui.SectionBody {
     ascending = key !== "size"
   }
 
-  // A box of its own, and not the window's. That one searches *settings* — it
-  // narrows the sidebar, and a term no page answers to takes the reader off
-  // this page entirely, which is exactly what typing a package name does. It
-  // also could not help if it stayed: what it hides is the rows that were
-  // drawn, and the package being looked for is usually one of the eleven
-  // hundred the cap never reached. This one is asked of the whole list.
-  property string nameQuery: ""
-
   // What is waiting, keyed by name, so a row can say what is arriving without
   // the list and the pending list having to be walked together.
   readonly property var updateFor: {
@@ -101,15 +93,14 @@ Ui.SectionBody {
 
   readonly property var shown: {
     var out = []
-    var query = nameQuery
     for (let i = 0; i < all.length; i++) {
       let p = all[i]
-      if (query !== "" && !Fuzzy.matches(query, [p.name, p.version])) continue
       if (filter === "updates") {
         if (updateFor[p.name] === undefined) continue
       } else if (filter !== "all" && originOf(p) !== filter) continue
       out.push(p)
     }
+    out = Fuzzy.filter(nameField.query, out, function(p) { return [p.name, p.version] })
     var dir = ascending ? 1 : -1
     if (order === "size")
       out.sort(function(a, b) { return (Number(a.bytes) - Number(b.bytes)) * dir })
@@ -429,18 +420,11 @@ Ui.SectionBody {
       + (root.shown.length > root.listCap
          ? " " + Ui.Strings.t("packages.showingFirst").arg(root.listCap).arg(root.shown.length) : "")
 
-    // What, then in what order. Two rows rather than one of seven chips: they
-    // are two questions, and the words say which is which without a label
-    // over either.
-    Item {
-      width: parent.width
-      implicitHeight: nameField.implicitHeight
-
-      Ui.FilterField {
-        id: nameField
-        placeholderText: "Filter by name or version"
-        onQueryChanged: root.nameQuery = query
-      }
+    // Asked of the whole list and not of the rows drawn: the package being
+    // looked for is usually one of the thousand the cap never reached.
+    Ui.FilterField {
+      id: nameField
+      placeholderText: Ui.Strings.t("packages.filterPlaceholder")
     }
 
     Row {
@@ -489,8 +473,8 @@ Ui.SectionBody {
       sortKey: root.order
       sortAscending: root.ascending
       onSortRequested: function(key) { root.sortBy(key) }
-      emptyNote: root.nameQuery !== "" ? "No package matches that."
-                                       : "Nothing here."
+      emptyNote: nameField.query !== "" ? Ui.Strings.t("packages.noneMatch")
+                                        : Ui.Strings.t("packages.nothingHere")
       rows: {
         var out = []
         var capped = Math.min(root.shown.length, root.listCap)

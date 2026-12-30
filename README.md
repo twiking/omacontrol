@@ -17,7 +17,8 @@ leave the bar if you want the space for others.
 - **Undo.** Anything you changed is marked, and goes back one setting at a time
   or all at once.
 - **Keyboard first.** Arrows or `j`/`k` move, `h`/`l` change a value,
-  `Alt`+arrows change page, `/` searches, `Esc` closes.
+  `Alt`+arrows change page, `/` searches, `f` filters the list on the page,
+  `Esc` closes.
 
 <p align="center"><img src="docs/screenshots/search.png" alt="Searching for border: matching settings on the Windows and Configs pages, changed ones marked with a reset link" width="600"></p>
 
