@@ -512,7 +512,6 @@
   "overview.chargeIt": "请及时充电，以免蓝牙连接中断。",
   "overview.checkedOnceThisOpening": "每次打开时检查一次。",
   "overview.deviceAt": "%1 的电量为 %2%",
-  "overview.dictation": "语音输入",
   "overview.fetched": "获取于 %1",
   "overview.idleInhibited": "已阻止进入空闲状态",
   "overview.idlesNormally": "正常进入空闲状态并锁屏",
@@ -537,8 +536,6 @@
   "overview.plugins": {
     "other": "%1 个插件"
   },
-  "overview.readyModel": "就绪 · %1",
-  "overview.recording": "正在录制",
   "overview.selfBehind": {
     "other": "OmaControl 落后 %1 个提交"
   },

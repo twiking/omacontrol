@@ -22,8 +22,7 @@ Ui.SectionBody {
   readonly property var toggleGlyphs: ({
     "nightlight": "\uf186",
     "dnd": "\uf1f6",
-    "awake": "\uf0f4",
-    "dictation": "\uf130"
+    "awake": "\uf0f4"
   })
 
   // Mostly the reader's, plus the one thing the window already knows about
@@ -89,14 +88,14 @@ Ui.SectionBody {
   // First, and tiles across rather than rows down, with no heading over them.
   // They are the strip of chrome the page opens with rather than a section of
   // it: the question they
-  // answer is *which of these are on*, asked of all four at once, and a filled
-  // tile answers it from across the room where four knobs in a line do not.
+  // answer is *which of these are on*, asked of all three at once, and a filled
+  // tile answers it from across the room where three knobs in a line do not.
   Ui.SettingGroup {
     // The tiles are the cards.
     Grid {
       id: toggleGrid
       width: parent.width
-      columns: 4
+      columns: 3
       spacing: Style.space(10)
 
       Repeater {

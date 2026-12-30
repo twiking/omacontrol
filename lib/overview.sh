@@ -3,11 +3,14 @@
 # The Overview page: the handful of switches people reach for several times a
 # day, the two things worth starting from here, and whatever needs attention.
 #
-# Every switch on this page is Omarchy's own — night light, do-not-disturb,
-# staying awake, dictation each already have a command that owns the state and
-# the side effects. This module asks them and relays the answer; it does not
-# keep a copy of what it thinks is on. That is the difference between a page
-# that agrees with the bar and one that drifts from it.
+# Every switch on this page is Omarchy's own — night light, do-not-disturb and
+# staying awake each already have a command that owns the state and the side
+# effects. This module asks them and relays the answer; it does not keep a copy
+# of what it thinks is on. That is the difference between a page that agrees
+# with the bar and one that drifts from it.
+#
+# Dictation is not one of them: it is started and stopped while speaking, not a
+# setting left on, and the bar has its own recording mark.
 
 overview_toggles() {
   i18n_load
@@ -15,29 +18,24 @@ overview_toggles() {
   par_run nightlight overview_nightlight
   par_run dnd overview_dnd
   par_run awake overview_stay_awake
-  par_run dictation overview_dictation
   par_wait
 
-  local nightlight dnd awake dictation
+  local nightlight dnd awake
   nightlight=$(par_get nightlight '{}')
   dnd=$(par_get dnd '{}')
   awake=$(par_get awake '{}')
-  dictation=$(par_get dictation '{}')
   par_end
 
   jq -cn \
     --argjson nightlight "${nightlight:-{\}}" \
     --argjson dnd "${dnd:-{\}}" \
     --argjson awake "${awake:-{\}}" \
-    --argjson dictation "${dictation:-{\}}" \
     --arg nightlightLabel "$(t gear.nightLight)" \
     --arg dndLabel "$(t gear.doNotDisturb)" \
-    --arg awakeLabel "$(t gear.stayAwake)" \
-    --arg dictationLabel "$(t overview.dictation)" '''
+    --arg awakeLabel "$(t gear.stayAwake)" '''
     [ { id: "nightlight", label: $nightlightLabel } + $nightlight,
       { id: "dnd", label: $dndLabel } + $dnd,
-      { id: "awake", label: $awakeLabel } + $awake,
-      { id: "dictation", label: $dictationLabel } + $dictation ]
+      { id: "awake", label: $awakeLabel } + $awake ]
     # A switch for something that is not installed is a switch that cannot do
     # anything, so it is not offered.
     | map(select(.available != false))'''
@@ -78,29 +76,6 @@ overview_stay_awake() {
     '{ on: (.enabled == true), note: (if .enabled == true then $held else $normal end) }' \
     <<<"$status" 2>/dev/null)" \
     '{"available":false}'
-}
-
-# voxtype answers about itself in the same JSON the bar's indicator reads, so
-# the switch shows what is actually happening rather than a guess: `class` is
-# idle or recording, and `model` is the one thing that says whether it is set
-# up at all.
-#
-# Installed is not the same as usable. A voxtype with no model will not
-# transcribe anything, and a switch for it is a switch that cannot work — so
-# that counts as unavailable and the row is not offered.
-overview_dictation() {
-  i18n_load
-  omarchy-cmd-present voxtype || { echo '{"available":false}'; return; }
-  local status
-  status=$(capture voxtype status --extended --format json)
-  [[ -n $status ]] || { echo '{"available":false}'; return; }
-
-  emit_json "$(jq -c --arg recording "$(t overview.recording)" --arg ready "$(t overview.readyModel)" '''
-    if ((.model // "") == "") then { available: false }
-    else { on: ((.class // "idle") == "recording"),
-           note: (if (.class // "") == "recording" then $recording
-                  else (.model as $m | $ready | sub("%1"; $m; "g")) end) }
-    end''' <<<"$status" 2>/dev/null)" '{"available":false}'
 }
 
 # What the window would tell you if you had not asked. Only what the shell has
@@ -259,8 +234,7 @@ overview_state() {
 }
 
 # The three switches the bar's gear counts, from the same readers the page
-# uses, so the badge and the page cannot disagree. Dictation is not one: it is
-# on only while someone is speaking, and the bar has its own recording mark.
+# uses, so the badge and the page cannot disagree.
 overview_switches() {
   i18n_load
   local nightlight dnd awake
@@ -395,7 +369,6 @@ overview_is_on() {
     nightlight) overview_nightlight ;;
     dnd) overview_dnd ;;
     awake) overview_stay_awake ;;
-    dictation) overview_dictation ;;
   esac | jq -r 'if has("on") then .on else empty end' 2>/dev/null
 }
 
@@ -408,7 +381,7 @@ overview_cmd() {
     # and all: starting hyprsunset, telling the bar to redraw its indicator.
     # The page asks for on or off, since two quick clicks on a tile that has not
     # redrawn yet both mean the same. Two of these commands only flip, so what
-    # was asked for is held against what is there first; the others are told.
+    # was asked for is held against what is there first; the third is told.
     toggle) shift
       case ${2:-} in
         '') ;;
@@ -429,11 +402,7 @@ overview_cmd() {
             off) capture_err omarchy-toggle-idle allow-idle ;;
             *) capture_err omarchy-toggle-idle ;;
           esac ;;
-        dictation)
-          local record=toggle
-          case ${2:-} in on) record=start ;; off) record=stop ;; esac
-          setsid -f voxtype record "$record" >/dev/null 2>&1 ;;
-        *) die "usage: omacontrol overview toggle nightlight|dnd|awake|dictation [on|off]" ;;
+        *) die "usage: omacontrol overview toggle nightlight|dnd|awake [on|off]" ;;
       esac ;;
     # Waving a notice away is remembered for a day, not for ever: the
     # condition that raised it is still true, and a reader who dismisses it

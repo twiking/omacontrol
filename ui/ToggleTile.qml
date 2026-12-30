@@ -4,12 +4,12 @@ import qs.Ui
 import "." as Local
 
 // One switch, as a tile: icon, name over what it is doing, then the switch —
-// all on one line. Four across.
+// all on one line. Three across.
 //
 // Why a tile and not a row. These are the things flipped several times a day,
 // and the question asked of them is *which of these are on right now* — asked
 // of the whole set at once, from across the desk. A column of rows answers it
-// with four small knobs in a vertical line, all in the same place, so the
+// with three small knobs in a vertical line, all in the same place, so the
 // answer has to be read one row at a time. A tile that fills with the accent
 // when it is on answers it in one glance and at any distance.
 //

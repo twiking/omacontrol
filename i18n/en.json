@@ -521,7 +521,6 @@
   "overview.chargeIt": "Charge it before it drops off Bluetooth.",
   "overview.checkedOnceThisOpening": "Checked once this opening.",
   "overview.deviceAt": "%1 is at %2 %",
-  "overview.dictation": "Dictation",
   "overview.fetched": "fetched %1",
   "overview.idleInhibited": "Idle inhibited",
   "overview.idlesNormally": "Idles and locks normally",
@@ -549,8 +548,6 @@
     "one": "%1 plugin",
     "other": "%1 plugins"
   },
-  "overview.readyModel": "Ready · %1",
-  "overview.recording": "Recording",
   "overview.selfBehind": {
     "one": "OmaControl is %1 commit behind",
     "other": "OmaControl is %1 commits behind"

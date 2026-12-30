@@ -174,11 +174,11 @@ button cannot say is left underneath: a failed update is upstream's own
 sentence, four hundred characters of it, and a column wide enough for that is
 a column of blanks the rest of the time.
 
-**The Overview toggles are tiles, and a filled tile is on.** Four across, each
+**The Overview toggles are tiles, and a filled tile is on.** Three across, each
 with a round icon badge and its switch on one line and the name and state
 under them. Not rows: the question these answer is *which of these are on right
-now*, asked of all four at once and often from across the desk, and a column of
-rows answers it with four small knobs in a vertical line that have to be read
+now*, asked of all three at once and often from across the desk, and a column of
+rows answers it with three small knobs in a vertical line that have to be read
 one at a time. The fill is the state; the switch is only the affordance, which
 is also why the whole tile takes the click.
 

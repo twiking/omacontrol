@@ -72,8 +72,9 @@ it read everything every second and held the load near 7. Battery and
 from Quickshell), the connection is asked only when NetworkManager says it
 moved, and each part keeps its own clock. Before relying on how often a
 system service signals, capture it: the old comment said "about once a
-minute", and nobody had looked. Dictation is not counted: it is
-on only while someone is speaking, and the bar shows its own mark then.
+minute", and nobody had looked. Dictation is neither
+counted nor a switch on the page: it is on only while someone is speaking,
+and the bar shows its own mark then.
 
 Each of the three can be turned off on **OmaControl → Settings** — the
 count, the network mark, and the two battery marks together — because the bar

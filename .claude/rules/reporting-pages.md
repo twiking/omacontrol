@@ -34,11 +34,11 @@ says — is a poll of its own. `pollFor` runs beside the slices rather than
 instead of them. See `.claude/rules/bar-and-plugins.md`.
 
 **Overview keeps no state of its own.** Every switch on it is Omarchy's —
-night light, do not disturb, stay awake, dictation — asked on the poll and
+night light, do not disturb, stay awake — asked on the poll and
 relayed on the flip, side effects and all. Reading and flipping are not always
 the same command: do not disturb is read with `omarchy-shell notifications
 isDnd` and flipped with `omarchy-toggle-notification-silencing`. That is what stops the page disagreeing with the bar,
-which shows the same four things. Its "needs attention" list is two sources on
+which shows the same three things. Its "needs attention" list is two sources on
 purpose: what only the shell can answer cheaply (how full `/boot` is, which
 peripheral is nearly flat) comes from the reader, and what the window already
 holds — its own version — is derived in the page rather than read again.
@@ -59,13 +59,13 @@ people to stop reading the list, which costs more than the one fact was worth.
 The bar for this list is: something changed, or something is about to break,
 and there is an action that ends it.
 
-**A switch is only offered when it can work.** Installed is not the same as
-usable: a voxtype with no model transcribes nothing, so the Dictation row asks
-`voxtype status --extended --format json` — the same JSON the bar's indicator
-reads — and reports itself unavailable when `model` is empty. Every switch on
-the page drops out the same way rather than sitting there doing nothing. The
-command is `voxtype record toggle`; there is no `voxtype toggle`, which is the
-sort of thing that only shows up when someone tries the row.
+**A switch is only offered when it can work.** A reader that gets no answer
+from the command it asks reports `available: false`, and its tile drops out
+rather than sitting there doing nothing.
+
+**Dictation is not a switch.** It had a tile, and it is something you start and
+stop while speaking rather than a setting you leave on. It has a keybinding to
+start it and the bar's own mark to show it recording.
 
 **What is not on Overview, and why.** A package-update notice. Answering that
 means `checkupdates`, which syncs a database over the network, and nothing in

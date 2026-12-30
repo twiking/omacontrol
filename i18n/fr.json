@@ -492,7 +492,6 @@
   "overview.chargeIt": "Chargez-le avant qu'il tombe du Bluetooth.",
   "overview.checkedOnceThisOpening": "Vérifié une fois à cette ouverture.",
   "overview.deviceAt": "%1 est à %2 %",
-  "overview.dictation": "Dictée",
   "overview.fetched": "récupéré %1",
   "overview.idleInhibited": "Veille inhibée",
   "overview.idlesNormally": "Met en veille et verrouille normalement",
@@ -516,8 +515,6 @@
     "one": "%1 paquet",
     "other": "%1 paquets"
   },
-  "overview.readyModel": "Prêt · %1",
-  "overview.recording": "Enregistrement",
   "overview.selfBehind": {
     "one": "OmaControl a %1 commit de retard",
     "other": "OmaControl a %1 commits de retard"

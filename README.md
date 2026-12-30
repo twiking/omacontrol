@@ -33,7 +33,7 @@ the full size.
 <b>Overview</b><br>
 Opens on what needs you: a partition filling up, a peripheral about to run
 out of battery. The switches you reach for daily — night light, do not
-disturb, stay awake, dictation. What is waiting to update. And the latest from
+disturb, stay awake. What is waiting to update. And the latest from
 omarchy.org, checked every half hour, with a star on anything you have not
 read yet.
 </td>

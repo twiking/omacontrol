@@ -506,7 +506,6 @@
   "overview.chargeIt": "Cárgalo antes de que se desconecte del Bluetooth.",
   "overview.checkedOnceThisOpening": "Revisado una vez en esta apertura.",
   "overview.deviceAt": "%1 está al %2 %",
-  "overview.dictation": "Dictado",
   "overview.fetched": "descargadas %1",
   "overview.idleInhibited": "Inactividad bloqueada",
   "overview.idlesNormally": "Inactividad normal",
@@ -530,8 +529,6 @@
     "one": "%1 paquete",
     "other": "%1 paquetes"
   },
-  "overview.readyModel": "Listo · %1",
-  "overview.recording": "Grabando",
   "overview.selfBehind": {
     "one": "OmaControl va %1 commit atrás",
     "other": "OmaControl va %1 commits atrás"
