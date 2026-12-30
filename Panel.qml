@@ -102,8 +102,16 @@ BarWidget {
   }
   Component.onDestruction: if (watching) watching.watchSwitches(false)
 
-  implicitWidth: button.implicitWidth
-  implicitHeight: button.implicitHeight
+  // Omarchy before 4.5 has no iconSize; there its default size stands in.
+  readonly property real iconSize: button.iconSize || Style.space(12)
+
+  // The bar's slot is an odd 27 and the icon an even 12, so centered it starts
+  // on half a pixel. A font's gear survives that; the maze in ours turns gray
+  // on a screen that is not scaled up. One pixel more, along the bar only,
+  // puts it back on the grid.
+  function evened(slot) { return slot + Math.abs(Math.round(slot) - Math.round(iconSize)) % 2 }
+  implicitWidth: button.vertical ? button.implicitWidth : evened(button.implicitWidth)
+  implicitHeight: button.vertical ? evened(button.implicitHeight) : button.implicitHeight
 
   BarIconButton {
     id: button
@@ -112,8 +120,19 @@ BarWidget {
     // A gear, because that is what anyone looks for when they want settings,
     // named as the app is: "Settings" could be any of a dozen things on a
     // desktop. Sliders were tried and read as an audio mixer beside the sound
-    // widget.
-    text: "\uf013"
+    // widget. Ours rather than the font's, so it is not mistaken for any other
+    // app's settings.
+    iconComponent: Component {
+      // The slot stretches whatever it is handed on some versions of Omarchy,
+      // so it gets a wrapper and the icon keeps its size.
+      Item {
+        Ui.GearIcon {
+          anchors.centerIn: parent
+          size: root.iconSize
+          color: button.active && button.useActiveColor ? button.activeColor : button.foreground
+        }
+      }
+    }
     tooltipText: {
       var parts = []
       if (root.offline) parts.push(Ui.Strings.t("gear.noNetwork"))

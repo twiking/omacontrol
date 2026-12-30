@@ -2474,6 +2474,12 @@ Item {
           anchors.verticalCenter: parent.verticalCenter
           spacing: Style.space(8)
 
+          Ui.GearIcon {
+            anchors.verticalCenter: parent.verticalCenter
+            size: Style.space(24)
+            color: root.foreground
+          }
+
           Text {
             textFormat: Text.PlainText
             anchors.verticalCenter: parent.verticalCenter

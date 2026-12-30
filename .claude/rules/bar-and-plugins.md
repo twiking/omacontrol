@@ -117,7 +117,9 @@ set that draws `omacontrol` wins over it. Two things would quietly break that:
   never removed.
 
 `icon.svg.tpl` is the drawing, in the colour roles Omarchy's own sets use, and
-`icon.png` is that in Tokyo Night. After changing the drawing, render it again —
+`icon.png` is that in Tokyo Night. The gear in the bar and in the
+window's header is the same path, in `ui/GearIcon.qml`: change one and change
+the other. After changing the drawing, render it again —
 without `-strip`, which drops the marker along with everything else:
 
 ```bash
