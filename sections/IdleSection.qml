@@ -28,6 +28,16 @@ Ui.SectionBody {
       changed: page.app.isChanged("idle-lock")
       onResetRequested: page.app.resetSetting("idle-lock")
     }
+
+    Ui.DurationRow {
+      label: Ui.Strings.t("idle.sleepAfter")
+      seconds: page.app.idleState.suspend !== undefined ? Number(page.app.idleState.suspend) : 0
+      held: page.app.idleState.canSuspend === false
+      heldNote: Ui.Strings.t("idle.sleepTurnedOff")
+      onCommitted: function(mins) { page.app.set("idle-suspend", mins * 60) }
+      changed: page.app.isChanged("idle-suspend")
+      onResetRequested: page.app.resetSetting("idle-suspend")
+    }
   }
 
   // The unlock screen is a look, so it is chosen by looking — the same

@@ -98,6 +98,37 @@ power_state() {
        forBattery: (if $savedBattery != "" then $savedBattery else "balanced" end) }'
 }
 
+# The two things that take Suspend out of Omarchy's own menu: a machine it
+# cannot be trusted on, and the reader's Suspend toggle. An Omarchy without
+# one of the commands is one that never turns sleep off that way.
+power_can_suspend() {
+  ! omarchy-sleep-disabled 2>/dev/null && ! omarchy-toggle-enabled suspend-off 2>/dev/null
+}
+
+# Omarchy's own word on whether it may count this machine as idle: Stay Awake
+# is off, and no application has asked over D-Bus for the screen to stay on.
+# A compositor idle monitor sees neither. No answer is a no, because the cost
+# of being wrong is a machine asleep in the middle of something.
+power_may_idle_suspend() {
+  power_can_suspend || return 1
+  [[ $(capture omarchy-shell idle status | jq -r '.enabled' 2>/dev/null) == true ]]
+}
+
+power_idle_state() {
+  jq -cn --argjson free "$(power_may_idle_suspend && echo true || echo false)" \
+    --argjson locked "$([[ $(capture omarchy-shell lock isLocked) == true ]] && echo true || echo false)" \
+    '{ free: $free, locked: $locked }'
+}
+
+# The menu's own Suspend, so the lock that comes before it is the same one.
+# Asked for by a clock and not by a person, though, so whatever holds a sleep
+# inhibitor is let finish: systemctl looks for those only on a terminal
+# unless it is told to.
+power_idle_suspend() {
+  power_may_idle_suspend || return 1
+  systemctl suspend --check-inhibitors=yes
+}
+
 # The profile is not this window's alone: the bar's power plugin, the menu and
 # powerprofilesctl itself all move it, and the battery drains regardless. Three
 # things are worth waking for — the daemon's active profile, UPower's battery
@@ -141,6 +172,8 @@ power_cmd() {
       [[ -n $profile ]] || die "no profile given"
       omarchy-powerprofiles-set "$source" "$profile" >/dev/null 2>&1 \
         || die "could not set the $source profile to $profile" ;;
+    idle) power_idle_state ;;
+    idle-suspend) power_idle_suspend ;;
     *) die "unknown battery action '$action'" ;;
   esac
 }

@@ -97,6 +97,15 @@ bar_state() {
     --argjson split "$(bar_is_split && echo true || echo false)" "$BAR_STATE_JQ"
 }
 
+idle_state() {
+  jq -cn --argjson cfg "$1" --argjson canSuspend "$(power_can_suspend && echo true || echo false)" '{
+    screensaver: (($cfg.idle.screensaver // 150) | tonumber? // 150),
+    lock: (($cfg.idle.lock // 300) | tonumber? // 300),
+    suspend: (($cfg.idle.suspend // 0) | tonumber? // 0),
+    canSuspend: $canSuspend
+  }'
+}
+
 # A scoped read. The window answers a click with one of these: a bar edit
 # waits on shell.json and nothing else, where the whole document waits on
 # bluetoothctl, the battery daemon and the default-browser check — none of
@@ -122,10 +131,7 @@ state_slice() {
   local name=${1:-}
   case $name in
     bar) jq -cn --argjson v "$(bar_state)" '{ bar: $v }' ;;
-    # Straight from shell.json, and the only one that needs no producer at all.
-    idle) jq -cn --argjson cfg "$(read_shell_json)" \
-      '{ idle: { screensaver: (($cfg.idle.screensaver // 150) | tonumber? // 150),
-                 lock: (($cfg.idle.lock // 300) | tonumber? // 300) } }' ;;
+    idle) jq -cn --argjson v "$(idle_state "$(read_shell_json)")" '{ idle: $v }' ;;
     openAs) jq -cn --arg v "$(setting_current open-as)" \
       '{ openAs: $v }' ;;
 
@@ -329,7 +335,7 @@ state() {
       displays: entries($monitors; $displaysGroup; "label"; "name") }'''))
 
   jq -cn \
-    --argjson cfg "$cfg" \
+    --argjson idle "$(idle_state "$cfg")" \
     --argjson bar "${bar:-{\}}" \
     --argjson themes "${themes:-[]}" \
     --argjson fonts "${fonts:-[]}" \
@@ -370,10 +376,7 @@ state() {
       layoutDefault: $layoutDefault,
       bar: $bar,
       openAs: $openAs,
-      idle: {
-        screensaver: (($cfg.idle.screensaver // 150) | tonumber? // 150),
-        lock: (($cfg.idle.lock // 300) | tonumber? // 300)
-      },
+      idle: $idle,
       hypr: $hypr,
       # The settings this window has written, so a page can say which of its
       # values were chosen here rather than supplied by the system.

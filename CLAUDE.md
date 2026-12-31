@@ -15,6 +15,8 @@ manifest.json          Plugin manifest — id, kinds, entry point
 Panel.qml              The bar button; forwards show/hide/toggle to the service
 Service.qml            Owns the window (loaded on first use), the `omacontrol`
                        IPC target, and the launcher entry
+IdleSleep.qml          "Sleep after": the one setting this plugin carries out
+                       itself, so it runs with the window closed
 SettingsWindow.qml     Window chrome, sidebar, page routing, and the state
                        every page reads. Pages reach it as `app`.
 writes.js              Which changes wait, and which replace one waiting

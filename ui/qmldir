@@ -17,6 +17,7 @@ DataTable DataTable.qml
 DeviceRow DeviceRow.qml
 DisplayCanvas DisplayCanvas.qml
 Divider Divider.qml
+DurationRow DurationRow.qml
 FactGrid FactGrid.qml
 FactorRow FactorRow.qml
 FilterField FilterField.qml

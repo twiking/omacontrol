@@ -43,6 +43,7 @@ setting_current() {
         <<<"$(read_shell_json)" ;;
     idle-screensaver) jq -r '.idle.screensaver // 150' <<<"$(read_shell_json)" ;;
     idle-lock) jq -r '.idle.lock // 300' <<<"$(read_shell_json)" ;;
+    idle-suspend) jq -r '.idle.suspend // 0' <<<"$(read_shell_json)" ;;
     open-as) jq -r 'if .openAs == "window" then "window" else "popup" end' <<<"$(read_store)" ;;
     *) return 1 ;;
   esac
@@ -277,6 +278,13 @@ set_key_apply() {
       [[ $value =~ ^[0-9]+$ ]] || die "'$value' is not a number of seconds"
       edit_shell_json '.idle = ((.idle // {}) | .[$field] = ($seconds | tonumber))' \
         --arg field "$field" --arg seconds "$value" ;;
+    # Omarchy has no such timeout, so off is the key not being there and a
+    # reset leaves shell.json as it was found.
+    idle-suspend)
+      [[ $value =~ ^[0-9]+$ ]] || die "'$value' is not a number of seconds"
+      edit_shell_json '($seconds | tonumber) as $s
+        | if $s > 0 then .idle = ((.idle // {}) | .suspend = $s) else del(.idle.suspend) end' \
+        --arg seconds "$value" ;;
     open-as)
       case $value in
         window) note_store '.openAs = "window"' ;;

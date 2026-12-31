@@ -120,6 +120,7 @@ usage:
   omacontrol audio state | audio watch | default output|input <device> | volume output|input <percent>
                  | mute output|input on|off|toggle
   omacontrol power state | power watch | profile ac|battery <power-saver|balanced|performance>
+                 | idle | idle-suspend   (what "Sleep after" asks, and then does)
   omacontrol bluetooth state | power on|off | scan | poll | pair|connect|disconnect|forget <address>
   omacontrol theme list | backgrounds | bg <path>
   omacontrol wifi list | rescan | poll | link | publicip | speedtest | connect <ssid> [password] | disconnect | forget <ssid>

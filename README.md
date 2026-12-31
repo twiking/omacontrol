@@ -152,7 +152,8 @@ at on battery and plugged in.
 <td width="50%" valign="top">
 <a href="docs/screenshots/idle-and-lock.png"><img src="docs/screenshots/idle-and-lock.png" alt="Idle and Lock page"></a><br>
 <b>Idle & Lock</b><br>
-How long before the screensaver starts and the screen locks. Before Omarchy
+How long before the screensaver starts, the screen locks and the computer goes
+to sleep, which is off until you set it. Before Omarchy
 4.6, also the animation shown at start-up and while unlocking; since then it
 follows the theme.
 </td>

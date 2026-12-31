@@ -63,6 +63,7 @@
 2	Warning	ui/DisplayCanvas.qml	Member "caption" not found on type "QObject" [missing-property]
 1	Warning	ui/DisplayCanvas.qml	Member "hairline" not found on type "QObject" [missing-property]
 1	Warning	ui/Divider.qml	Member "hairline" not found on type "QObject" [missing-property]
+2	Warning	ui/DurationRow.qml	Member "caption" not found on type "QObject" [missing-property]
 1	Warning	ui/FactGrid.qml	Member "body" not found on type "QObject" [missing-property]
 1	Warning	ui/FactGrid.qml	Member "bodySmall" not found on type "QObject" [missing-property]
 1	Warning	ui/FactGrid.qml	Member "caption" not found on type "QObject" [missing-property]
