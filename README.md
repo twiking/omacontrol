@@ -1,7 +1,6 @@
 # OmaControl
 
-**The control panel for Omarchy: all your settings, from themes and keybindings
-to displays, Wi-Fi and packages, in one window.**
+**The control panel for Omarchy: all your settings in one window.**
 
 <p align="center"><img src="preview.png" alt="The OmaControl window, open on the Overview page" width="600"></p>
 
