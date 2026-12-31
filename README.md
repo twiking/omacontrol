@@ -20,7 +20,7 @@ network, Bluetooth, power, disks and processes.
 - **Feel at home.** It takes its colours from your theme and its language from
   Omarchy.
 
-<p align="center"><img src="docs/screenshots/search.png" alt="Searching for border: matching settings on the Windows and Configs pages, changed ones marked with a reset link" width="600"></p>
+<p align="center"><img src="docs/screenshots/search.png" alt="Searching for border: matching settings on the Windows, Workspaces and Configs pages, changed ones marked with a reset link" width="600"></p>
 
 ## Install
 
