@@ -1,42 +1,71 @@
 # OmaControl
 
-One window for every Omarchy setting and the machine underneath it: Hyprland,
-keybindings and themes, alongside Wi-Fi, Bluetooth, disks, processes and
-packages.
+**The control panel for Omarchy: all your settings in one window.**
 
 <p align="center"><img src="preview.png" alt="The OmaControl window, open on the Overview page" width="600"></p>
 
 Omarchy's settings live in a dozen places: `shell.json`, the Hyprland config,
 each application's own config, `~/.XCompose`, and a long list of commands.
-OmaControl puts them in one window, alongside the live state of the machine —
-audio, network, bluetooth, power, disks and processes — so a few widgets can
-leave the bar if you want the space for others.
+OmaControl puts them in one place, beside the live state of the machine: sound,
+network, Bluetooth, power, disks and processes.
 
 - **Find anything.** Type "blur" or "border" and every setting that touches it
   appears with its current value, whatever file it normally lives in.
-- **Undo.** Anything you changed is marked, and goes back one setting at a time
-  or all at once.
-- **Keyboard first.** Arrows or `j`/`k` move, `h`/`l` change a value,
-  `Alt`+arrows change page, `/` searches, `f` filters the list on the page,
-  `Esc` closes.
+- **Change your mind.** The settings you change are marked, and go back one at
+  a time or all at once.
+- **Keep your config files yours.** The ones you wrote by hand are edited in
+  place, never regenerated, and copied before the first change. See
+  [How it writes](#how-it-writes).
+- **Stay on the keyboard.** Move, search, change and undo without the mouse.
+- **Feel at home.** It takes its colours from your theme and its language from
+  Omarchy.
 
 <p align="center"><img src="docs/screenshots/search.png" alt="Searching for border: matching settings on the Windows and Configs pages, changed ones marked with a reset link" width="600"></p>
 
-## Everything in the menu
+## Install
 
-The sections below follow the sidebar, top to bottom. Click a screenshot for
-the full size.
+```sh
+omarchy plugin add https://github.com/twiking/omacontrol.git --enable
+```
+
+A gear appears in the bar, and OmaControl in the launcher. The window says when
+an update is waiting, and the Plugins page installs it.
+
+## Usage
+
+Click the gear in the bar to open the window, or find it in the launcher as
+OmaControl. It opens as a popup that closes when you click outside. To keep it
+open beside your other windows, set **Open as** to Window under Settings.
+
+### Keyboard
+
+| Key                            | What it does                                    |
+| ------------------------------ | ----------------------------------------------- |
+| `↑` `↓` or `j` `k`             | Move between settings                           |
+| `←` `→` or `h` `l`             | Change a value                                  |
+| `Enter` or `Space`             | Use the highlighted row                         |
+| `Alt` + `↑` `↓` or `j` `k`     | Change page                                     |
+| `Tab`                          | Switch between the sidebar and the page         |
+| `/` or `Ctrl` + `F`            | Search every setting                            |
+| `f`                            | Filter the list on Apps, Packages or Plugins    |
+| `Backspace`                    | Put the highlighted setting back                |
+| `Ctrl` + `Backspace`           | Undo all, after asking                          |
+| `Esc`                          | Close                                           |
+
+The filter forgives a typo: "chrmium" still finds Chromium.
+
+## A tour of the pages
+
+In the order of the sidebar. Click a screenshot for the full size.
 
 <table>
 <tr>
 <td width="50%" valign="top">
 <a href="preview.png"><img src="preview.png" alt="Overview page"></a><br>
 <b>Overview</b><br>
-Opens on what needs you: a partition filling up, a peripheral about to run
-out of battery. The switches you reach for daily — night light, do not
-disturb, stay awake. What is waiting to update. And the latest from
-omarchy.org, checked every half hour, with a star on anything you have not
-read yet.
+What needs you comes first: a partition filling up, a peripheral about to run
+out of battery. Then the switches for night light, do not disturb and stay
+awake, what is waiting to update, and the latest news from omarchy.org.
 </td>
 <td width="50%" valign="top">
 <a href="docs/screenshots/network.png"><img src="docs/screenshots/network.png" alt="Network page"></a><br>
@@ -44,8 +73,8 @@ read yet.
 The connection you are on and how it is doing: addresses, signal, channel,
 traffic, ping to the router, and a warning when something else is crowding
 the channel. Join another network, share this one as a QR code, run a speed
-test, pick the Wi-Fi band and DNS provider, rename this computer, and see the
-hosts file.
+test, pick the Wi-Fi band and DNS provider, rename this computer (Omarchy 4.6
+and later), and edit the hosts file.
 </td>
 </tr>
 <tr>
@@ -67,8 +96,8 @@ this one.
 <td width="50%" valign="top">
 <a href="docs/screenshots/appearance.png"><img src="docs/screenshots/appearance.png" alt="Appearance page, on the theme picker"></a><br>
 <b>Appearance</b><br>
-Theme, font and text size, and wallpaper, each picked from previews. Plus
-branding: the text or image on the screensaver and the About screen.
+Theme, font and text size, and wallpaper, stills and videos alike, each picked
+from previews. Plus branding: the text or image on the screensaver and the About screen.
 </td>
 <td width="50%" valign="top">
 <a href="docs/screenshots/effects.png"><img src="docs/screenshots/effects.png" alt="Effects page"></a><br>
@@ -81,15 +110,15 @@ Hyprland has for them.
 <td width="50%" valign="top">
 <a href="docs/screenshots/bar.png"><img src="docs/screenshots/bar.png" alt="Bar page"></a><br>
 <b>Bar</b><br>
-Whether it is shown, where, and how see-through; which widgets sit in which
-section — moved, added, disabled and spaced out — and the options each widget
-has. Omarchy's own bar is one button away.
+Show or hide it, choose its edge and how see-through it is, and move, add,
+disable and space out its widgets. Widgets with options of their own can be set
+up here too, and one button brings back the bar Omarchy ships with.
 </td>
 <td width="50%" valign="top">
 <a href="docs/screenshots/windows.png"><img src="docs/screenshots/windows.png" alt="Windows page, on the general settings"></a><br>
 <b>Windows</b><br>
 Gaps, borders, rounding, snapping, opacity, dimming and animations. The
-layout — dwindle, master, scrolling or floating — and how each one splits. And
+layout, such as dwindle, scrolling or floating, and how it splits. And
 window groups: the tab bar's height, titles, rounding and gradients.
 </td>
 </tr>
@@ -129,9 +158,10 @@ Volume and mute for output and input, and which device each one uses.
 <td width="50%" valign="top">
 <a href="docs/screenshots/displays.png"><img src="docs/screenshots/displays.png" alt="Displays page"></a><br>
 <b>Displays</b><br>
-Resolution, refresh rate, scale, rotation, variable refresh, HDR where the
-display supports it, mirroring, brightness, and which screens are on — plus
-the arrangement, dragged into the shape they are on the desk. Settings follow
+Resolution, refresh rate, rotation, variable refresh, mirroring, brightness,
+HDR where the display supports it, and every scale from 1× to 4× that fits its
+resolution. Turn screens on and off, and drag them into the arrangement they
+have on your desk. Settings follow
 the screen rather than the socket, so a display you have configured keeps
 what it was given when you plug it back in.
 </td>
@@ -153,9 +183,9 @@ at on battery and plugged in.
 <a href="docs/screenshots/idle-and-lock.png"><img src="docs/screenshots/idle-and-lock.png" alt="Idle and Lock page"></a><br>
 <b>Idle & Lock</b><br>
 How long before the screensaver starts, the screen locks and the computer goes
-to sleep, which is off until you set it. Before Omarchy
-4.6, also the animation shown at start-up and while unlocking; since then it
-follows the theme.
+to sleep. Sleep is off until you set it, and waits while Stay awake is on or an
+app is keeping the screen on. Before Omarchy 4.6, also the animation shown at
+start-up and while unlocking; since then it follows the theme.
 </td>
 </tr>
 <tr>
@@ -213,8 +243,8 @@ you have not installed yet is set up the first time you pick it.
 <a href="docs/screenshots/apps.png"><img src="docs/screenshots/apps.png" alt="Apps page"></a><br>
 <b>Apps</b><br>
 Every application in the launcher, with its version, the workspace it opens
-on, whether it starts at login and what it is the default for. Make a new
-web app or terminal app, or uninstall one.
+on, whether it starts at login and what it is the default for. Filter the list
+by any of those, make a new web app or terminal app, or uninstall one.
 </td>
 </tr>
 <tr>
@@ -248,22 +278,111 @@ way into the rest of each file for anything the page does not cover.
 </tr>
 </table>
 
-## Why I built it
+### OmaControl
 
-I wanted a fast overview of everything I could change, and an easier way to find
-out which settings Hyprland actually has. Easier management of keybindings and
-`~/.XCompose` was the other part.
+**Settings** holds what belongs to this window rather than the desktop: whether
+it opens as a popup or a window, and what the gear in the bar tells you.
 
-Dropping a few widgets like audio from the bar frees space for ones I get more
-out of. And hopefully someone else finds it useful too.
+## The badge on the gear
 
-## Install
+By default the gear shows a badge for:
+
+- **No network:** a click opens Network.
+- **Battery at 10 % or under**, for the laptop or a Bluetooth device: a click
+  opens Power or Bluetooth.
+- **Night light, Do not disturb and Stay awake:** the icon of each one that is
+  on, layered when there are several.
+
+If your bar already shows any of these, turn that part off in
+**Settings**, under OmaControl in the sidebar, or from a terminal:
 
 ```sh
-omarchy plugin add https://github.com/twiking/omacontrol.git --enable
+omarchy bar set io.github.twiking.omacontrol showActiveSwitchCount false --json
+omarchy bar set io.github.twiking.omacontrol showNetworkWarning false --json
+omarchy bar set io.github.twiking.omacontrol showBatteryWarnings false --json
 ```
 
-## Migrate from OmaSettings
+Hovering over the gear still lists everything, whatever the badge shows. Set an
+option back to `true` to bring that part of the badge back.
+
+## How it writes
+
+Config files you wrote by hand are never parsed and rewritten, since that is how
+a settings app eats someone's setup. Each change goes where the setting belongs,
+and touches as little as it can:
+
+| What you change | Where it is kept |
+| --- | --- |
+| Hyprland settings | Applied at once, and saved in a file of OmaControl's own, `~/.config/hypr/omacontrol.lua`, loaded by one line added to your `hyprland.lua` (on a `.conf` setup, `omacontrol.conf`) |
+| The laptop screen's scale | Also in your `monitors.lua`, because Omarchy reads it from there |
+| Keybindings | A marked block in `bindings.lua`; everything outside it is left alone |
+| Bar, idle times and plugins | Omarchy's `shell.json` |
+| Compose sequences | Single lines in `~/.XCompose` |
+| Herdr, tmux and Neovim | Their own configs, one value at a time, comments kept |
+| Theme, font, workspace layouts, animations, night light and the like | Wherever Omarchy keeps them, through its own commands where it has them |
+
+OmaControl also keeps a record of what it changed and what was there before, so
+it can put things back.
+
+Before the first write to a file you could have written yourself, a copy is kept
+beside it as `<file>.omacontrol.bak`. An edit to your `hyprland.lua`,
+`monitors.lua`, Herdr or Neovim config is checked as it is made, and undone if
+the file would no longer load.
+
+Overview, Storage and Processes only report. Where there is something to *do*,
+they hand off to the command that owns it: the same `omarchy-toggle-nightlight`
+the bar uses, `udisksctl` for a mount, `snapper` for a snapshot.
+
+OmaControl never runs as root. Changes that need your password, such as renaming
+the computer or removing a package, open a terminal that asks for it.
+
+## Languages
+
+The window follows the language you picked for Omarchy and changes with it, no
+restart needed. It speaks English, Spanish, French, Brazilian Portuguese and
+Simplified Chinese; any other language shows English, and so does a string a
+translation is missing. Omarchy has had languages since 4.5, and on an older
+one the window is in English.
+
+### Add a language
+
+It takes one file. Copy `i18n/en.json` to `i18n/<code>.json`, using a code from Omarchy's list (or its base: `es` covers every Spanish), translate
+the values, and keep each `%1`, which is where a name or a number goes. Leave
+out anything that reads the same in both. Then check it:
+
+```bash
+.claude/skills/omacontrol-testing/scripts/i18n-check.py
+```
+
+## Requirements
+
+| Tool                         | Needed for                                            |
+| ---------------------------- | ----------------------------------------------------- |
+| `jq`                         | Everything, it does every read and write              |
+| `pactl`                      | Sound                                                 |
+| `nmcli`                      | Network                                               |
+| `bluetoothctl`               | Bluetooth                                             |
+| `upower`, `powerprofilesctl` | Power                                                 |
+| `timedatectl`                | Date & Time                                           |
+| `tmux`, `nvim`, `herdr`      | Their own pages under Configs                         |
+| `xkbcli`                     | Checking a keyboard layout compiles before writing it |
+| `lsblk`, `df`                | Storage                                               |
+| `smartctl`, `snapper`        | The Storage page's health and snapshot panels         |
+| `top`                        | Processes                                             |
+| `checkupdates`, `expac`      | Packages                                              |
+| `yay`                        | AUR updates on the Packages page                      |
+| `fastfetch`                  | About                                                 |
+| `edid-decode`                | Knowing whether a display supports HDR                |
+| `curl`, `python3`            | The news list on Overview                             |
+| `curl`                       | Plugin listings and your public address               |
+
+Only `jq` is required. Without one of the others, the part that needs it is
+missing or says so, and the rest works. OmaControl does not install any of them
+for you.
+
+## Coming from OmaSettings
+
+OmaSettings is the old name of this plugin. If you never used it, skip this.
 
 Install OmaControl beside it and restart the shell:
 
@@ -301,98 +420,14 @@ $P/bin/omacontrol-migrate            # prints what would change, changes nothing
 $P/bin/omacontrol-migrate --apply    # carries it out
 ```
 
-## Usage
+## Why I built it
 
-Click the gear in the bar to open the window, or find it in the launcher as
-OmaControl. It opens as a popup that closes when you click outside. To keep it
-open beside your other windows, set **Open as** to Window under Settings.
+I wanted a fast overview of everything I could change, and an easier way to find
+out which settings Hyprland actually has. Easier management of keybindings and
+`~/.XCompose` was the other part.
 
-### The badge on the gear
-
-By default the gear shows a badge for three things:
-
-- **No network:** a click opens Network.
-- **Battery at 10 % or under**, for the laptop or a Bluetooth device: a click
-  opens Power or Bluetooth.
-- **Night light, Do not disturb and Stay awake:** the icon of each one that is
-  on, layered when there are several.
-
-If your bar already shows any of these, turn that part off in
-**OmaControl → Settings**, or from a terminal:
-
-```sh
-omarchy bar set io.github.twiking.omacontrol showActiveSwitchCount false --json
-omarchy bar set io.github.twiking.omacontrol showNetworkWarning false --json
-omarchy bar set io.github.twiking.omacontrol showBatteryWarnings false --json
-```
-
-Hovering over the gear still lists everything, whatever the badge shows. Set an
-option back to `true` to bring that part of the badge back.
-
-## Languages
-
-The window follows the language you picked for Omarchy and changes with it, no
-restart needed. It speaks English, Spanish, French, Brazilian Portuguese and
-Simplified Chinese; any other language shows English, and so does a string a
-translation is missing. Omarchy has had languages since 4.5, and on an older
-one the window is in English.
-
-Adding a language is one file. Copy `i18n/en.json` to `i18n/<code>.json`, using
-a code from Omarchy's list (or its base: `es` covers every Spanish), translate
-the values, and keep each `%1`, which is where a name or a number goes. Leave
-out anything that reads the same in both. Then check it:
-
-```bash
-.claude/skills/omacontrol-testing/scripts/i18n-check.py
-```
-
-## How it writes
-
-Your config files are never parsed and rewritten, since that is how a settings
-app eats someone's setup. Instead:
-
-- **Hyprland settings** are applied live with `hyprctl eval` and written to a
-  file of its own, `~/.config/hypr/omacontrol.lua`, loaded last from a single
-  `require` line appended to your `hyprland.lua`. Your own files keep saying
-  exactly what you wrote. Turning animations on and off goes through Omarchy's
-  own switch, where it has one, so the two always agree.
-- **Keybindings** live in a marked block in `bindings.lua`. Everything outside
-  the markers is copied through untouched.
-- **Everything else**, meaning Herdr, tmux and Neovim, is edited one value at a
-  time, in place, keeping the comment attached to the line it belongs to.
-
-Overview, Storage and Processes write nothing at all. They report, and where
-there is something to *do* they hand off to the command that owns it — the same
-`omarchy-toggle-nightlight` the bar uses, `udisksctl` for a mount, `snapper` for
-a snapshot. That is why those pages cannot disagree with the bar.
-
-Before the first write to any file you could have written yourself, a copy is
-kept beside it as `<file>.omacontrol.bak`. Every write is checked in the
-format's own terms, with `herdr config check`, by compiling the Lua, or by
-applying the tmux option, and rolled back if it fails.
-
-## Requirements
-
-| Tool                         | Needed for                                            |
-| ---------------------------- | ----------------------------------------------------- |
-| `jq`                         | Everything, it does every read and write              |
-| `pactl`                      | Audio                                                 |
-| `nmcli`                      | Network                                               |
-| `bluetoothctl`               | Bluetooth                                             |
-| `upower`, `powerprofilesctl` | Power                                                 |
-| `timedatectl`                | Date & Time                                           |
-| `tmux`, `nvim`, `herdr`      | Their own pages under Configs                         |
-| `xkbcli`                     | Checking a keyboard layout compiles before writing it |
-| `lsblk`, `df`                | Storage                                               |
-| `smartctl`, `snapper`        | The Storage page's health and snapshot panels         |
-| `top`                        | Processes                                             |
-| `checkupdates`, `expac`      | Packages                                              |
-| `yay`                        | AUR updates on the Packages page                      |
-| `fastfetch`                  | About                                                 |
-| `curl`                       | The news list on Overview                             |
-
-Only `jq` is required. A page whose tool is missing says so instead of failing.
-Nothing here needs root, and nothing is installed on your behalf.
+Dropping a few widgets like audio from the bar frees space for ones I get more
+out of. And hopefully someone else finds it useful too.
 
 ## Remove
 
