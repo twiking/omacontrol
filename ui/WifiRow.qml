@@ -108,12 +108,17 @@ Item {
     width: parent.width
     implicitHeight: Style.spacing.controlHeight + Style.space(4)
 
+    // A HoverHandler, not wifiMouse.containsMouse: the Forget button's own
+    // MouseArea takes the hover from wifiMouse, which hid the button under the
+    // pointer and made it flicker.
+    HoverHandler { id: lineHover }
+
     Rectangle {
       anchors.fill: parent
       radius: Style.cornerRadius
       color: wifiRow.active
         ? Qt.rgba(Local.Palette.accent.r, Local.Palette.accent.g, Local.Palette.accent.b, 0.14)
-        : (wifiMouse.containsMouse ? Qt.rgba(Local.Palette.foreground.r, Local.Palette.foreground.g, Local.Palette.foreground.b, 0.08) : "transparent")
+        : (lineHover.hovered ? Qt.rgba(Local.Palette.foreground.r, Local.Palette.foreground.g, Local.Palette.foreground.b, 0.08) : "transparent")
     }
 
     MouseArea {
@@ -199,7 +204,7 @@ Item {
         // Under the keyboard cursor as well as under the mouse: the row is
         // reachable both ways, so its actions have to be visible both ways.
         visible: wifiRow.saved && !wifiRow.active && !wifiRow.connecting
-          && (wifiMouse.containsMouse || nav.current)
+          && (lineHover.hovered || nav.current)
         text: Local.Strings.t("ui.wifiRow.forget")
         bordered: true
         foreground: Local.Palette.foreground
