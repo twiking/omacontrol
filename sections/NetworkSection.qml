@@ -16,6 +16,21 @@ Ui.SectionBody {
   readonly property bool radioOn: hasRadio && wifi.enabled === true
   readonly property bool connected: wifi.connected !== ""
 
+  // A new list rebuilds every row, which wipes a passphrase being typed, so
+  // the rows hold still while one of them is asking for it. Only the rows: the
+  // radio switch and the connection card keep following the poll.
+  readonly property var latestNetworks: radioOn ? app.otherNetworks : []
+  readonly property string promptingFor: app.wifiPrompting
+  property var listedNetworks: []
+  onLatestNetworksChanged: Qt.callLater(page.refreshNetworks)
+  onPromptingForChanged: Qt.callLater(page.refreshNetworks)
+
+  function refreshNetworks() {
+    const asking = page.radioOn && page.promptingFor !== ""
+      && page.listedNetworks.some(network => network.ssid === page.promptingFor)
+    if (!asking) page.listedNetworks = page.latestNetworks
+  }
+
   // The radio governs the whole page, so its switch sits beside the page name
   // rather than as the first of a card of one row — and the page then opens on
   // the connection, which is what anyone comes here for.
@@ -396,7 +411,7 @@ Ui.SectionBody {
     // to load, where the note above it has already given the answer.
 
     Repeater {
-      model: page.radioOn ? page.app.otherNetworks : []
+      model: page.listedNetworks
       delegate: Ui.WifiRow {
         required property var modelData
         ssid: modelData.ssid
