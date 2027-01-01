@@ -164,6 +164,11 @@ agents_state() {
 menu_run() {
   local id=$1 command
   command=$(menu_entries | jq -r --arg id "$id" '.[$id].action // ""')
+  # Omarchy 4.6 moved branding from style.* to appearance.branding.*.
+  if [[ -z $command && $id == style.screensaver.* || -z $command && $id == style.about.* ]]; then
+    local current_id="appearance.branding.${id#style.}"
+    command=$(menu_entries | jq -r --arg id "$current_id" '.[$id].action // ""')
+  fi
   [[ -n $command ]] || die "menu entry '$id' has no action"
   setsid bash -lc "$command" >/dev/null 2>&1 &
   disown 2>/dev/null || true
