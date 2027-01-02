@@ -15,7 +15,8 @@
 #
 # Every path is sandboxed and the compositor and Omarchy are fakes, because a
 # write re-renders the managed Lua and Hyprland reloads whatever changes.
-# Exits non-zero when anything leaked.
+# Exits non-zero when anything leaked, and when a step did not run to its end:
+# one that stopped early leaks nothing and proves nothing.
 set -uo pipefail
 
 repo=$(cd "$(dirname "${BASH_SOURCE[0]}")/../../../.." && pwd)
@@ -72,8 +73,16 @@ for b in hyprctl omarchy omarchy-shell notify-send tmux herdr; do
   chmod +x "$sb/fake/$b"
 done
 
+# A file that is sourced is found on PATH too, and there $0 is still the
+# program sourcing it: taken for a command, omarchy-bar's omarchy-shell-config
+# started omarchy-bar over again until the timeout, and `bar defaults` was
+# never tested.
 cat >"$work/shim.sh" <<SH
 #!/bin/bash
+if [[ \${BASH_SOURCE[0]} != "\$0" ]]; then
+  source "/usr/bin/\${BASH_SOURCE[0]##*/}"
+  return
+fi
 name=\${0##*/}
 all="\$*"
 [[ \$all == *"$canary"* ]] && printf '%s %s\\n' "\$name" "\${all//\$'\\n'/ }" | cut -c1-200 >>"$hits"
@@ -103,7 +112,11 @@ watcher=$!
 
 # Bounded, because a fetch that should not have been made would otherwise
 # wait on the silent port for as long as git cares to.
-run() { OMACONTROL_FETCH_TIMEOUT=4 timeout 8 bash "$repo/bin/omacontrol" "$@" >/dev/null 2>&1; }
+unfinished=()
+run() {
+  OMACONTROL_FETCH_TIMEOUT=4 timeout 8 bash "$repo/bin/omacontrol" "$@" >/dev/null 2>&1 \
+    || unfinished+=("$* (exit $?)")
+}
 run state
 run bar disable test.secretwidget
 run bar enable test.secretwidget
@@ -118,6 +131,9 @@ run reset bar-widget:test.secretwidget:apiToken
 run bar disable-at left "$place" test.secretwidget
 run bar enable test.secretwidget
 run bar defaults
+aside=$(jq -n --rawfile c "$canary_file" --slurpfile bar "$OMARCHY_SHELL_JSON" --slurpfile store "$OMACONTROL_STORE" '
+  ([$bar[0].bar.layout[][] | select(.id == "test.secretwidget")] | length) == 0
+  and $store[0].barHidden["test.secretwidget"].widget.apiToken == $c')
 run bar enable test.secretwidget
 run plugin poll
 run plugin directory
@@ -129,13 +145,20 @@ rm -f "$work/watching"; wait "$watcher"
 kept=$(jq --rawfile c "$canary_file" \
   '[.bar.layout[][] | select(.id == "test.secretwidget" and .apiToken == $c)] | length' \
   "$OMARCHY_SHELL_JSON")
-echo "an option typed in was written: $([[ $typed == 1 ]] && echo yes || echo NO)"
-echo "the widget came back with its settings: $([[ $kept == 1 ]] && echo yes || echo NO)"
+ok=true
+report() {
+  if [[ $2 == "$3" ]]; then echo "$1: yes"; else echo "$1: NO"; ok=false; fi
+}
+report "an option typed in was written" "$typed" 1
+report "the default bar took the widget out and put its settings aside" "$aside" true
+report "the widget came back with its settings" "$kept" 1
+for step in "${unfinished[@]}"; do echo "did not run to the end: $step"; ok=false; done
 
 n=$(grep -c . "$hits")
 if (( n == 0 )); then
-  echo "nothing private on any command line"
-  exit 0
+  $ok && { echo "nothing private on any command line"; exit 0; }
+  echo "nothing private was seen, but not everything was tested"
+  exit 1
 fi
 echo "$n command lines carried the canary:"
 awk '{ print "  " ($1 == "proc" ? "seen in /proc: " $2 : $1) }' "$hits" | sort | uniq -c
